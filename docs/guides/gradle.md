@@ -14,7 +14,7 @@ callGraphs {
 }
 ```
 
-The first value is the game version. The second is the release of the graph. Name the release and never "the newest": then your build gives the same
+The first value is the game version. The second is the release of the graph, see [Finding a graph](finding-a-graph.md). Name the release and never "the newest": then your build gives the same
 answer tomorrow.
 
 ## What happens in a build
@@ -22,7 +22,7 @@ answer tomorrow.
 1. Nothing is fetched as long as no task opens a graph.
 2. The first task that opens one fetches the release and the files it belongs to, and checks every checksum.
 3. The full graph is rebuilt once and kept in Gradle's cache.
-4. Later builds work offline.
+4. Later builds work offline. Without a network and without the graph in the cache, the build stops. It never takes another graph.
 
 ## Pin the checksum
 

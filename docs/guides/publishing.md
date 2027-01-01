@@ -44,6 +44,8 @@ The workflow has two jobs. The first one does the work and may only read. The se
 7. **Publish** the draft.
 8. Ask GitHub whether the release is really locked.
 
+After that, a job of its own makes the [list of all graphs](finding-a-graph.md) anew. It may write to GitHub Pages and to nothing else. If it fails, the release stands and the old list stays.
+
 If a step before 7 fails, only a draft is left, which visitors do not see. Delete it and start again.
 
 ## What protects a release
@@ -61,6 +63,7 @@ The title and the notes of a locked release can still be edited.
 
 - [ ] Switch on **release immutability**: *Settings*, section *Releases*. It only counts for releases published after that.
 - [ ] Make the **environment `release`** with a person who approves, for the branch `main` only.
+- [ ] Switch on **GitHub Pages** with *GitHub Actions* as its source: *Settings*, section *Pages*.
 
 ## Before you approve
 
@@ -89,5 +92,5 @@ Releases on GitHub need no secret that lasts. Two other places would make the pl
 
 ## If a release is wrong
 
-Do not delete it: builds depend on it. Write at the top of its notes what is wrong and which answers it affects. Then publish a better one with the
-next number.
+Do not delete it: builds depend on it. Write at the top of its notes a line that begins with `Withdrawn: ` and says what is wrong and which answers it affects. The list of graphs then shows it. Then
+publish a better one with the next number.

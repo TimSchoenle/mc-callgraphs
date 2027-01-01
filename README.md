@@ -154,6 +154,7 @@ The long version: [How it works](docs/how-it-works.md).
 **Guides**
 - [Asking questions](docs/guides/asking-questions.md)
 - [Using the reader from Gradle](docs/guides/gradle.md)
+- [Finding a graph](docs/guides/finding-a-graph.md) (planned)
 - [Checking a download](docs/guides/checking-a-download.md)
 - [Solving a version yourself](docs/guides/solving.md)
 - [Adding a version](docs/guides/adding-a-version.md)
