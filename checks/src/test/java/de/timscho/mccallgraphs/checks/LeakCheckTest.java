@@ -134,6 +134,20 @@ class LeakCheckTest {
     }
 
     @Test
+    void keepsNoRefusedWordUnlessAskedAndDeletesTheOnesOfAnEarlierCheck() throws IOException {
+        this.packed("classes.txt.xz", CLEAN + "GameThing\n");
+        final Path refused = this.folder.resolve("report.tsv.private.tsv");
+        assertThat(this.isClean()).isFalse();
+        assertThat(refused).content().contains("GameThing");
+
+        assertThat(LeakCheck.isClean(this.published, List.of(this.jar), List.of(this.names), this.report))
+                .isFalse();
+
+        assertThat(refused).doesNotExist();
+        assertThat(this.report).content().startsWith("# leak check 1 red").doesNotContain("GameThing");
+    }
+
+    @Test
     void takesOurPackageOnlyAsAWholeWithANameBehindIt() throws IOException {
         final String ours = OwnWords.PACKAGE;
         final String owner = ours.substring(3, ours.lastIndexOf('.'));
@@ -336,7 +350,7 @@ class LeakCheckTest {
     }
 
     private boolean isClean() throws IOException {
-        return LeakCheck.isClean(this.published, List.of(this.jar), List.of(this.names), this.report);
+        return LeakCheck.isClean(this.published, List.of(this.jar), List.of(this.names), this.report, true);
     }
 
     private void packed(final String name, final String content) throws IOException {

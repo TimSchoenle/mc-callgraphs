@@ -21,17 +21,22 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Checks that a published graph holds no name, no text and no code of the game or of a library, only numbers. It shares
  * no code with the program that writes the numbers: it goes over the bytes of every file, splits them at everything
- * that is no letter or digit, and looks each word up; {@link NumbersCheck} does so for the files of numbers. The console and the report get counts only; the refused words go
- * to a file of their own beside the report.
+ * that is no letter or digit, and looks each word up; {@link NumbersCheck} does so for the files of numbers. The console
+ * and the report get counts only. The refused words are names of the game, so they are written only if a caller on his
+ * own machine asks for them.
  */
 public final class LeakCheck {
     private static final String GREEN = "# leak check 1 green";
     private static final String RED = "# leak check 1 red";
     private static final String UNKNOWN = "(unknown file)";
+
+    /** What stands behind the name of the report in the name of the file with the refused words. */
+    private static final String PRIVATE = ".private.tsv";
 
     private static final Set<String> TEXTS = Set.of(
             "starts",
@@ -100,25 +105,51 @@ public final class LeakCheck {
     }
 
     /**
-     * Checks a folder and writes the report.
+     * Checks a folder and writes the report. The refused words are not kept, and a file with those of an earlier check
+     * is deleted.
      *
      * @param published the folder with the files as they would be published
      * @param pinned the jars the graph was made from, and the folder of its Java runtime
      * @param publicNames files of this repository that name public libraries: lists with their addresses, Gradle's list
      *     of checksums, and the version catalogue for the solver
-     * @param report the report to write; the refused words go to a file with {@code .private.tsv} behind its name
+     * @param report the report to write
      * @return whether the folder is clean
      * @throws IOException if the check could not be made; the folder then counts as not clean
      */
     public static boolean isClean(
             final Path published, final List<Path> pinned, final List<Path> publicNames, final Path report)
             throws IOException {
+        return isClean(published, pinned, publicNames, report, false);
+    }
+
+    /**
+     * Checks a folder as {@link #isClean(Path, List, List, Path)} does, and can keep the refused words for a search on
+     * one's own machine. They are names of the game: the file may never be uploaded or printed.
+     *
+     * @param published the folder with the files as they would be published
+     * @param pinned the jars the graph was made from, and the folder of its Java runtime
+     * @param publicNames files of this repository that name public libraries
+     * @param report the report to write
+     * @param keepsRefused whether the refused words go to a file with {@code .private.tsv} behind the report's name
+     * @return whether the folder is clean
+     * @throws IOException if the check could not be made; the folder then counts as not clean
+     */
+    public static boolean isClean(
+            final Path published,
+            final List<Path> pinned,
+            final List<Path> publicNames,
+            final Path report,
+            final boolean keepsRefused)
+            throws IOException {
         Files.deleteIfExists(report);
+        final Path refused = report.resolveSibling(report.getFileName() + PRIVATE);
+        Files.deleteIfExists(refused);
         final Set<String> ofJars = JarWords.read(pinned);
         if (ofJars.isEmpty()) {
             throw new IOException("the pinned files hold no class");
         }
-        return new LeakCheck(ofJars, OwnWords.read(), PublicNames.read(publicNames)).folder(published, report);
+        return new LeakCheck(ofJars, OwnWords.read(), PublicNames.read(publicNames))
+                .folder(published, report, keepsRefused ? refused : null);
     }
 
     /**
@@ -150,7 +181,7 @@ public final class LeakCheck {
         return wanted.isEmpty();
     }
 
-    private boolean folder(final Path folder, final Path report) throws IOException {
+    private boolean folder(final Path folder, final Path report, final @Nullable Path refused) throws IOException {
         final List<String> rows = new ArrayList<>();
         final List<String> hidden = new ArrayList<>();
         final Map<String, Long> used = new TreeMap<>();
@@ -182,7 +213,9 @@ public final class LeakCheck {
         isGood &= !rows.isEmpty();
         used.forEach((word, times) -> rows.add("# own word\t" + word + "\t" + times));
         rows.addFirst(isGood ? GREEN : RED);
-        Files.write(report.resolveSibling(report.getFileName() + ".private.tsv"), hidden);
+        if (refused != null) {
+            Files.write(refused, hidden);
+        }
         Files.write(report, rows);
         return isGood;
     }
