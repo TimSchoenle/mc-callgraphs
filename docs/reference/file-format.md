@@ -1,0 +1,173 @@
+# File format
+
+This page describes the **full graph**, as it lies on your disk after it was rebuilt or solved. The form of a **release** (numbers only) is **planned** and not described yet. See
+[What is published](../what-is-published.md).
+
+You need this page only if you write your own reader. Otherwise use the library.
+
+## The files
+
+| File | Holds |
+|---|---|
+| `facts.txt` | the list of all files with size and SHA-256. Start here |
+| `key.txt` | what the graph was made from: [the key](#the-key) |
+| `methods` | every method, with its state and its access flags |
+| `classes` | every class: its superclass, kind, interfaces, and whether it is ever started |
+| `fields` | every field with its type and flags |
+| `calls` | every call edge *(binary)* |
+| `starts` | methods that run without a call, such as class initialisers |
+| `open` | every place where the analysis does not know the whole answer, with the reason |
+| `code`, `code-2` … | the statements of every method that can run |
+| `unreached` | the statements of methods that no way reaches |
+| `contexts` | the contexts a method is looked at in |
+| `objects` | every object: its class and where it is made |
+| `variables` | which set of objects each variable holds *(binary)* |
+| `heap` | which set of objects each field and array holds *(binary)* |
+| `sets` | the sets, each different one once *(binary)* |
+| `merged-arrays` | which array types a merged array stands for |
+| `folded` | calls that were taken out of the game's code before the solve, by the premise "every level is client-side" |
+| `decided` | what the rules decided, with every target that was left out |
+| `derived` | rows that extra rules worked out after the solve |
+| `flows` | how objects move. Left out of a stored graph; `facts.txt` says so |
+
+A text file is packed: `methods.txt.gz`, `calls.bin.gz`. A later form will use xz *(planned)*.
+
+## Common rules
+
+- **First line**, also in binary files: `# raw <format> <name> <run>`. The run is 64 hexadecimal digits, and is the same in all files of one graph.
+- **Last line:** `# end <rows>`. In `code` and `unreached` it has the number of methods, the number of statements, and `next` or `last`: `next` means another part follows. A reader that finds no last line has a broken
+  file.
+- `facts.txt`: one row per file, with tabs: name, size, SHA-256. A file that was left out has `left out` after its name, then its size, SHA-256 and number of rows.
+- Cells are split by tabs or blanks, as each file says below. A blank inside a cell is written `\_`.
+- **Formats.** Format 3: each array type has a class object of its own. Format 4: one class object may stand for the classes of many arrays; `merged-arrays` names them.
+- **Refuse what you do not know.** An unknown format, kind, reason or state must end the reading. If you skip it, a reader of your answer takes "I did not understand this" for "there is nothing".
+
+A graph whose files you have can be checked with [these commands](../guides/checking-a-download.md).
+
+## Names and places
+
+- A **method** is `owner#name(descriptor)`, the owner with slashes: `net/minecraft/client/Minecraft#pauseGame(Z)V`.
+- A **place** is `<statement>@<offset>`. The offset is the bytecode offset in the class file. The statement is the number of the statement in the analysis's own form of the method. A statement without bytecode has no
+  offset.
+- A **variable** is a number within its method.
+
+## methods
+
+`<method> <state> <flags>`, split by tabs. The flags are those of the class file, as a number.
+
+| State | Meaning |
+|---|---|
+| `reached` | a way runs it |
+| `reached-native` | a way runs it, and it has no Java body |
+| `reached-model` | a way runs it, and the analysis uses a model in place of its body |
+| `not-reached` | no way was found |
+| `abstract` | it has no body to run |
+
+## calls
+
+Numbers are unsigned varints: seven bits per byte, the lowest first, and the top bit set if more follow. A text is its length in bytes and then its UTF-8.
+
+```text
+<number of methods in methods.txt>
+<n> n texts       further methods; a method's id is its row in methods.txt, then these
+<n> n texts       the kinds of edges
+<n> n times:      <method id> <number of contexts>
+    per context:      <context id> <number of calls>
+        per call:     <statement + 1>, or 0 and a text for a call that stands in no body
+                      <set number>; a new number is followed by its set:
+                      <n> n times <callee id minus the one before> <callee context> <kind>
+```
+
+| Kind | Meaning |
+|---|---|
+| `virtual`, `interface`, `special`, `static` | an ordinary call |
+| `dynamic` | made by an `invokedynamic` instruction |
+| `LambdaCallEdge` | runs the body of a function object |
+| `ReflectiveCallEdge` | by reflection |
+| `DoPrivilegedCallEdge` | `AccessController.doPrivileged` |
+| `BoxEdge` | the call of `valueOf` that boxes a number on its way. No instruction of the program has it |
+| `WalkEdge` | the Java runtime's `StackWalker` |
+| `Edge:…` | added by an extension, which it names. `Edge:UpcallPlugin` is a call from native code |
+
+## open
+
+`M <method> <state> <number of contexts>`, then its rows: `<place> <kind> <reason> <contexts>`. A place can also be `v<number>`, a variable. Contexts are `*` for all, or ids such as `3,5-9`. A method without a row has
+nothing open.
+
+| Kind | Reason | Meaning |
+|---|---|---|
+| `call` | `no-object` | no object is known that the call could run on |
+| `call` | `no-target` | at least one class of receiver gives no method |
+| `call` | `left-out` | a rule removed a target; see `decided` |
+| `call` | `no-function` | a function object is called, none is known |
+| `call` | `no-method` | the named method does not exist |
+| `call` | `into-native`, `into-model`, `into-phantom`, `into-abstract` | there is a target, but its body was not read |
+| `call` | `component` | a generated method of a record: one part gives no target |
+| `call` | `dynamic` | code made while the program runs, without a model |
+| `call` | `handle` | through a variable handle that could not be worked out |
+| `call` | `by-handle` | through a variable handle that was worked out |
+| `call` | `by-function` | through a method handle |
+| `call` | `reflection` | reflection with a part that is not known |
+| `read`, `write` | `no-object`, `no-field` | the object is not known, or the field does not exist |
+| `value` | `given`, `result`, `field`, `element`, `copy`, `cast`, `caught`, `made`, `constant`, `dynamic` | the variable holds nothing; the word says where its value comes from |
+| `value` | `undefined` | no statement gives it a value |
+| `value` | `null` | **proven** to be null |
+| `narrowed` | `cast-operand-filter` | the variable holds only what its cast lets through |
+
+**Only `value null` means "nothing is there".** All other rows mean "not known". A reached call without a target and without a row here is a sign of a damaged graph. Refuse it.
+
+## code
+
+`M <method> <s or i><n or -> this=<variable> params=[…] returns=[…] numbers=[…]` starts a method. `s` is static, `i` is not. `n` is native. `numbers` names the variables that hold a number, with the letter of their type.
+
+Then one row per statement: a letter, the place, the line in the source (`-1` if unknown), and the rest.
+
+| Letter | Statement | Letter | Statement |
+|---|---|---|---|
+| `I` | a call | `F` | an `if` |
+| `S` | write a field | `G` | a jump |
+| `L` | read a field | `W` | a `switch` |
+| `A` | write an array element | `R` | return |
+| `B` | read an array element | `T` | throw |
+| `N` | make an object | `C`, `H` | catch; the range of a handler |
+| `=` | copy | `Q` | `instanceof` |
+| `V` | a constant | `K` | a cast or a conversion |
+| `Y` | a class constant | `O` | arithmetic |
+| `E` | enter or leave a lock | `P` | a statement that does nothing |
+
+## contexts and objects
+
+A context is written `[…]`. The empty one is `[]`. Its parts are split by ` | `; the last one is the receiver object.
+
+| Part | Meaning |
+|---|---|
+| `new <class> at <place>` | an object made there |
+| `creation <place> in …` | a lambda made there |
+| `merged <class> {…}` | several objects taken as one |
+| `mock …` | an object that no instruction makes, such as one made by reflection |
+| `site …` | a call site |
+| `type …` | any object of a type |
+
+`objects` has one row per object: its class, its text, the id of its context.
+
+## The key
+
+One line per input, sorted. A key holds versions and checksums, and never a path or a time.
+
+| Line | Names |
+|---|---|
+| `client` | the SHA-256 of the client file |
+| `client-java` | the Java version the client runs on |
+| `lib` | each library and its SHA-256 |
+| `jdk` | the exact Java runtime that was read |
+| `system` | the operating system whose libraries were taken |
+| `taie` | each file of the solver |
+| `solve-plugin`, `dump-plugin` | our own code that ran in the solve |
+| `table`, `data` | the lists and notes that were read by hand |
+| `options` | all options that differ from their default |
+| `entries` | the methods the analysis starts from, as a checksum |
+| `server-getter`, `client-side-getter` | the two methods the client premises are about |
+| `java-packages-closed`, `static-final-own-stores` | premises that are always taken |
+| `format` | the number of an older text form |
+
+Equal keys mean equal inputs.

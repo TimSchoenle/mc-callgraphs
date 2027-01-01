@@ -1,0 +1,85 @@
+# Checks
+
+A graph passes several checks before it may be published. This page says what each one shows, and what it does **not** show. No check proves that a graph is
+perfect.
+
+## The idea
+
+The program that solves and the program that checks share no code. The *reader* (so we call the checking program) takes the finished graph. First it compares
+the stored statements with the class files of the game, the libraries and the Java runtime. Then it goes through every statement and asks: does the graph
+hold what this statement demands?
+
+To know that a check can fail at all, we plant faults. A copy of the graph gets a wrong row, and the check must find it. A check that stays green with a planted fault is worth nothing.
+
+## Before the solve
+
+| Check | It shows | It does not show |
+|---|---|---|
+| **Inputs.** Every file has the size and checksum Mojang's version file names, and the solve gets a copy of its own | the right game, the right libraries | that these files are free of faults |
+| **Java runtime.** The image that is read is the official one of the exact version | the calls of the Java runtime are those of players | anything about another Java version |
+| **Build.** The solver's files are those that were accepted, by content | no half-finished solver was used | that the solver is right |
+| **Options.** Each option is the accepted one. An unknown option ends the start | the graph was made as documented | that the options are a good choice |
+| **Messages.** Each message the solver can print has been judged by a person. One that means "a rule switched itself off" ends the run | no rule stands down in silence | that the rule is right |
+
+## While it runs
+
+Limits on time, memory, and the number of contexts end a run that goes wrong. They protect the machine and say nothing about the result.
+
+## After the solve
+
+| Check | It shows | It does not show |
+|---|---|---|
+| **Files** (`facts`) | every file is whole, belongs to the same run and fits the others; the stored statements are those of the class files | that the calls are right |
+| **Calls** (`applied`) | each reached call has the targets that the objects in its receiver demand, and each target gets its arguments | that the objects themselves are right |
+| **Flows** (`flows`) | every object is at each place the statements carry it to. In 26.3, 225,378,386 rows were asked, and all of them were answered | that no object is there which does not belong there |
+| **Refused constructors** | where the Java runtime would refuse to make an object, the refusal is right. 35,403 constructors at 39 calls in 26.3 | |
+| **Copies** | array copies hold what they must hold | |
+| **Filters** | the special rules for tested methods keep only what the class files allow | the rules for Java's image services and for objects read from a stream: 4 rows, not checked |
+| **Gson** | no class that Gson could make was kept out | |
+| **Left calls** | each call of `getClass()` with types left out is marked as open | |
+| **Losses** | each method that an older graph had and this one lacks has a known cause | that the older graph was right |
+| **Walk back** (`back`) | each object at a place has a way from where it was made, so nothing is there by mistake | |
+
+**The walk back has not been run** on the two full graphs of 1 January 2027, 26.2 and 26.3. It takes hours and a lot of memory. So for these graphs we know that nothing demanded is
+missing, as far as the checks go. We do not know that nothing is there too much.
+
+## Listed, but not checked
+
+The checks name these places and do not judge them. Counts are of 26.2 and 26.3.
+
+| What | 26.2 | 26.3 |
+|---|---|---|
+| calls from native code: what they hand over | 9,774 | 9,923 |
+| calls into methods of the Java runtime that the solver answers by a model of its own | 5,801 | 5,579 |
+| places of that model whose receiver was not checked | 253 | 253 |
+| objects made once for a context and once for none, where no rule explains it | 495 | 502 |
+| calls of annotation objects | 2 | 2 |
+
+## What "green" means
+
+Green means: what the bytecode demands stands in the graph. It leaves open
+
+- what rests on a [premise](premises.md): if the premise is wrong, the check does not see it, as it believes the same thing;
+- what the [known limits](known-limits.md) name;
+- faults that solver and reader share, as both could misread the same rule of Java.
+
+## Faults found so far
+
+The checks have found faults in the solver and in themselves. Every fault they reported on the two graphs of 1 January 2027 was traced to the checking program, for example:
+
+- It took a variable that is never assigned for `null`.
+- It expected every object in every context of a method, where the solver rightly picks one context for each object.
+
+Each repair came with a planted fault that the repaired check must find.
+
+## In the reader you use
+
+Whenever the library opens a graph, it checks again:
+
+- the size and SHA-256 of each file it reads;
+- that the file belongs to the same run as the others, and ends where it says it ends;
+- that it knows every kind of row. An unknown kind is refused by name. Skipping it would read as "there is no such call".
+
+## Running them yourself
+
+**Planned.** The checks will be a module of this repository. See [Solving a version yourself](../guides/solving.md).
