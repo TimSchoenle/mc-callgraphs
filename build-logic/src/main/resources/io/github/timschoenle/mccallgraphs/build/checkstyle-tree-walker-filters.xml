@@ -1,0 +1,17 @@
+<!--
+    Filters of this build on top of the shared Checkstyle ruleset. ComposeCheckstyleConfig inserts them as the first
+    children of its TreeWalker module, so there is no XML declaration here.
+
+    Indentation is off where the formatter lays out the lines (src/<source set>/java of a module): the two disagree
+    about wrapped arrays and some lambda blocks, so no layout would satisfy both.
+
+    ParameterName: x, y and z are the names of a coordinate and are allowed for a parameter.
+-->
+<module name="SuppressionXpathSingleFilter">
+    <property name="files" value="[\\/]src[\\/][^\\/]+[\\/]java[\\/]"/>
+    <property name="checks" value="Indentation"/>
+</module>
+<module name="SuppressionXpathSingleFilter">
+    <property name="checks" value="ParameterName"/>
+    <property name="query" value="//PARAMETER_DEF/IDENT[@text='x' or @text='y' or @text='z']"/>
+</module>

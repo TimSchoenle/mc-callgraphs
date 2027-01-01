@@ -1,0 +1,41 @@
+name: Wrong answer
+description: A graph lacks a call that can happen, or has one that cannot.
+labels: [graph]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A missing call is a serious fault. A call too many is often a known limit: please look at docs/reference/known-limits.md first.
+        Please do not paste code of the game. The names of classes and methods are enough.
+  - type: input
+    id: graph
+    attributes:
+      label: Graph
+      description: The name of the release.
+      placeholder: client-26.3-1
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong?
+      options:
+        - A call is missing
+        - A call is there that cannot happen
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question and answer
+      description: What you asked, and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: How do you know?
+      description: For example a stack trace of the running game, or the classes and methods on the way.
+    validations:
+      required: true

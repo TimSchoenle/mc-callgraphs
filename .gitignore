@@ -1,0 +1,39 @@
+# Build output
+.gradle/
+.kotlin/
+/build/
+/*/build/
+/out/
+/*/out/
+/bin/
+/*/bin/
+*.class
+*.log
+hs_err_pid*
+replay_pid*
+*.hprof
+*.jfr
+
+# Archives: no game file, no library and no graph belongs here. The Gradle wrapper is the one exception.
+*.jar
+*.zip
+*.gz
+*.xz
+!gradle/wrapper/gradle-wrapper.jar
+
+# Editors and systems
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local settings and secrets
+local.properties
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks

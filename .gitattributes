@@ -1,0 +1,16 @@
+# Every text file has LF, here and in the working tree.
+* text=auto eol=lf
+
+*.java          text diff=java
+*.kt            text diff=kotlin
+*.kts           text diff=kotlin
+*.md            text diff=markdown
+gradlew         text eol=lf
+*.bat           text eol=crlf
+
+*.jar           binary
+
+**/gradle/wrapper/gradle-wrapper.jar   linguist-generated
+gradlew                                linguist-generated
+gradlew.bat                            linguist-generated
+gradle/verification-metadata.xml       linguist-generated
