@@ -123,7 +123,8 @@ gets the next number. A published release is never changed.
 |---|---|---|
 | Full graph of the 26.2 client, packed with xz | 105 MB | *to be measured* |
 | Full graph of the 26.3 client, packed with gzip | 126 MB | *to be measured* |
-| Download (numbers only) | does not exist yet | *to be measured* |
+| Download of the 26.2 client (numbers only), in a trial | 22 MB | *to be measured* |
+| Download of the 26.3 client (numbers only), in a trial | 23 MB | *to be measured* |
 
 ## Can I trust a graph?
 

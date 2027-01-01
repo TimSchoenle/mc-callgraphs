@@ -21,14 +21,23 @@ A number in a release points to a place in a file. The file is fixed by its SHA-
 
 A row of the graph then says, in numbers only: the call at this place can run the methods at those places.
 
+Words of our solver stay readable: the kinds of calls, and the names of its own classes and options. They come from a list that a person has read.
+
+## How we check that nothing else slips in
+
+A program of its own looks through the finished files for names, texts and code of the game. It shares no code with the program that writes them. The release step refuses a folder without a green check of
+exactly these bytes.
+
+The check has limits. Two of the files hold nothing but numbers. There it finds a name that was written as numbers only if the name has 8 letters or more.
+
 ## What the tool does on your computer
 
 1. It reads the version file Mojang publishes for the game version. That file names the client, every library, their sizes and checksums.
 2. It fetches these files, and the exact Java runtime the graph was made with. The graph names methods of the game, of its libraries and of the
-   Java runtime, so all three are needed. Which of these files are really needed is still being worked out.
+   Java runtime, so all three are needed, in exactly the form the solver read.
 3. It fetches the release.
 4. It checks the checksum of every file. If one differs, it stops. It never goes on with a file that is not the right one.
-5. It rebuilds the full graph: names, places and method bodies come from the files of step 2, the calls from the release.
+5. It rebuilds the full graph: names, places and method bodies come from the files of step 2, the calls from the release. Every rebuilt file is compared with its checksum. If one differs, you get no graph at all.
 6. It keeps the result on your disk. The next question needs no network.
 
 The method bodies are part of the full graph, as some questions need them. They are rebuilt from the game file on your computer and are never part of
@@ -43,7 +52,19 @@ a release.
 
 ## What it costs
 
-- The first use of a version needs a network connection, disk space and some time to rebuild. *(Size and time: to be measured.)*
+The first use of a version needs a network connection, disk space and some time to rebuild. First numbers, from trials on a Windows computer on 1 January 2027. They will be replaced by those of the first
+releases:
+
+| | 26.2 client | 26.3 client |
+|---|---|---|
+| Download from our release | 22.4 MB | 23.1 MB |
+| Rebuilt graph on your disk | 157 MB | 160 MB |
+| Files of the game and its libraries | 131 MB in 90 files | *to be measured* |
+
+- **Time:** about one minute per graph, once: 35 seconds for most files and 20 seconds for the method bodies.
+- **Memory:** up to 2.2 GB.
+- **Programs:** the trials used `xz` to unpack, and our solver to read the method bodies out of the game file. How both come to your computer is not decided yet.
+
 - If Mojang, a library's host or the publisher of the Java runtime stops offering a file, you need your own copy of it.
 
 ## Solving from nothing

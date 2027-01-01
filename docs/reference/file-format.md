@@ -1,6 +1,6 @@
 # File format
 
-This page describes the **full graph**, as it lies on your disk after it was rebuilt or solved. The form of a **release** (numbers only) is **planned** and not described yet. See
+This page describes the **full graph**, as it lies on your disk after it was rebuilt or solved. The form of a **release** holds numbers only and is **planned**: see [below](#the-form-of-a-release) and
 [What is published](../what-is-published.md).
 
 You need this page only if you write your own reader. Otherwise use the library.
@@ -171,6 +171,23 @@ One line per input, sorted. A key holds versions and checksums, and never a path
 | `format` | the number of an older text form |
 
 Equal keys mean equal inputs.
+
+## The form of a release
+
+> **Planned.** This is form 1, as it was tried on 1 January 2027. It can still change before the first release.
+
+A release holds 17 files packed with xz and three small lists you can read:
+
+| File | Holds |
+|---|---|
+| `contents.tsv` | first the row `format`, a tab and `1`. Then name, size and SHA-256 of each file of the full graph that is to be rebuilt |
+| `inputs.tsv` | the files of the game, its libraries and the Java runtime that are needed, each with its SHA-256 |
+| `digests.txt` | further checksums |
+
+In the packed files, each name, text and constant of the game and the libraries is replaced by a number. The number is a place in the sorted list of all names in the files of `inputs.tsv`. There are no
+method bodies. `rest.txt.xz` holds only what those files cannot tell.
+
+A reader that does not know the number after `format` must refuse the release. The flows are left out and listed as left out.
 
 ## The recipe
 

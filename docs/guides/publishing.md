@@ -70,7 +70,7 @@ The title and the notes of a locked release can still be edited.
 - [ ] Every [check](../reference/checks.md) is green. A check that did not run is named in the notes.
 - [ ] The [premises](../reference/premises.md) and [limits](../reference/known-limits.md) fit this graph.
 - [ ] The full graph was rebuilt from the numbers and is the same, byte for byte.
-- [ ] **No names and no texts:** the check that looks for names, texts and code of the game is green.
+- [ ] **No names and no texts:** the check that looks for names, texts and code of the game is green for exactly the files of this release.
 
 ## The notes
 

@@ -82,5 +82,7 @@ cut something without writing a row, no check would see it directly.
 
 - **Flows are left out.** How objects move between variables fills more than all other files together: 627 MB in 26.2 and 574 MB in 26.3. The stored graph names that
   file, its size and its checksum, and says that it was left out. A question that needs it is refused.
+- **The check for names in a release has limits.** In two files that hold nothing but numbers, it finds a name that was written as numbers only from 8 letters on. See
+  [What is published](../what-is-published.md#how-we-check-that-nothing-else-slips-in).
 - **The line of a statement** is the line in Mojang's source, as far as the class file has it.
 - **Lambda names** such as `lambda$tick$3` come from the compiler. They can change with every version, even if the code is the same.
