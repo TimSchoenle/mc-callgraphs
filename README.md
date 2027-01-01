@@ -107,12 +107,12 @@ Next: [Asking questions](docs/guides/asking-questions.md) and [Using the reader 
 | Game version | Client | Server |
 |---|---|---|
 | 26.1.2 | planned, on GitHub | planned, on GitHub |
-| 26.2 | planned, solved by hand | planned, on GitHub |
-| 26.3 | planned, solved by hand | planned, on GitHub |
+| 26.2 | planned, on GitHub | planned, on GitHub |
+| 26.3 | planned, on GitHub | planned, on GitHub |
 | 26.4 | planned, on GitHub | planned, on GitHub |
 
-*By hand* means: on a computer of ours, with the checks of this repository. All others are to be solved by a [public workflow](docs/guides/github-actions.md). The 26.3 client is
-solved in both ways, and the calls must be the same.
+Every release is to be made by a [public workflow](docs/guides/github-actions.md). The clients of 26.2 and 26.3 are also solved on a computer of ours, as a measure: the
+calls must be the same.
 
 A release is named after its side, its game version and a running number, such as `client-26.3-1`. A better graph of the same version
 gets the next number. A published release is never changed.
@@ -133,7 +133,9 @@ gets the next number. A published release is never changed.
   anybody with enough memory can solve the same version again. See [Solving a version yourself](docs/guides/solving.md).
 - **A second program checks the result.** It reads the finished graph and asks whether everything the bytecode demands is there.
   [What each check proves, and what not](docs/reference/checks.md).
-- **Releases are locked** (planned). Once published, their files cannot be replaced.
+- **Releases are locked and signed** (planned). Once published, their files cannot be replaced. The signature names the workflow and the commit that
+  made them. See [Checking a download](docs/guides/checking-a-download.md).
+- **You can make it again** (planned). Each release holds the recipe and all our lists that went in. See [Making a published graph again](docs/guides/reproducing.md).
 - **Assumptions are written down.** The analysis must assume a few things it cannot prove. Each is listed
   with its reason and with what would break it: [Premises](docs/reference/premises.md).
 
@@ -156,6 +158,7 @@ The long version: [How it works](docs/how-it-works.md).
 - [Solving a version yourself](docs/guides/solving.md)
 - [Adding a version](docs/guides/adding-a-version.md)
 - [Publishing a release](docs/guides/publishing.md)
+- [Making a published graph again](docs/guides/reproducing.md) (planned)
 - [Solving on GitHub Actions](docs/guides/github-actions.md) (planned)
 
 **Reference**

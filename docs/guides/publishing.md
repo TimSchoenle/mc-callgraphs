@@ -2,49 +2,92 @@
 
 For those who look after this repository.
 
-> **Planned.** Nothing on this page works yet.
+> **Planned.** Nothing on this page works yet. What GitHub, Sigstore, Maven Central and the Gradle Plugin Portal offer was read in their documents on 1 January 2027.
 
-## Names
+## The rule
 
-One release per side and version: `client-26.3-1`, `server-26.3-1`. The last number counts the graphs of this version. A better graph gets the next number. **Nothing is ever overwritten.**
+**Every release is made by a workflow.** A person starts it and approves it. Nobody uploads a file by hand.
 
-## Two ways to a graph, one way to a release
+**Nothing published is ever replaced.** A mistake gets a new version.
 
-| | Made | Used for |
+There are two workflows:
+
+| Workflow | Makes | Name of the release |
 |---|---|---|
-| By the workflow | on GitHub, see [Solving on GitHub Actions](github-actions.md) | all versions, as the normal way |
-| By hand | on a computer of ours, see [Solving a version yourself](solving.md) | the clients of 26.2 and 26.3 |
+| `solve.yml` | one graph, see [Solving on GitHub Actions](github-actions.md) | `client-26.3-1`: side, game version, running number |
+| `tool.yml` | the command line tool and the Gradle plugin | `tool-1.0.0` |
 
-Both pass the same checks. The notes of each release say which way it was made.
+## What a graph release holds
 
-## Before
+Everything needed to check the graph and to make it again:
+
+| File | Holds |
+|---|---|
+| the graph | numbers only, see [What is published](../what-is-published.md) |
+| `recipe.tsv` | how the graph was made: addresses, sizes and checksums of every input, all options, the solver, the results. See [File format](../reference/file-format.md#the-recipe) |
+| `recipe-files.zip` | our lists, notes and settings that went into the solve. The recipe names the checksum of each |
+| `SHA256SUMS` | the checksum of every file above |
+| `attestation.sigstore.json` | the signature for every file above |
+
+A release without a whole recipe is not published.
+
+## How a release is made
+
+The workflow has two jobs. The first one does the work and may only read. The second one may write, and runs no code of this repository.
+
+1. **First job:** solve or build, check, and hand on the files with their checksums.
+2. **Wait.** A person looks at the checks and approves. GitHub enforces this stop.
+3. **Second job:** compare the files with the checksums of the first job.
+4. Upload them as a **draft**.
+5. Download the draft and compare every file.
+6. **Sign** every file, check the signatures, and add them to the draft.
+7. **Publish** the draft.
+8. Ask GitHub whether the release is really locked.
+
+If a step before 7 fails, only a draft is left, which visitors do not see. Delete it and start again.
+
+## What protects a release
+
+| Protection | What it does | What it does not do |
+|---|---|---|
+| Checksums | find a damaged or changed file | prove who made the list |
+| Signature (artifact attestation) | proves which workflow, which commit and which repository made the file. GitHub's action makes it with a certificate that lives for a short time, so there is no key to steal. The signature stands in a public log | prove that the content is right |
+| Locked release (release immutability) | the files and the tag cannot be changed. GitHub adds a signed statement of its own about the tag, the commit and the files | stop somebody from deleting the release. Its tag can then never be used again |
+| Approval | nobody publishes by mistake | |
+
+The title and the notes of a locked release can still be edited.
+
+## Before the first release
+
+- [ ] Switch on **release immutability**: *Settings*, section *Releases*. It only counts for releases published after that.
+- [ ] Make the **environment `release`** with a person who approves, for the branch `main` only.
+
+## Before you approve
 
 - [ ] Every [check](../reference/checks.md) is green. A check that did not run is named in the notes.
 - [ ] The [premises](../reference/premises.md) and [limits](../reference/known-limits.md) fit this graph.
-- [ ] The release was rebuilt with the published tool, and the result is the same as the graph that was packed, byte for byte.
-- [ ] **No names and no texts:** the check that looks for names, texts and code of the game in the files is green.
-- [ ] No local path and no user name stands in a file.
-
-## The steps
-
-1. Upload the files as a **draft**.
-2. Download the draft again and compare every checksum with the files that were checked.
-3. Write the notes, see below.
-4. A person approves it. In the workflow this is a stop that GitHub enforces.
-5. Publish. From then on its files and its tag are locked, and GitHub keeps an attestation of it.
-6. Put a copy in a second place, in case the release is ever deleted.
-
-Before the first release, **release immutability** must be switched on: *Settings*, section *Releases*. It only counts for releases published after that. The notes of a locked release can still be edited.
+- [ ] The full graph was rebuilt from the numbers and is the same, byte for byte.
+- [ ] **No names and no texts:** the check that looks for names, texts and code of the game is green.
 
 ## The notes
 
-- game version and side;
-- made by the workflow, with a link to its run, or by hand;
-- SHA-256 of `facts.txt`;
-- which version of the library reads it;
+The workflow itself writes the link to its run, the commit and the checksum of `SHA256SUMS`. Complete them after the release is published:
+
 - what changed since the last graph of this version, with the number of methods gained and lost;
 - checks that did not run, and limits that are new.
 
+## The tool and the Gradle plugin in other places
+
+Releases on GitHub need no secret that lasts. Two other places would make the plugin easier to use. Nothing is decided yet.
+
+| | Maven Central | Gradle Plugin Portal |
+|---|---|---|
+| Signing in | a token that lasts. Its documents name no short-lived sign-in for workflows | a key and a secret that last. Its documents name no short-lived sign-in either |
+| Signature | a PGP signature for every file | optional |
+| Proof of the domain | a text record in the domain's DNS, with a key it shows you | a text record in the domain's DNS. The portal writes to you which one |
+| Can the publishing job do without code of this repository? | yes, the files go up by a web request | no, a Gradle plugin has to run there |
+
 ## If a release is wrong
 
-Do not delete it: builds depend on it. Write at the top of its notes what is wrong and which answers it affects. Then publish a better one with the next number.
+Do not delete it: builds depend on it. Write at the top of its notes what is wrong and which answers it affects. Then publish a better one with the
+next number.

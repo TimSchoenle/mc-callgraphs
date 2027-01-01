@@ -22,6 +22,9 @@ A wrong answer of a graph is no security problem. Please open the issue "Wrong a
 |---|---|
 | Each file of a graph is listed with size and SHA-256, and the reader checks it | the format has it; the reader is planned here |
 | Releases that cannot be changed after they are published | planned |
+| Every file of a release is signed by the workflow that made it, and the tool refuses a file without the right signature | planned |
+| Releases are made by a workflow only, after a person has approved. The job that publishes runs no code of this repository | planned |
+| Anybody can make a published graph again from its release, see [Making a published graph again](docs/guides/reproducing.md) | planned |
 | A lock file with the checksums of the graphs you use | planned |
 | The tools never run code of the game. They only read its files | planned |
 | The build checks the SHA-256 of all its libraries | yes |

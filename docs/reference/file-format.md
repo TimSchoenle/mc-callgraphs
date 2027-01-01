@@ -171,3 +171,22 @@ One line per input, sorted. A key holds versions and checksums, and never a path
 | `format` | the number of an older text form |
 
 Equal keys mean equal inputs.
+
+## The recipe
+
+> **Planned.** The names of the rows are not fixed yet.
+
+`recipe.tsv` stands in every release. It says all that is needed to [make the graph again](../guides/reproducing.md). One fact per row, split by tabs, in UTF-8. No path of a computer stands in it.
+
+| Part | Says |
+|---|---|
+| Game | version, side, and Mojang's version file with address and checksum |
+| Inputs | for each game file, library and file of the Java runtime: address, size, SHA-1 if Mojang names one, SHA-256 |
+| Solver | address and commit of our fork of Tai-e, the commit of this repository, each library of the solver with its checksum |
+| Java | the exact Java that ran the solver, with address and checksum |
+| Settings | every option, also those left at their default, and the entry methods |
+| Own files | each file in `recipe-files.zip` with its SHA-256 |
+| Result | number of methods and calls, the checksum over all sorted calls, and each check with green, red or not run |
+| Machine | time, threads and memory. Only this part may differ when the graph is made again |
+
+An empty field is a fault, and then there is no release.

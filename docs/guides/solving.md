@@ -2,7 +2,8 @@
 
 You do not have to do this to use a graph. Do it if you want to check our work, change an option, or need a version we do not offer.
 
-New versions are to be solved by a [workflow on GitHub](github-actions.md). This page is for solving on your own computer. Both run the same program.
+Releases are made by a [workflow on GitHub](github-actions.md). This page is for solving on your own computer. Both run the same program. To repeat a published graph, see
+[Making a published graph again](reproducing.md).
 
 > **Planned.** The code for solving is not in this repository yet, so there are no commands here. The numbers were measured on 1 January 2027 and will be replaced by those
 > of the first releases.

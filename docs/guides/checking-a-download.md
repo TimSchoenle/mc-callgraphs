@@ -17,13 +17,50 @@ Every line must end with `OK`.
 
 One file is not there, `flows.txt.gz`. That is right: its row says `left out`. See [Known limits](../reference/known-limits.md#the-files-themselves).
 
-## 2. Check the list itself
+## 2. Check where the files come from
 
-Someone who can change the files can change the list as well. So compare the list with a value from another place:
+Someone who can change the files can change the list as well. So ask who made them. *(Planned: there is no release yet, and these commands were
+never run. They follow the handbook of GitHub's command line program `gh`, read on 1 January 2027.)*
 
-- the checksum in the notes of the release *(planned)*;
-- the attestation that GitHub keeps for the release *(planned)*;
-- the lock file of a project you trust.
+Every file of a release is signed by the workflow that made it:
+
+```sh
+# planned
+sha256sum --check --strict SHA256SUMS
+gh attestation verify <file> --repo TimSchoenle/mc-callgraphs \
+  --signer-workflow TimSchoenle/mc-callgraphs/.github/workflows/solve.yml \
+  --source-ref refs/heads/main --deny-self-hosted-runners
+```
+
+This proves that exactly this file was made by exactly this workflow, from the main branch of this repository. For the tool and the Gradle plugin the workflow is `tool.yml`. **Name
+the workflow.** Without it a file from any other workflow of the repository would pass.
+
+GitHub also keeps a signed statement about the release as a whole:
+
+```sh
+# planned
+gh release verify client-26.3-1 --repo TimSchoenle/mc-callgraphs
+gh release verify-asset client-26.3-1 <file> --repo TimSchoenle/mc-callgraphs
+```
+
+### Without a network
+
+Fetch the keys once while you are online, and take `attestation.sigstore.json` from the release:
+
+```sh
+# planned
+gh attestation trusted-root > trusted_root.jsonl
+gh attestation verify <file> --repo TimSchoenle/mc-callgraphs \
+  --signer-workflow TimSchoenle/mc-callgraphs/.github/workflows/solve.yml \
+  --bundle attestation.sigstore.json --custom-trusted-root trusted_root.jsonl
+```
+
+The keys change a few times a year. Fetch them again when you check newer files. Offline you do not learn whether a key was withdrawn since then.
+
+### What the tool does *(planned)*
+
+It checks the checksums and the signature before it reads a file, and refuses the release if one of them is wrong or missing. What it has checked once stays on your disk with its
+checksum, and works without a network from then on.
 
 ## 3. Check what the graph was made from
 
