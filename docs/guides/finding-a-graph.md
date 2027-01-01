@@ -74,6 +74,6 @@ Without a network you do not learn that a graph was withdrawn.
 ## How the list is made
 
 A workflow makes it after each release, and again when somebody changes the notes of a release. It reads the published releases and nothing else, so it can be made anew at any time. It is red, and the old
-list stays, if a release is not locked, if its list of checksums has no good signature, or if a file differs from that list.
+list stays, if a release is not locked, if its list of checksums has no good signature, if a file differs from that list, or if the signed recipe names another release.
 
 To withdraw a graph, write a line into the notes of its release that begins with `Withdrawn: `, followed by the reason.

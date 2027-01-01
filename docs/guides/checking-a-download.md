@@ -35,6 +35,9 @@ gh attestation verify <file> --repo TimSchoenle/mc-callgraphs \
 This proves that exactly this file was made by exactly this workflow, from the main branch of this repository. For the tool and the Gradle plugin the workflow is `tool.yml`. **Name
 the workflow.** Without it a file from any other workflow of the repository would pass.
 
+**The signature proves who made the file. It does not say which graph it is.** An old graph, put up again under a new name, would still have a good signature. So look into the signed `recipe.tsv` too: its
+rows `side`, `game` and `number` must be the three parts of the release you asked for, such as `client`, `26.3` and `1`. The tool refuses the graph if one differs or is missing.
+
 GitHub also keeps a signed statement about the release as a whole:
 
 ```sh
@@ -59,7 +62,7 @@ The keys change a few times a year. Fetch them again when you check newer files.
 
 ### What the tool does *(planned)*
 
-It checks the checksums and the signature before it reads a file, and refuses the release if one of them is wrong or missing. What it has checked once stays on your disk with its
+It checks the checksums, the signature and the three rows of the recipe before it reads a graph, and refuses the release if one of them is wrong or missing. What it has checked once stays on your disk with its
 checksum, and works without a network from then on.
 
 ## 3. Check what the graph was made from

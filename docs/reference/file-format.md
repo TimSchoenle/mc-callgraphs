@@ -180,7 +180,8 @@ Equal keys mean equal inputs.
 
 | Part | Says |
 |---|---|
-| Game | version, side, and Mojang's version file with address and checksum |
+| Release | `side`, `game`, `number`: the three parts of the release's name; `format`: the form of the graph's files |
+| Game | Mojang's version file with address and checksum |
 | Inputs | for each game file, library and file of the Java runtime: address, size, SHA-1 if Mojang names one, SHA-256 |
 | Solver | address and commit of our fork of Tai-e, the commit of this repository, each library of the solver with its checksum |
 | Java | the exact Java that ran the solver, with address and checksum |
