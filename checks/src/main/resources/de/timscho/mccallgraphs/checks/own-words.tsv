@@ -1,0 +1,159 @@
+# Words that may stand in a published graph. Whole words only, TAB, where the word comes from. Every other word is refused.
+# Numbers, and the 64 hex digits of a run and of the rules in the first rows, are no words.
+# Objects the solver makes itself: the name of the kind (a Descriptor in the fork or in our plug-in)
+AnnotationArrayCopyObj	fork, AnnotationObjects: a copy of an annotation's array
+AnnotationArrayObj	fork, AnnotationObjects: an array of annotations
+AnnotationBoxObj	fork, AnnotationObjects: a boxed value of an annotation
+AnnotationGivenObj	fork, AnnotationObjects: a value given in an annotation
+AnnotationHandlerObj	fork, AnnotationObjects: the handler behind an annotation
+AnnotationMapObj	fork, AnnotationObjects: the map of an annotation's values
+AnnotationProxyObj	fork, AnnotationObjects: the proxy of an annotation
+AnnotationsAnswerObj	fork, AnnotationProxyModel: the answer to a question for annotations
+AnnotationValuesObj	fork, AnnotationObjects: the values of an annotation
+ArrayCloneCopy	fork, DefaultSolver: the copy an array's clone() gives
+ArrayCopyOfConstantType	fork, ArrayReturnTypes: a copy with a known array class
+ArrayGeneratedByCopyOfModel	fork, ArrayModel: a copy by Arrays.copyOf
+ClassArrayObj	fork, ClassObjModel: an array of Class objects
+ClassStartMessageObj	fork, ClassStartExceptions: the message of such an exception
+CloneNotSupportedMessageObj	fork, CloneChecks: the message of a refused clone()
+CloneNotSupportedObj	fork, CloneChecks: the exception of a refused clone()
+MethodParam	fork, DeclaredParamProvider: a declared parameter of an entry method
+ReflectionMemberFields	fork, MemberFieldUnification: the fields of all reflective members as one
+ClassNotGivenObj	fork, MetaObjHelper: a Class the solver was not given
+ClassStartExceptionObj	fork, ClassStartExceptions: the exception of a class start
+EntryPointObj	fork, Descriptor: an argument of an entry method
+FieldNameObj	fork, FieldNameLookups: the name of a field
+LambdaConstructedObj	fork, LambdaAnalysis: an object made by a constructor reference
+LambdaObj	fork, LambdaAnalysis: the object of a lambda
+MergedReflectiveArray	fork, MergedArrayObjs: arrays made by reflection, held as one
+MultiArrayObj	fork, DefaultSolver: an inner array of a multi-dimensional one
+ProxyObj	fork, ProxyModel: a proxy
+RecordComponentObj	fork, RecordComponentModel: a record component
+RecordComponentsObj	fork, RecordComponentModel: the array of record components
+ReflectArrayElementObj	fork, ReflectArrayModel: a boxed element read by reflection
+ReflectionMetaObj	fork, MetaObjHelper: a Method, Field or Constructor
+ReflectionMetaObjArray	fork, MetaObjHelper: an array of those
+ReflectiveObj	fork, ReflectiveActionModel: an object made by reflection
+UnknownClassField	our plug-in, VarHandlePlugin: a field of a class that is not known
+UnknownClassFields	our plug-in, VarHandlePlugin: an array of those
+UnknownClassObj	fork, MetaObjHelper: a Class that is not known
+UnsafeAllocatedObj	fork, ClassObjModel: an object made without a constructor
+UnsafeStaticFieldBase	our plug-in, VarHandlePlugin: the base for a static field
+VmFilledObj	our plug-in, StackWalkModel: an object the virtual machine fills
+WrappedExceptionObj	fork, ExceptionWrappers: an exception around another one
+ZeroLengthArray	fork, AbstractHeapModel: the one empty array of a type
+# Parts of the solver named as the cause of a start, a flow or a call
+AnnotationProxyModel	fork, class of that name
+ClassInitializer	fork, class of that name
+ClassObjModel	fork, class of that name
+ConstructorHandleStops	fork, class of that name
+LambdaAnalysis	fork, class of that name
+ProxyModel	fork, class of that name
+ReflectiveActionModel	fork, class of that name
+ServiceLoaderModel	fork, class of that name
+StringBasedModel	fork, class of that name
+SerializationHooksPlugin	our plug-in, class of that name
+UpcallPlugin	our plug-in, class of that name
+# Kinds of calls
+BoxEdge	fork, BoxedValues: a call for a boxed value
+LambdaCallEdge	fork, class of that name
+ReflectiveCallEdge	fork, class of that name
+WalkEdge	our plug-in, StackWalkModel
+# Words of our writers
+modelled	our writer, open: a call a model answers
+narrowed	our writer RawOpen, open: a variable a cast narrows
+objectmethods	our plug-in, ObjectMethodsPlugin: a call in the made methods of a record
+premise	solver options premise-..., in decided
+# Settled on 1 January 2027, each in the one row kind named here
+arrives	fork, ProxyModel: 'no interface arrives in context', in decided
+callees	fork, ArityRelays: 'arrays of length .. for callees with .. parameters', in decided
+equalsbuilder	fork, EqualsBuilderRecursiveGuard: option guard-equalsbuilder-recursive, in decided
+joinings	our reader: name of a derived rule, in derived
+varhandle	our plug-in, CallGraphRun: option varhandle-references-linkage-only, in decided
+# Words of the settings of a run: names of options and their values, and of our plug-ins. In settings only, the plug-ins also in the flows
+CallGraphDump	our plug-in, class of that name
+CallGraphEntries	our plug-in, class of that name
+closures	value of option function-site-contexts
+ContextGrowthPlugin	our plug-in, class of that name
+fastpath	option perf-dispatch-fastpath
+hubs	option call-hubs
+lrf	value of option worklist-order
+merges	option word-merges
+nonfunctional	option unsafe-skip-nonfunctional-arrays
+NoServerPlugin	our plug-in, class of that name
+ObjectMethodsPlugin	our plug-in, class of that name
+pace	option pfg-cycle-collapse-pace
+pfg	options pfg-...
+privileged	option privileged-bodies
+RawFacts2	our plug-in, class of that name
+RawMergedArrays	our plug-in, class of that name
+scopeHybrid	value of option cs
+solver	option release-solver-state
+solve	our plug-ins, last part of their package name
+SolveTables	our plug-in, class of that name
+unify	option reflection-members-unify
+unmodelled	option unsafe-unmodelled-at-site
+VarHandlePlugin	our plug-in, class of that name
+WideReflectiveCalls	our plug-in, class of that name
+worklist	option worklist-order
+# Names of made classes
+taie	fork: the package pascal/taie/proxy of the made proxy classes
+# Names in the causes of a flow (flows only)
+AnalysisModel	fork: nested class of the models in pascal.taie.analysis.pta.plugin
+ArrayModel	fork: class pascal.taie.analysis.pta.plugin.natives.ArrayModel
+ArrayReturnTypes	fork: class pascal.taie.analysis.pta.core.solver.ArrayReturnTypes
+CallerClassNames	fork: class pascal.taie.analysis.pta.plugin.reflection.CallerClassNames
+ClassStartPlaces	fork: class pascal.taie.analysis.pta.plugin.exception.ClassStartPlaces
+ClassesByUse	fork: class pascal.taie.analysis.pta.plugin.reflection.ClassesByUse
+CloneChecks	fork: class pascal.taie.analysis.pta.core.solver.CloneChecks
+EntryPointHandler	fork: class pascal.taie.analysis.pta.plugin.EntryPointHandler
+ExceptionAnalysis	fork: class pascal.taie.analysis.pta.plugin.exception.ExceptionAnalysis
+FieldNameLookups	fork: class pascal.taie.analysis.pta.plugin.reflection.FieldNameLookups
+GsonKeptTypes	fork: class pascal.taie.analysis.pta.gson.GsonKeptTypes
+IRModel	fork: class pascal.taie.analysis.pta.plugin.util.IRModel
+Java9StringConcatHandler	fork: class pascal.taie.analysis.pta.plugin.invokedynamic.Java9StringConcatHandler
+OthersModel	fork: class pascal.taie.analysis.pta.plugin.reflection.OthersModel
+RecordComponentModel	fork: class pascal.taie.analysis.pta.plugin.reflection.RecordComponentModel
+ReflectArrayModel	fork: class pascal.taie.analysis.pta.plugin.reflection.ReflectArrayModel
+RelatedOfNotGiven	fork: class pascal.taie.analysis.pta.plugin.reflection.RelatedOfNotGiven
+TestedClasses	fork: class pascal.taie.analysis.pta.plugin.reflection.TestedClasses
+TestedMethodArguments	fork: class pascal.taie.analysis.pta.plugin.reflection.TestedMethodArguments
+TestedMethodCopies	fork: class pascal.taie.analysis.pta.plugin.reflection.TestedMethodCopies
+ThreadHandler	fork: class pascal.taie.analysis.pta.plugin.ThreadHandler
+UnresolvedInstances	fork: class pascal.taie.analysis.pta.plugin.reflection.UnresolvedInstances
+UnsafeModel	fork: class pascal.taie.analysis.pta.plugin.natives.UnsafeModel
+HUB	fork: kind of flow HUB_RELAY, first part
+RELAY	fork: kind of flow HUB_RELAY, second part
+PASSING	fork: kind of flow PARAMETER_PASSING, second part
+CallHubRelay	fork: name of a made object or value in class DefaultSolver
+CoarseLoadedSummary	our plug-in: name of a made object or value in class VarHandlePlugin
+CoarseStoredSummary	our plug-in: name of a made object or value in class VarHandlePlugin
+CoarseUniverseLoadedSummary	our plug-in: name of a made object or value in class VarHandlePlugin
+CoarseUniverseStoredSummary	our plug-in: name of a made object or value in class VarHandlePlugin
+PendingReferences	fork: name of a made object or value in class ReferenceHandler
+ReflectiveArgsLengthRelay	fork: name of a made object or value in class ArityRelays
+ReflectiveArgsRelay	fork: name of a made object or value in class ArityRelays
+SerialKeptValues	our plug-in: name of a made object or value in class DeserializableValues
+ThrownAnywhere	our plug-in: name of a made object or value in class UpcallPlugin
+CheckedClassArguments	fork: class pascal.taie.analysis.pta.plugin.reflection.CheckedClassArguments
+KeepSetFilter	fork: class pascal.taie.analysis.pta.gson.KeepSetFilter
+DeserializableValues	our plug-in, class of that name
+# Not seen in 26.2 or 26.3, but the solver can write them for another version
+AddedServiceUses	fork: name of a made object or value in class DefaultSolver
+AnnotationFaultObj	fork: name of a made object or value in class AnnotationObjects
+AnnotationObj	fork: name of a made object or value in class MetaObjHelper
+CoarseSunMiscLoadedSummary	our plug-in: name of a made object or value in class VarHandlePlugin
+CoarseSunMiscStoredSummary	our plug-in: name of a made object or value in class VarHandlePlugin
+DeserializedObj	our plug-in: name of a made object or value in class DeserializationPlugin
+MemberTextObj	fork: name of a made object or value in class MemberFieldValues
+MemberTypesCopyObj	fork: name of a made object or value in class MemberFieldValues
+MemberTypesObj	fork: name of a made object or value in class MemberFieldValues
+MergedArrayClass	fork: name of a made object or value in class MergedArrayClasses
+MethodHandlesLookupObj	fork: name of a made object or value in class InvokeDynamicAnalysis
+NullObj	fork: name of a made object or value in class NullHandler
+ParamAnnotations	fork: name of a made object or value in class OthersModel
+ReflectionLogMetaObj	fork: name of a made object or value in class MetaObjHelper
+UnknownReflectionMetaObj	fork: name of a made object or value in class MetaObjHelper
+UnknownReflectiveObj	fork: name of a made object or value in class SolarModel
+UnsafeStaticFieldsOutsideTheWorld	our plug-in: name of a made object or value in class VarHandlePlugin
+UpcallMadeObj	our plug-in: name of a made object or value in class UpcallPlugin
