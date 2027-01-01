@@ -120,6 +120,89 @@ public final class NumbersForm {
         }
     }
 
+    /**
+     * Writes the published form of the flows of a graph, which are large and go into a folder of their own.
+     *
+     * @param flows the folder with the flows of the solve
+     * @param graph the stored graph of the same run
+     * @param files the files it was made from
+     * @param published the folder to write, which must not exist
+     * @param work an existing folder for the leftovers
+     * @return the files that were written
+     * @throws PackException if it did not end well; then there is no folder
+     */
+    public static Outcome writeFlows(
+            final Path flows, final Path graph, final PinnedFiles files, final Path published, final Path work)
+            throws PackException {
+        final long begun = System.nanoTime();
+        Xz.requirePresent();
+        try {
+            final List<FileFact> facts =
+                    writeFlows(flows, graph, JarNames.read(files), OwnWords.read(), published, Xz.STRONGEST, work);
+            return new Outcome(facts, (System.nanoTime() - begun) / NANOS_IN_A_MILLI);
+        } catch (final IOException e) {
+            throw new PackException(PackException.Code.IO, "writing the published form of the flows", e);
+        }
+    }
+
+    static List<FileFact> writeFlows(
+            final Path flows,
+            final Path graph,
+            final JarNames names,
+            final Set<String> own,
+            final Path published,
+            final String level,
+            final Path work)
+            throws IOException, PackException {
+        try (NewFolder target = NewFolder.of(published)) {
+            final Digests digests = new Digests(List.of());
+            final RowNumbers numbers = new RowNumbers(names, own, digests);
+            final List<FileFact> facts =
+                    new Writer(flows, target.path(), work, numbers, digests, level).writeFlows(new StoredFolder(graph));
+            target.finish();
+            return facts;
+        }
+    }
+
+    /**
+     * Makes the flows of a graph again. They stay packed at the lowest level, as they are too large to lie there plain.
+     *
+     * @param published the published folder of the flows
+     * @param graph the stored graph of the same run
+     * @param files the files the graph was made from
+     * @param flows the folder to write, which must not exist
+     * @param work an existing folder for files in between
+     * @return the files that were written
+     * @throws PackException if it did not end well or a file is not the one that was published; then there is no folder
+     */
+    public static Outcome rebuildFlows(
+            final Path published, final Path graph, final PinnedFiles files, final Path flows, final Path work)
+            throws PackException {
+        final long begun = System.nanoTime();
+        Xz.requirePresent();
+        try {
+            // the form is known before the pinned files are read
+            new PublishedFolder(published).contents();
+            final List<FileFact> facts = rebuildFlows(published, graph, JarNames.read(files), flows, work);
+            return new Outcome(facts, (System.nanoTime() - begun) / NANOS_IN_A_MILLI);
+        } catch (final IOException e) {
+            throw new PackException(PackException.Code.IO, "making the flows again", e);
+        }
+    }
+
+    static List<FileFact> rebuildFlows(
+            final Path published, final Path graph, final JarNames names, final Path flows, final Path work)
+            throws IOException, PackException {
+        try (NewFolder target = NewFolder.of(flows)) {
+            final PublishedFolder source = new PublishedFolder(published);
+            final RowNames rows = new RowNames(names, source.digests());
+            final List<FileFact> facts = new Rebuilder(source, target.path(), StoredFolder.Form.LIGHT, work, rows)
+                    .rebuildFlows(source.contents(), new StoredFolder(graph));
+            target.finish();
+            return facts;
+        }
+    }
+
     /** Copies the content of one file from one form to the other. */
     static void copy(
             final String name,

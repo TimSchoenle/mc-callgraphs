@@ -62,6 +62,36 @@ final class Writer {
         return this.target.facts();
     }
 
+    /** Writes the flows of the run that the graph is of, with the inputs of the graph. */
+    List<FileFact> writeFlows(final StoredFolder graph) throws IOException, PackException {
+        final StoredFolder stored = new StoredFolder(this.packed);
+        final List<String> names = stored.flows();
+        if (names.isEmpty()) {
+            throw new PackException(PackException.Code.MISSING_FILE, "the folder holds no flows");
+        }
+        requireSameRun(graph, stored, names);
+        final List<FileFact> contents = new ArrayList<>();
+        for (final String name : names) {
+            try (InputStream in = stored.open(name)) {
+                contents.add(this.file(name, in));
+            }
+        }
+        this.requireNothingLeftOver();
+        this.target.writeLists(
+                new PublishedFolder.Contents(contents, List.of()),
+                KeyParts.of(graph.key()).inputs(),
+                this.digests);
+        return this.target.facts();
+    }
+
+    /** Refuses flows of another run than that of the graph. */
+    static void requireSameRun(final StoredFolder graph, final StoredFolder flows, final List<String> names)
+            throws IOException, PackException {
+        if (!flows.run(names).equals(graph.run(List.of("starts.txt")))) {
+            throw new PackException(PackException.Code.CONTENT_DIFFERS, "the flows are of another run than the graph");
+        }
+    }
+
     /** Writes one file; gives the size and checksum of the content it was made from. */
     private FileFact file(final String name, final InputStream in) throws IOException, PackException {
         try (Checked sum = new Checked(OutputStream.nullOutputStream());

@@ -30,7 +30,7 @@ class NumbersFormTest {
     private static final String HARD = "say \"no\" \\ or\nbreak | tab\t, ProxyObj and premise " + (char) 0xa7;
     /** Words of the rows that stand in the texts of the Java runtime, which the small jar has to replace. */
     private static final String JAVA_WORDS =
-            "raw starts classes calls constant end options server getter Proxy M i x a text variables heap sets";
+            "raw starts classes calls constant end options server getter Proxy M i x a text variables heap sets flows";
 
     private static final String MARKS = "(" + (char) 1 + "[0-9]+[a-z]|[^A-Za-z0-9])+";
     private static final String METHOD = "game/Secret$Thing#tick(ILjava/lang/String;)V";
@@ -86,9 +86,55 @@ class NumbersFormTest {
                 assertThat(again.resolve(name).toFile().exists()).isNotEqualTo(isPacked);
             }
             assertThat(Files.readString(again.resolve("facts.txt")))
+                    .startsWith("# raw 3 facts " + RUN + "\n")
                     .contains(isPacked ? "\ncalls.bin.gz\t" : "\ncalls.bin\t");
             assertThat(GraphCache.isWhole(again)).isTrue();
         }
+    }
+
+    @Test
+    void writesTheFlowsOfAGraphAndMakesThemAgain() throws IOException, PackException {
+        final Path flows = Files.createDirectory(this.folder.resolve("flows"));
+        final StoredFolder solve = new StoredFolder(flows);
+        text(solve, "flows.txt", "# raw 3 flows " + RUN + "\n" + METHOD + " 0123456789abcdef\n# end 1\n");
+        text(solve, "flows-2.txt", "# raw 3 flows-2 " + RUN + "\nv12 a1b2c3d4\n# end 1\n");
+        final Path published = this.folder.resolve("published");
+        NumbersForm.writeFlows(flows, this.stored, this.names, OwnWords.read(), published, "-1", this.work);
+
+        final Path report = this.folder.resolve("report.tsv");
+        assertThat(LeakCheck.isClean(published, List.of(this.jar), List.of(), report))
+                .isTrue();
+        final Path again = this.folder.resolve("again");
+        NumbersForm.rebuildFlows(published, this.stored, this.names, again, this.work);
+        for (final String name : List.of("flows.txt", "flows-2.txt")) {
+            try (InputStream wanted = solve.open(name);
+                    InputStream made = new StoredFolder(again).open(name)) {
+                assertThat(made.readAllBytes()).as(name).isEqualTo(wanted.readAllBytes());
+            }
+        }
+        assertThat(again.resolve("flows.txt.gz")).exists();
+        assertThat(GraphCache.isWhole(again)).isTrue();
+    }
+
+    @Test
+    void refusesFlowsOfAnotherRun() throws IOException, PackException {
+        final Path flows = Files.createDirectory(this.folder.resolve("flows"));
+        final Path published = this.folder.resolve("published");
+        text(new StoredFolder(flows), "flows.txt", "# raw 3 flows " + "1f".repeat(32) + "\n# end 0\n");
+        assertThatExceptionOfType(PackException.class)
+                .isThrownBy(() -> NumbersForm.writeFlows(
+                        flows, this.stored, this.names, OwnWords.read(), published, "-1", this.work))
+                .satisfies(e -> assertThat(e.code()).isEqualTo(PackException.Code.CONTENT_DIFFERS));
+        this.requireNoFolder("published");
+
+        text(new StoredFolder(flows), "flows.txt", "# raw 3 flows " + RUN + "\n# end 0\n");
+        NumbersForm.writeFlows(flows, this.stored, this.names, OwnWords.read(), published, "-1", this.work);
+        this.text("starts.txt", "# raw 3 starts " + "1f".repeat(32) + "\n# end 0\n");
+        assertThatExceptionOfType(PackException.class)
+                .isThrownBy(() -> NumbersForm.rebuildFlows(
+                        published, this.stored, this.names, this.folder.resolve("again"), this.work))
+                .satisfies(e -> assertThat(e.code()).isEqualTo(PackException.Code.CONTENT_DIFFERS));
+        this.requireNoFolder("again");
     }
 
     @Test
@@ -325,7 +371,11 @@ class NumbersFormTest {
     }
 
     private void text(final String name, final String content) throws IOException {
-        try (OutputStream out = new StoredFolder(this.stored).create(name)) {
+        text(new StoredFolder(this.stored), name, content);
+    }
+
+    private static void text(final StoredFolder folder, final String name, final String content) throws IOException {
+        try (OutputStream out = folder.create(name)) {
             out.write(content.getBytes(StandardCharsets.ISO_8859_1));
         }
     }

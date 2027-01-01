@@ -8,8 +8,12 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import java.util.zip.Deflater;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -24,6 +28,10 @@ final class StoredFolder {
     private static final String LIST = "facts.txt";
     private static final String ENDING = ".gz";
     private static final String LEFT_OUT = "\tleft out\t";
+    private static final Pattern FLOWS = Pattern.compile("flows(-[0-9]+)?\\.txt");
+    private static final Pattern HEAD = Pattern.compile("(# raw [0-9]+ )[a-z0-9-]+( [0-9a-f]+)");
+    private static final String NAME = "<name>";
+    private static final int LONGEST_FIRST_ROW = 1000;
     private static final int BUFFER = 1 << 16;
 
     private final Path folder;
@@ -70,6 +78,34 @@ final class StoredFolder {
             throw new PackException(PackException.Code.UNKNOWN_FORM, "the list of the graph names a file twice");
         }
         return new Listed(files, leftOut);
+    }
+
+    /** The names of the flows that lie here, sorted; the list of a graph only says that they were left out. */
+    List<String> flows() throws IOException {
+        try (Stream<Path> all = Files.list(this.folder)) {
+            return all.map(one -> String.valueOf(one.getFileName()).replaceFirst("\\.gz$", ""))
+                    .filter(name -> FLOWS.matcher(name).matches())
+                    .sorted()
+                    .toList();
+        }
+    }
+
+    /** The format and the run that the first rows of all these files name, as a first row without the file's name. */
+    String run(final List<String> files) throws IOException {
+        final Set<String> runs = new HashSet<>();
+        for (final String name : files) {
+            if (!KEY.equals(name)) {
+                final String row = this.firstRow(name);
+                final Matcher head = HEAD.matcher(row);
+                if (head.matches()) {
+                    runs.add(head.group(1) + NAME + head.group(2));
+                }
+            }
+        }
+        if (runs.size() != 1) {
+            throw new IOException("files of no run or of several");
+        }
+        return runs.iterator().next();
     }
 
     /** Whether the list is there to its end, and every file of it with its size. Reads no file but the list. */
@@ -173,22 +209,21 @@ final class StoredFolder {
         }
         rows.sort(null);
         final int count = rows.size();
-        rows.addFirst(this.head());
+        rows.addFirst(this.run(files).replace(NAME, "facts"));
         rows.add("# end " + count);
         Files.writeString(this.folder.resolve(LIST), rows(rows));
         return facts;
     }
 
-    /** The first row of the starts, {@code # raw 3 starts <run>}, for the list. */
-    private String head() throws IOException {
-        try (InputStream in = this.open("starts.txt")) {
+    private String firstRow(final String name) throws IOException {
+        try (InputStream in = this.open(name)) {
             final StringBuilder row = new StringBuilder();
             int one = in.read();
-            while (one >= 0 && one != '\n') {
+            while (one >= 0 && one != '\n' && row.length() < LONGEST_FIRST_ROW) {
                 row.append((char) one);
                 one = in.read();
             }
-            return row.toString().replaceFirst(" starts ", " facts ");
+            return row.toString();
         }
     }
 

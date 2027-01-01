@@ -239,7 +239,7 @@ public final class LeakCheck {
                     || this.open.contains(column)
                     || MODULE.matcher(column).matches();
         }
-        final String base = column.replaceFirst("\\.(txt|bin)(\\.gz)?$", "");
+        final String base = column.replaceFirst("\\.(txt|bin)(\\.gz)?$", "").replaceFirst("^flows-[0-9]+$", "flows");
         return TEXTS.contains(base) || NUMBERS.contains(base) || MADE.contains(base);
     }
 
