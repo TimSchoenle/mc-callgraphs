@@ -1,4 +1,4 @@
-import io.github.timschoenle.mccallgraphs.build.CheckCommittedFiles
+import de.timscho.mccallgraphs.build.CheckCommittedFiles
 
 tasks.withType<CheckCommittedFiles>().configureEach {
     group = LifecycleBasePlugin.VERIFICATION_GROUP

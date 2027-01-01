@@ -1,4 +1,4 @@
-import io.github.timschoenle.mccallgraphs.build.ComposeCheckstyleConfig
+import de.timscho.mccallgraphs.build.ComposeCheckstyleConfig
 import java.util.zip.ZipFile
 import net.ltgt.gradle.errorprone.CheckSeverity
 import net.ltgt.gradle.errorprone.errorprone
@@ -17,7 +17,7 @@ fun library(alias: String) = catalog.findLibrary(alias).orElseThrow()
 
 fun catalogVersion(alias: String): String = catalog.findVersion(alias).orElseThrow().requiredVersion
 
-group = "io.github.timschoenle.mccallgraphs"
+group = "de.timscho.mccallgraphs"
 
 java {
     toolchain {
@@ -108,7 +108,7 @@ tasks.withType<Jar>().configureEach {
     doLast {
         val jar = (this as Jar).archiveFile.get().asFile
         val foreign = ZipFile(jar).use { zip ->
-            zip.stream().map { it.name }.filter { it.endsWith(".class") && !it.startsWith("io/github/timschoenle/mccallgraphs/") }.toList()
+            zip.stream().map { it.name }.filter { it.endsWith(".class") && !it.startsWith("de/timscho/mccallgraphs/") }.toList()
         }
         if (foreign.isNotEmpty()) {
             throw GradleException("${jar.name} holds ${foreign.size} classes of other projects, the first is ${foreign.first()}")

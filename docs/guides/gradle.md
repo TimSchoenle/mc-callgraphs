@@ -6,7 +6,7 @@
 
 ```kotlin
 plugins {
-    id("io.github.timschoenle.mccallgraphs") version "<version>"
+    id("de.timscho.mccallgraphs") version "<version>"
 }
 
 callGraphs {
