@@ -121,7 +121,7 @@ The workflow itself writes the link to its run, the commit, the row for a lock f
 
 ## The tool and the Gradle plugin in other places
 
-Releases on GitHub need no secret that lasts. Two other places would make the plugin easier to use. Nothing is decided yet.
+Releases on GitHub need no secret that lasts. The plugin is to go to the **Gradle Plugin Portal**, so that a build finds it by its name alone. It is not there yet.
 
 | | Maven Central | Gradle Plugin Portal |
 |---|---|---|
@@ -129,6 +129,14 @@ Releases on GitHub need no secret that lasts. Two other places would make the pl
 | Signature | a PGP signature for every file | optional |
 | Proof of the domain | a text record in the domain's DNS, with a key it shows you | a text record in the domain's DNS. The portal writes to you which one |
 | Can the publishing job do without code of this repository? | yes, the files go up by a web request | no, a Gradle plugin has to run there |
+
+What the portal wants, and how it stands:
+
+- [x] A name, a description, tags, a website and the address of the code: they stand in `gradle-plugin/build.gradle.kts`.
+- [x] A jar that works for strangers. Our other modules are in no public repository, so the plugin's jar holds them. XZ for Java is named as a dependency and fetched from Maven Central. The tests use this jar.
+- [ ] A version without `SNAPSHOT`, as the portal refuses such a one.
+- [ ] Gradle's plugin `com.gradle.plugin-publish` in the build. It makes the upload.
+- [ ] An account, and the proof that the domain is ours. The portal looks at a new plugin by hand.
 
 ## If a release is wrong
 
