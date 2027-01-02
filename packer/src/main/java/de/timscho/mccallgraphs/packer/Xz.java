@@ -11,12 +11,18 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The program xz, which packs the files of a release. Each file is one process with one thread: at the strongest level
- * a thread needs about 700 MB, and a file packed by several threads is larger.
+ * The program xz, which packs the files of a release. Each file is one process with one thread: at the levels used here
+ * it needs about 700 MB, and a file packed by several threads is larger.
  */
 final class Xz {
-    /** The strongest level, for a release. */
+    /** The strongest level, for the files of a graph. */
     static final String STRONGEST = "-9e";
+
+    /**
+     * For the flows, with several gigabytes of content. The strongest level would take about four hours for them,
+     * an estimate. A lower one saves no time: level 6 takes as long and gives a file larger by a seventh.
+     */
+    static final String FLOWS = "-9";
 
     private static final int BUFFER = 1 << 16;
 

@@ -131,7 +131,7 @@ public final class NumbersForm {
         Xz.requirePresent();
         try {
             final List<FileFact> facts =
-                    writeFlows(flows, graph, JarNames.read(files), OwnWords.read(), published, Xz.STRONGEST, work);
+                    writeFlows(flows, graph, JarNames.read(files), OwnWords.read(), published, Xz.FLOWS, work);
             return new Outcome(facts, (System.nanoTime() - begun) / NANOS_IN_A_MILLI);
         } catch (final IOException e) {
             throw new PackException(PackException.Code.IO, "writing the published form of the flows", e);

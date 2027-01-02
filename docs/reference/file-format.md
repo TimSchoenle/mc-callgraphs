@@ -197,6 +197,9 @@ method bodies of the game, a library or Java. The packer stops if it meets one.
 
 A reader that does not know the number after `format` must refuse the release. The flows are left out and listed as left out.
 
+The packed bytes depend on the level, the number of threads and the version of xz: the files of the graph are packed with `-9e`, the flows with `-9`, each with one thread. So whether two releases hold the same
+is asked of the unpacked content, by the SHA-256 in `contents.tsv`, never of the `.xz` files.
+
 ## The recipe
 
 `recipe.tsv` stands in every release. It says all that is needed to [make the graph again](../guides/reproducing.md). One fact per row, split by tabs, in UTF-8. No path of a computer stands in it.
