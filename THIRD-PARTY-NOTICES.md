@@ -12,6 +12,16 @@ give you no rights to the game.
 The graphs are made with our fork of **Tai-e** (<https://github.com/pascal-lab/Tai-e>). Copyright (C) 2022 Tian Tan and Yue Li. Licence: GNU Lesser General
 Public License 3.0 or later. Our changes to it are under the same licence, and their source is public: <https://github.com/TimSchoenle/Tai-e>.
 
+### Code of others inside the jar of the fork
+
+The jar of our fork holds eight class files of two other projects. The authors of Tai-e changed these classes, and Tai-e carries them as finished jars in its folder `lib`. We found
+no source of the changed classes there. The build of the fork, which Gradle starts here, puts them into the jar. No release holds this jar, and none will as long as they are in it.
+
+| Project | Classes | Licence of the project |
+|---|---|---|
+| **Soot**, <https://github.com/soot-oss/soot> | `soot.Main`, `soot.PackManager` and four in `soot.JastAddJ` | GNU Lesser General Public License 2.1 |
+| **FlowDroid**, <https://github.com/secure-software-engineering/FlowDroid> | two in `soot.jimple.infoflow.android.resources` | GNU Lesser General Public License 2.1 |
+
 ### Libraries the solver uses
 
 None of these libraries is in this repository or in a release. Gradle or the tool fetches each from its own publisher, as a file of its own. One of them, Jasmin, is under the GNU General Public License 2.0. So
