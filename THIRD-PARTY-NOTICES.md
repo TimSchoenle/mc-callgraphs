@@ -73,6 +73,11 @@ The list was taken from the graph of 1 January 2027. The licences are those the 
 | `org.yaml:snakeyaml:2.5` | Apache License 2.0 |
 | `xmlpull:xmlpull:1.1.3.4d_b4_min` | Public Domain |
 
+## The plugin for Gradle
+
+It uses one library to unpack the files of a release: **XZ for Java** (`org.tukaani:xz:1.13`), by Lasse Collin and others, <https://tukaani.org/xz/java.html>. Licence named on
+Maven Central: 0BSD. Gradle fetches it from there as a file of its own.
+
 ## In this repository
 
 **Gradle wrapper** (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`), by the Gradle authors. Apache License 2.0.

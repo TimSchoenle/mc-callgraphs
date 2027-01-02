@@ -15,7 +15,7 @@ val client = callGraphs.client("26.3", "client-26.3-1")
 The first value is the game version. The second is the release of the graph, see [Finding a graph](finding-a-graph.md). Name the release and never "the newest": then your build gives the same
 answer tomorrow.
 
-Gradle itself has to run on Java 25, and the program `xz` has to be on the search path. Windows does not have it.
+Gradle itself has to run on Java 25. No other program is needed.
 
 ## What happens in a build
 

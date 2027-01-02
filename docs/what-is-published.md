@@ -79,7 +79,7 @@ releases:
 
 - **Time:** about one minute per graph, once: 35 seconds for most files and 20 seconds for the method bodies.
 - **Memory:** up to 2.2 GB.
-- **Programs:** the trials used `xz` to unpack, and our solver to read the method bodies out of the game file. How both come to your computer is not decided yet.
+- **Programs:** none to install. The plugin for Gradle brings a library that unpacks the files, and fetches our solver, which reads the method bodies out of the game file.
 
 - If Mojang, a library's host or the publisher of the Java runtime stops offering a file, you need your own copy of it.
 

@@ -1,10 +1,8 @@
 package de.timscho.mccallgraphs.packer;
 
 import de.timscho.mccallgraphs.checks.XzProgram;
-import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -13,7 +11,7 @@ import java.util.Set;
 
 /**
  * The program xz, which packs the files of a release. Each file is one process with one thread: at the levels used here
- * it needs about 700 MB, and a file packed by several threads is larger.
+ * it needs about 700 MB, and a file packed by several threads is larger. {@link Unpacker} reads them without it.
  */
 final class Xz {
     /** The strongest level, for the files of a graph. */
@@ -49,26 +47,6 @@ final class Xz {
                 .redirectError(ProcessBuilder.Redirect.DISCARD)
                 .start();
         return new BufferedOutputStream(xz.getOutputStream(), BUFFER) {
-            private boolean isClosed;
-
-            @Override
-            public void close() throws IOException {
-                if (!this.isClosed) {
-                    this.isClosed = true;
-                    super.close();
-                    requireGood(xz);
-                }
-            }
-        };
-    }
-
-    /** The content of a packed file. Closing the stream fails if the file is damaged or was not read to its end. */
-    static InputStream unpack(final Path file) throws IOException {
-        final Process xz = program("--format=xz", "-dc")
-                .redirectInput(file.toFile())
-                .redirectError(ProcessBuilder.Redirect.DISCARD)
-                .start();
-        return new BufferedInputStream(xz.getInputStream(), BUFFER) {
             private boolean isClosed;
 
             @Override

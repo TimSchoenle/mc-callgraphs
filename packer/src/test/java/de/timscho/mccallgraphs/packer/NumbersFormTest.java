@@ -267,7 +267,7 @@ class NumbersFormTest {
         final StoredFolder graph = new StoredFolder(this.stored);
         for (final String name : List.of("calls.bin", "variables.bin", "heap.bin", "sets.bin")) {
             try (InputStream one = graph.open(name);
-                    InputStream other = Xz.unpack(new PublishedFolder(published).path(name))) {
+                    InputStream other = Unpacker.open(new PublishedFolder(published).path(name))) {
                 assertThat(SideBySide.texts(name, one, other))
                         .as(name)
                         .hasSize(
@@ -553,7 +553,7 @@ class NumbersFormTest {
     }
 
     private static String content(final Path published, final String name) throws IOException {
-        try (InputStream in = Xz.unpack(new PublishedFolder(published).path(name))) {
+        try (InputStream in = Unpacker.open(new PublishedFolder(published).path(name))) {
             return new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);
         }
     }

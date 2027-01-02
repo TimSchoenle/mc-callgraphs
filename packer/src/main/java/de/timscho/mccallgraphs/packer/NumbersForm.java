@@ -88,7 +88,6 @@ public final class NumbersForm {
             final Path published, final PinnedFiles files, final FrontEnd frontEnd, final Path packed, final Path work)
             throws PackException {
         final long begun = System.nanoTime();
-        Xz.requirePresent();
         try {
             // the form is known before the pinned files are read
             new PublishedFolder(published).contents();
@@ -172,7 +171,6 @@ public final class NumbersForm {
             final Path published, final Path graph, final PinnedFiles files, final Path flows, final Path work)
             throws PackException {
         final long begun = System.nanoTime();
-        Xz.requirePresent();
         try {
             // the form is known before the pinned files are read
             new PublishedFolder(published).contents();

@@ -77,7 +77,7 @@ final class Rebuilder {
     private FileFact file(final String name, final OutputStream made, final long longestIn, final long longestOut)
             throws IOException, PackException {
         final Checked out = new Checked(Limit.of(made, longestOut));
-        try (InputStream in = Limit.of(Xz.unpack(this.source.path(name)), longestIn)) {
+        try (InputStream in = Limit.of(Unpacker.open(this.source.path(name)), longestIn)) {
             NumbersForm.copy(name, in, out, NumberForm.PUBLISHED, NumberForm.STORED, this.names::read);
         } catch (final Limit.PassedException e) {
             throw new PackException(
