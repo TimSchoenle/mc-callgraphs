@@ -1,0 +1,6 @@
+fixture/Driver#both(Ljava/lang/Object;I)V	18
+fixture/Driver#guarded(Ljava/lang/Object;I)V	7
+fixture/Driver#integrated(Ljava/lang/Object;)V	7
+fixture/Driver#negated(Ljava/lang/Object;)V	13
+fixture/Driver#positive(Ljava/lang/Object;)V	13
+fixture/Driver#stored(Ljava/lang/Object;)V	9

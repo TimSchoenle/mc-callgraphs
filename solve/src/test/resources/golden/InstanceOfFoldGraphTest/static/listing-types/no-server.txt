@@ -1,0 +1,3 @@
+fixture/Driver#main([Ljava/lang/String;)V	101	fixture/Driver$ServerPlayer
+fixture/Driver#main([Ljava/lang/String;)V	108	fixture/Driver$FakePlayer
+fixture/Driver#main([Ljava/lang/String;)V	94	fixture/ServerLevel

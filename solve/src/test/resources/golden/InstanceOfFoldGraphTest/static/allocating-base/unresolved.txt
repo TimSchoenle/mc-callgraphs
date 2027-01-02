@@ -1,0 +1,5 @@
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Driver#guardedLive(I)V	8	passage	java/lang/IllegalStateException#<init>()V
+fixture/Driver#switched(Ljava/lang/Object;)V	11	indy	java/lang/runtime/SwitchBootstraps#typeSwitch
+fixture/Driver#switched(Ljava/lang/Object;)V	2	passage	java/util/Objects#requireNonNull(Ljava/lang/Object;)Ljava/lang/Object;

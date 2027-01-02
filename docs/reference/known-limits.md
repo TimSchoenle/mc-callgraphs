@@ -93,12 +93,3 @@ The solver knows the native methods of Java for Windows only, as our graphs are 
 Linux they are left out (`@WindowsLibrary`). GitHub builds on both systems, so they run there too. The Linux build says how many it left out: `tests left out on this system`.
 
 A solve on Linux is not affected. It reads the library of the game's own Java.
-
-## Tests that are still missing
-
-Two tests of the solver need a reader that is not in this repository yet. They come with it. Until then, nothing here checks the following:
-
-- **Calls that are marked as dead** (`DeadCallsGraphTest`). The graph calls a call without a target *dead* only if the method around it proves that no object can arrive there. The test runs a small
-  program and checks that no call that really runs is marked so. It also checks which library methods are marked as a way into native code.
-- **The rule about `instanceof`** (`InstanceOfFoldGraphTest`). The rule removes branches of an `instanceof` test that cannot be taken. The test solves a program with and without the rule. It checks that
-  only those branches are gone, that every method the program really calls is still there, and that making the graph again from the stored result gives the same one.

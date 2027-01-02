@@ -1,0 +1,1 @@
+fixture/Driver#stored(Ljava/lang/Object;)V	9

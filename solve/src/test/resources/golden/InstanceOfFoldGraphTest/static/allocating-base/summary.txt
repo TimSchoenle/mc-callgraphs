@@ -1,0 +1,20 @@
+format 6
+reached-methods 100
+callers 23
+sites 51
+edges 53
+passage-edges 0
+passage-sets 0
+unresolved indy 1
+unresolved dispatch 0
+unresolved empty 0
+unresolved native 0
+unresolved phantom 2
+unresolved passage 2
+unresolved varhandle 0
+unresolved upcall 0
+unresolved reflect 0
+indy-bootstrap java/lang/runtime/SwitchBootstraps#typeSwitch 1
+false-instanceof 6
+main-reached 43
+no-server-dropped 0
