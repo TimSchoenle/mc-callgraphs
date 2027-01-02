@@ -20,7 +20,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class FlowDigestTest {
 
     /** What another program, written for the same rules in another language, says about the small solve. */
-    private static final String KNOWN = "bbdde69d2a72a45f9a50dc87af2578aa220ec2a158414bf4596df368374b7c70";
+    private static final String KNOWN = "620fe53da4da5fec0b69d76feb25b42127aa2b18e8c6f82b342d2fbfa45458e8";
 
     @TempDir
     private Path folder;
@@ -59,8 +59,21 @@ class FlowDigestTest {
                         + "flow PLUGIN p.Plug PARAMETER_PASSING v:0:1:0 v:3:0:1 -",
                 "target of a hub|flow HUB_RELAY - PARAMETER_PASSING x:0 v:2:0:0 -|"
                         + "flow HUB_RELAY - PARAMETER_PASSING x:0 v:2:0:1 -",
+                "filter of a hub|flow HUB_RELAY - RETURN x:1 v:0:2:0 type:a.O|"
+                        + "flow HUB_RELAY - RETURN x:1 v:0:2:0 type:a.P",
+                "filter of a hub is gone|flow HUB_RELAY - RETURN x:1 v:0:2:0 type:a.O|"
+                        + "flow HUB_RELAY - RETURN x:1 v:0:2:0 -",
+                "filter of an added call|flow HUB_RELAY - PARAMETER_PASSING x:2 v:1:0:0 type:a.O|"
+                        + "flow HUB_RELAY - PARAMETER_PASSING x:2 v:1:0:0 -",
+                "result of a plug-in is gone|flow PLUGIN p.Plug RETURN v:3:1:0 v:0:4:0 type:a.O|",
+                "result of another plug-in|flow PLUGIN p.Plug RETURN v:3:1:0 v:0:4:0 type:a.O|"
+                        + "flow PLUGIN p.Other RETURN v:3:1:0 v:0:4:0 type:a.O",
+                "another filter beside a call|flow PLUGIN p.Plug RETURN v:4:1:0 v:0:2:0 type:a.O|"
+                        + "flow PLUGIN p.Plug RETURN v:4:1:0 v:0:2:0 type:a.P",
                 "row of a hub is gone|flow HUB_RELAY - RETURN v:2:1:0 x:1 -|",
-                "source of a hub is gone|flow HUB_RELAY - PARAMETER_PASSING v:0:1:0 x:0 -|",
+                "source of a hub is gone|flow HUB_RELAY - PARAMETER_PASSING v:0:1:0 x:0 other:p.Filter:1|",
+                "filter of an argument|flow HUB_RELAY - PARAMETER_PASSING v:0:1:0 x:0 other:p.Filter:1|"
+                        + "flow HUB_RELAY - PARAMETER_PASSING v:0:1:0 x:0 other:p.Filter:0",
                 "row is gone|flow PLUGIN p.Plug INSTANCE_LOAD x:3 v:0:3:0 -|",
                 "row stands twice|flow PLUGIN p.Plug RETURN v:3:1:0 v:0:4:0 type:a.O|"
                         + "flow PLUGIN p.Plug RETURN v:3:1:0 v:0:4:0 type:a.O;"
@@ -70,6 +83,14 @@ class FlowDigestTest {
                         + "of flow PLUGIN p.Plug ARRAY_LOAD * v:0:5:1 -",
                 "set of a put|put CLONE - a:8 1|put CLONE - a:8 0",
                 "filter|filter v:0:1:0 v:0:5:0 type:a.O|filter v:0:1:0 v:0:5:0 type:a.P",
+                "filter stands twice|filter v:0:1:0 v:0:5:0 type:a.O|filter v:0:1:0 v:0:5:0 type:a.O;"
+                        + "filter v:0:1:0 v:0:5:0 type:a.O",
+                "filter of a flow at no hub is gone|filter v:0:1:0 v:0:5:0 type:a.O|",
+                "exception is gone|put PLUGIN pascal.taie.analysis.pta.plugin.exception.ClassStartPlaces a:7 1|",
+                "other objects of an exception|put PLUGIN pascal.taie.analysis.pta.plugin.exception.ClassStartPlaces a:7 1|"
+                        + "put PLUGIN pascal.taie.analysis.pta.plugin.exception.ClassStartPlaces a:7 0",
+                "exception at another variable|put PLUGIN pascal.taie.analysis.pta.plugin.exception.ClassStartPlaces a:7 1|"
+                        + "put PLUGIN pascal.taie.analysis.pta.plugin.exception.ClassStartPlaces a:6 1",
             })
     void aPlantedFaultIsFound(final String name, final String row, final String planted) throws IOException {
         final List<String> rows = new ArrayList<>(SmallSolve.rows());
@@ -105,6 +126,27 @@ class FlowDigestTest {
         assertEquals(
                 Map.of("a target without its row", 1L),
                 this.digest(SmallSolve.whole(rows)).faults());
+    }
+
+    /** In another order such a flow would read otherwise, so the digest must not pass as one that does not depend on it. */
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "flow HUB_RELAY - RETURN v:1:1:0 x:1 -|flow HUB_RELAY - RETURN v:1:1:0 x:1 type:a.O|"
+                        + "a flow with a filter on both sides of a hub",
+                "flow HUB_RELAY - RETURN x:1 v:0:2:0 type:a.O|flow HUB_RELAY - RETURN x:1 v:0:2:0 other:p.Filter:1|"
+                        + "a filter behind a hub whose rule is not known",
+                "put CLONE - a:8 1|flow PLUGIN p.Plug PARAMETER_PASSING v:0:1:0 v:2:0:0 -|"
+                        + "an argument that a call and a plug-in pass",
+                "put CLONE - a:8 1|put PLUGIN pascal.taie.analysis.pta.plugin.exception.ExceptionAnalysis a:7 0|"
+                        + "two rows for the exceptions at one variable",
+            })
+    void whatMayDependOnTheOrderIsAFault(final String row, final String planted, final String fault)
+            throws IOException {
+        final List<String> rows = new ArrayList<>(SmallSolve.rows());
+        rows.set(rows.indexOf(row), planted);
+        assertEquals(Map.of(fault, 1L), this.digest(SmallSolve.whole(rows)).faults());
     }
 
     @Test

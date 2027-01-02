@@ -65,21 +65,28 @@ public final class SmallSolve {
                 relay 0 CallHubRelay(0[3@4]{0};0) 0
                 relay 1 CallHubRelay(0[3@4]{0};-1) 1
                 relay 2 CallHubRelay(0[added_call]{1};0) 0
-                flow HUB_RELAY - PARAMETER_PASSING v:0:1:0 x:0 -
+                flow HUB_RELAY - PARAMETER_PASSING v:0:1:0 x:0 other:p.Filter:1
                 flow HUB_RELAY - PARAMETER_PASSING x:0 v:1:0:0 -
                 flow HUB_RELAY - PARAMETER_PASSING x:0 v:2:0:0 -
                 flow HUB_RELAY - PARAMETER_PASSING x:0 v:4:0:0 -
                 flow HUB_RELAY - RETURN v:1:1:0 x:1 -
                 flow HUB_RELAY - RETURN v:2:1:0 x:1 -
                 flow HUB_RELAY - RETURN v:4:1:0 x:1 -
-                flow HUB_RELAY - RETURN x:1 v:0:2:0 -
-                flow HUB_RELAY - PARAMETER_PASSING v:0:1:0 x:2 -
-                flow HUB_RELAY - PARAMETER_PASSING x:2 v:1:0:0 -
+                flow HUB_RELAY - RETURN x:1 v:0:2:0 type:a.O
+                flow PLUGIN p.Plug RETURN v:4:1:0 v:0:2:0 type:a.O
+                flow PASSED_ARGUMENT - RETURN v:1:1:0 v:0:2:0 -
+                flow HUB_RELAY - PARAMETER_PASSING v:0:7:0 x:2 -
+                flow HUB_RELAY - PARAMETER_PASSING x:2 v:1:0:0 type:a.O
                 flow HUB_RELAY - PARAMETER_PASSING x:2 v:2:0:0 -
+                put PLUGIN pascal.taie.analysis.pta.plugin.exception.ClassStartPlaces a:7 1
                 """, AT_NO_HUB.formatted(0, 1, 3));
     }
 
-    /** The same result in another order: other numbers, E met alone and so at no hub, no hub for the added call. */
+    /**
+     * The same result in another order: other numbers, E met alone and so at no hub, no hub for the added call, and the
+     * other one of two plug-ins was the first to put an exception. The call came before the plug-in and the rule that give
+     * the same results, so the solver kept no row of them.
+     */
     static List<String> rowsOfAnotherOrder() {
         final List<String> others =
                 new ArrayList<>(AT_NO_HUB.formatted(5, 4, 7).lines().toList());
@@ -94,14 +101,17 @@ public final class SmallSolve {
                 set 5 [1,2]
                 relay 6 CallHubRelay(0[3@4]{9};-1) 4
                 relay 2 CallHubRelay(0[3@4]{9};0) 5
-                flow HUB_RELAY - RETURN x:6 v:0:2:0 -
+                flow HUB_RELAY - RETURN x:6 v:0:2:0 type:a.O
+                filter v:4:1:0 v:0:2:0 type:a.O
                 flow HUB_RELAY - RETURN v:2:1:0 x:6 -
                 flow HUB_RELAY - RETURN v:1:1:0 x:6 -
                 flow HUB_RELAY - PARAMETER_PASSING x:2 v:2:0:0 -
                 flow HUB_RELAY - PARAMETER_PASSING x:2 v:1:0:0 -
-                flow HUB_RELAY - PARAMETER_PASSING v:0:1:0 x:2 -
-                flow ADDED_STATEMENT p.Plug PARAMETER_PASSING v:0:1:0 v:2:0:0 -
-                flow ADDED_STATEMENT p.Plug PARAMETER_PASSING v:0:1:0 v:1:0:0 -
+                flow HUB_RELAY - PARAMETER_PASSING v:0:1:0 x:2 other:p.Filter:4
+                filter v:0:1:0 v:4:0:0 other:p.Filter:4
+                flow ADDED_STATEMENT p.Plug PARAMETER_PASSING v:0:7:0 v:2:0:0 -
+                flow ADDED_STATEMENT p.Plug PARAMETER_PASSING v:0:7:0 v:1:0:0 type:a.O
+                put PLUGIN pascal.taie.analysis.pta.plugin.exception.ExceptionAnalysis a:7 4
                 """, String.join("\n", others));
     }
 
@@ -148,7 +158,7 @@ public final class SmallSolve {
                 .numbers(2, 1, 0, 0, 1, 0, 0)
                 .write(folder);
         final Packed variables = new Packed("variables").numbers(4);
-        variables.text("a/A#call(La/I;La/O;)V").numbers(1, 2, 1, 0, 0);
+        variables.text("a/A#call(La/I;La/O;)V").numbers(2, 2, 1, 0, 0, 8, 1, 0, 0);
         for (final String name : List.of("a/B#run(La/O;)La/O;", "a/C#run(La/O;)La/O;", "a/E#run(La/O;)La/O;")) {
             variables.text(name).numbers(1, 2, 1, 0, 1);
         }

@@ -52,14 +52,18 @@ order of the work, and so do the numbers of sets, lists and hubs. So two equal r
 2. The rows of a kind are counted and their hashes are added up, so their order has no influence.
 3. Rows at hubs are not added up. Instead, the step checks that they follow from the call edges, the code and the objects each variable holds, and that none is missing.
 4. A hub of a call that a rule added, and that stands in no method body, is opened: each source goes to each target.
-5. The number of rows of each kind must be the one the file itself gives.
+5. A flow that lets only some objects through is written without its hub, as source, target and filter: whether it stands alone or at a hub follows the order of the work.
+6. Two rules may put the same exceptions at the same variable, and the solver notes only the one that came first. For these two, `ExceptionAnalysis` and `ClassStartPlaces`, a row counts with its variable and its
+   objects, but not with which of the two it names.
+7. The solver names a rule or an extension for a flow only if no ordinary call gave the same flow before. So a result that an ordinary call gives too counts without the name.
+8. The number of rows of each kind must be the one the file itself gives.
 
 If one of these checks fails, the step ends red.
 
-It shows that two results have the same flows. It does not show that the flows are right, and it does not say where two results differ, only in which kind of row. Three things it cannot tell:
+It shows that two results have the same flows. It does not show that the flows are right, and it does not say where two results differ, only in which kind of row. Four things it cannot tell:
 
-- A call that lets only some objects through may meet a target alone in one run and with others in the next. Then the digests differ, although the result is the same. This did not happen between the two
-  solves of 26.3 that were compared.
+- Which of the two rules of step 6 put an exception. If one of them no longer puts what the other one also puts, nothing shows. An exception that is missing, or stands at another variable, does show.
+- Whether an extension still gives a result that an ordinary call gives as well. In 26.2 these are 2,577 flows, in 26.3 it is 1,007.
 - The file also gives a sum for each kind of row. Only the number of rows is compared with it, not the sum.
 - If a target gives its argument back and has no other row for its result, a second missing row at the same call can go unseen.
 

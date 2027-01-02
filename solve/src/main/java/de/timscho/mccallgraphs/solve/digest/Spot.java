@@ -19,6 +19,11 @@ final class Spot {
         return ((long) method << (VARIABLE_BITS + CONTEXT_BITS)) | ((long) variable << CONTEXT_BITS) | context;
     }
 
+    /** Another variable of the same method in the same context. */
+    static long at(final long spot, final int variable) {
+        return (spot & ~((long) ((1 << VARIABLE_BITS) - 1) << CONTEXT_BITS)) | ((long) variable << CONTEXT_BITS);
+    }
+
     static int method(final long spot) {
         return (int) (spot >>> (VARIABLE_BITS + CONTEXT_BITS));
     }

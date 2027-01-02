@@ -1,5 +1,7 @@
 package de.timscho.mccallgraphs.solve.digest;
 
+import de.timscho.mccallgraphs.solve.digest.NamedFlows.Flow;
+import de.timscho.mccallgraphs.solve.digest.NamedFlows.Row;
 import de.timscho.mccallgraphs.solve.digest.Relay.Call;
 import de.timscho.mccallgraphs.solve.digest.Relay.Hub;
 import java.io.IOException;
@@ -26,7 +28,9 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>The numbers of sets, lists and relays follow the order in which the solver worked. So each is replaced by the mark
  * of what it stands for, and the rows of a kind are summed. Rows at a hub are kept apart: which targets share a hub
- * follows that order, too.
+ * follows that order, too. Three more things follow it and are written in one form: a flow that lets only some objects
+ * through may stand alone or at a hub, of two plug-ins that put the same exceptions the first one is named, and a
+ * plug-in is named for a flow only if no ordinary call gave it before.
  */
 final class FlowRows {
 
@@ -35,9 +39,18 @@ final class FlowRows {
             "CallHubRelay\\((?<caller>\\d+)\\[(?<statement>.+)\\]\\{(?<nodes>\\d+)\\};(?<position>-?\\d+)\\)");
     private static final Pattern IN_BODY = Pattern.compile("(\\d+)(?:@-?\\d+)?");
     private static final Pattern LAST = Pattern.compile("# end (\\d+)");
-    private static final Set<String> PASSED = Set.of("PARAMETER_PASSING", "RETURN");
+    private static final String RESULT = "RETURN";
+    private static final Set<String> PASSED = Set.of("PARAMETER_PASSING", RESULT);
+    private static final String VARIABLE = "v:";
     private static final String AT_HUB = "hub";
     private static final String NO_FILTER = "-";
+    private static final String OTHER_FILTER = "other:";
+    private static final String FILTERED = "filter";
+
+    /** Both put the exceptions of a class start, and the solver keeps the objects of the first one only. */
+    private static final String EXCEPTIONS = "pascal.taie.analysis.pta.plugin.exception.ExceptionAnalysis";
+
+    private static final String CLASS_STARTS = "pascal.taie.analysis.pta.plugin.exception.ClassStartPlaces";
 
     /** The cells of a row {@code flow}: the word, the rule, the plug-in, the kind, the source, the target, the filter. */
     private static final int KIND = 3;
@@ -60,8 +73,14 @@ final class FlowRows {
     private final Map<Integer, long[]> nodes = new HashMap<>();
     private final SortedMap<String, RowSum> sums = new TreeMap<>();
     private final Ends ends = new Ends();
-    private final BitSet filtered = new BitSet();
+    private final NamedFlows named = new NamedFlows();
+    /** For the relays that let only some objects through: the filter of each source and of each target that has one. */
+    private final Map<Integer, Map<Long, String>> inFront = new HashMap<>();
+
+    private final Map<Integer, Map<Long, String>> behind = new HashMap<>();
+
     private final Set<Mark> filters = new HashSet<>();
+    private final Set<Mark> exceptionsAt = new HashSet<>();
     private final Set<Mark> passed = new HashSet<>();
     private final Set<Assignment> givenBack = new HashSet<>();
 
@@ -125,6 +144,61 @@ final class FlowRows {
                         .filter(kind -> !counted.getOrDefault(kind, 0L).equals(said.getOrDefault(kind, 0L)))
                         .count());
         this.ends.sort(this.relays.size());
+        this.open();
+    }
+
+    /** Writes the filtered flows at hubs, and all at the hubs of added calls, as they would stand without the hub. */
+    private void open() {
+        for (final Relay relay : this.relays.values()) {
+            final boolean isAdded = relay.hub().call().isAdded();
+            if (!isAdded && !this.inFront.containsKey(relay.index()) && !this.behind.containsKey(relay.index())) {
+                continue;
+            }
+            for (final long target : this.ends.targets(relay)) {
+                for (final long source : this.ends.sources(relay)) {
+                    this.open(relay, source, target, isAdded);
+                }
+            }
+        }
+    }
+
+    private void open(final Relay relay, final long source, final long target, final boolean isAdded) {
+        final String filter = this.filter(relay, source, target);
+        if (isAdded) {
+            this.passed(relay.isResult() ? RESULT : "PARAMETER_PASSING", source, target, filter);
+        } else if (!filter.equals(NO_FILTER)) {
+            this.filters.add(Mark.of(String.join(" ", FILTERED, Spot.text(source), Spot.text(target), filter)));
+        }
+    }
+
+    /** A flow of a call that a plug-in added. */
+    private void passed(final String kind, final long source, final long target, final String filter) {
+        if (mayBeOrdinary(kind, filter)) {
+            this.named.add(new Row(new Flow(source, target), kind.equals(RESULT), kind, true, filter));
+        } else {
+            this.passed.add(Mark.of(String.join(" ", kind, Spot.text(source), Spot.text(target), filter)));
+        }
+    }
+
+    /** Whether an ordinary call could give such a flow: it passes each object to a parameter, but may filter a result. */
+    private static boolean mayBeOrdinary(final String kind, final String filter) {
+        return kind.equals(RESULT) || (PASSED.contains(kind) && filter.equals(NO_FILTER));
+    }
+
+    /**
+     * The filter of a flow through a relay. In front of it stands that of an argument, which goes to each target in the
+     * same way, and behind it that of a target.
+     */
+    private String filter(final Relay relay, final long source, final long target) {
+        final String ofArgument =
+                this.inFront.getOrDefault(relay.index(), Map.of()).getOrDefault(source, NO_FILTER);
+        final String ofTarget =
+                this.behind.getOrDefault(relay.index(), Map.of()).getOrDefault(target, NO_FILTER);
+        if (ofArgument.equals(NO_FILTER)) {
+            return ofTarget;
+        }
+        this.faults.add("a flow with a filter on both sides of a hub", ofTarget.equals(NO_FILTER) ? 0 : 1);
+        return ofArgument;
     }
 
     private static String named(final String kind, final String row) {
@@ -155,7 +229,10 @@ final class FlowRows {
             case "uses" -> this.add(kind, this.pointer(cells[1]) + " " + known(this.lists, cells[2]));
             default -> {
                 final Plain plain = this.plain(row);
-                if (plain != null) {
+                if (plain != null && plain.kind().equals(FILTERED)) {
+                    this.faults.add(
+                            "a filtered flow that stands twice", this.filters.add(Mark.of(plain.text())) ? 0 : 1);
+                } else if (plain != null) {
                     this.add(plain.kind(), plain.text());
                 }
             }
@@ -235,7 +312,7 @@ final class FlowRows {
     private @Nullable Plain plain(final String row) throws IOException {
         final String[] cells = row.split(" ", -1);
         final int last = cells.length - 1;
-        if (cells[last].contains("other:")) {
+        if (cells[last].contains(OTHER_FILTER)) {
             cells[last] = this.withoutSets(cells[last]);
         }
         switch (cells[0]) {
@@ -245,8 +322,8 @@ final class FlowRows {
                 }
             }
             case "flows" -> this.replace(cells, 4, 5);
-            case "put" -> this.replace(cells, 3, 4);
-            case "filter" -> {
+            case "put" -> this.put(cells);
+            case FILTERED -> {
                 cells[1] = this.pointer(cells[1]);
                 cells[2] = this.pointer(cells[2]);
             }
@@ -262,6 +339,16 @@ final class FlowRows {
         }
         return new Plain(
                 String.join(" ", Arrays.copyOf(cells, NAMING.getOrDefault(cells[0], 1))), String.join(" ", cells));
+    }
+
+    private void put(final String[] cells) throws IOException {
+        this.replace(cells, 3, 4);
+        if (cells[2].equals(EXCEPTIONS) || cells[2].equals(CLASS_STARTS)) {
+            cells[2] = EXCEPTIONS;
+            // With one row each, the objects at a variable would be divided by who came first.
+            this.faults.add(
+                    "two rows for the exceptions at one variable", this.exceptionsAt.add(Mark.of(cells[3])) ? 0 : 1);
+        }
     }
 
     private void replace(final String[] cells, final int pointer, final int set) throws IOException {
@@ -300,26 +387,53 @@ final class FlowRows {
         }
         cells[SOURCE] = this.pointer(cells[SOURCE]);
         cells[TARGET] = this.pointer(cells[TARGET]);
-        if (cells[1].equals("ADDED_STATEMENT") && PASSED.contains(cells[KIND])) {
+        return !this.isKept(cells);
+    }
+
+    /** Whether the row is counted elsewhere: as the flow of an added call, or once the calls are known. */
+    private boolean isKept(final String[] cells) throws IOException {
+        final boolean isAdded = cells[1].equals("ADDED_STATEMENT") && PASSED.contains(cells[KIND]);
+        if (cells[SOURCE].startsWith(VARIABLE) && cells[TARGET].startsWith(VARIABLE)) {
+            final long source = Spot.read(cells[SOURCE]);
+            final long target = Spot.read(cells[TARGET]);
+            if (isAdded) {
+                this.passed(cells[KIND], source, target, cells[FILTER]);
+                return true;
+            }
+            if (mayBeOrdinary(cells[KIND], cells[FILTER])) {
+                this.named.add(new Row(
+                        new Flow(source, target),
+                        cells[KIND].equals(RESULT),
+                        String.join(" ", Arrays.copyOf(cells, SOURCE)),
+                        false,
+                        cells[FILTER]));
+                return true;
+            }
+        } else if (isAdded) {
             this.passed.add(Mark.of(String.join(" ", Arrays.copyOfRange(cells, KIND, cells.length))));
-            return false;
+            return true;
         }
-        return true;
+        return false;
     }
 
     private void atHub(final Relay relay, final boolean isTarget, final String[] cells) throws IOException {
         final String end = cells[isTarget ? TARGET : SOURCE];
-        if (cells[KIND].equals("RETURN") != relay.isResult() || !end.startsWith("v:")) {
+        if (cells[KIND].equals(RESULT) != relay.isResult() || !end.startsWith(VARIABLE)) {
             this.faults.add("a hub's row of another kind", 1);
             return;
         }
         this.ends.add(relay.index(), isTarget, Spot.read(end));
-        if (!cells[FILTER].equals(NO_FILTER)) {
-            this.filtered.set(relay.index());
-            final Call call = relay.hub().call();
-            this.filters.add(Mark.of(call.caller() + " " + (call.isAdded() ? call.added() : call.statement()) + " "
-                    + relay.position() + " " + (isTarget ? 1 : 0) + " " + end + " " + cells[FILTER]));
+        if (cells[FILTER].equals(NO_FILTER)) {
+            return;
         }
+        // Such a filter names the objects that pass it, here those of the whole hub. Without a hub it would name
+        // others.
+        this.faults.add(
+                "a filter behind a hub whose rule is not known",
+                isTarget && cells[FILTER].contains(OTHER_FILTER) ? 1 : 0);
+        (isTarget ? this.behind : this.inFront)
+                .computeIfAbsent(relay.index(), one -> new HashMap<>())
+                .put(Spot.read(end), cells[FILTER]);
     }
 
     private String pointer(final String pointer) throws IOException {
@@ -360,9 +474,9 @@ final class FlowRows {
         return this.ends;
     }
 
-    /** Whether a row at the relay lets only some objects through. */
+    /** Whether a relay may hold less than its sources. */
     boolean isFiltered(final Relay relay) {
-        return this.filtered.get(relay.index());
+        return this.inFront.containsKey(relay.index());
     }
 
     /** Whether a call gives its argument back as its result. */
@@ -370,10 +484,35 @@ final class FlowRows {
         return this.givenBack.contains(assignment);
     }
 
-    /** Adds a flow of a call that stands in no body, as a row without a hub says it. */
-    void addPassed(final boolean isResult, final long source, final long target) {
-        this.passed.add(Mark.of((isResult ? "RETURN " : "PARAMETER_PASSING ") + Spot.text(source) + " "
-                + Spot.text(target) + " " + NO_FILTER));
+    /** The flows that wait for {@link #settle}. */
+    NamedFlows waiting() {
+        return this.named;
+    }
+
+    /**
+     * Counts the flows that were kept until the calls are known.
+     *
+     * @param given those of them that an ordinary call gives as well. They count without a name, as the solver would have
+     *     kept no row with a name if the call had come first.
+     */
+    void settle(final Set<Flow> given) {
+        for (final Row row : this.named.rows()) {
+            final String flow =
+                    Spot.text(row.flow().source()) + " " + Spot.text(row.flow().target()) + " " + row.filter();
+            final boolean isGiven = given.contains(row.flow());
+            // No solve has one. The filter of an ordinary argument is not known here, so such a row could not be left
+            // out.
+            this.faults.add("an argument that a call and a plug-in pass", isGiven && !row.isResult() ? 1 : 0);
+            if (isGiven && row.isResult()) {
+                if (!row.filter().equals(NO_FILTER)) {
+                    this.filters.add(Mark.of(FILTERED + " " + flow));
+                }
+            } else if (row.isAdded()) {
+                this.passed.add(Mark.of(row.kind().substring(row.kind().lastIndexOf(' ') + 1) + " " + flow));
+            } else {
+                this.add(row.kind(), row.kind() + " " + flow);
+            }
+        }
     }
 
     /** One line for each kind of row: its name, the number of rows and their sum. */
@@ -381,7 +520,7 @@ final class FlowRows {
         final SortedMap<String, RowSum> all = new TreeMap<>(this.sums);
         all.put("passed-by-added-calls", RowSum.of(this.passed));
         if (!this.filters.isEmpty()) {
-            all.put("filters-at-hubs", RowSum.of(this.filters));
+            all.put(FILTERED, RowSum.of(this.filters));
         }
         final List<String> lines = new ArrayList<>();
         all.forEach((kind, sum) -> lines.add(shown(kind) + " " + sum.text()));

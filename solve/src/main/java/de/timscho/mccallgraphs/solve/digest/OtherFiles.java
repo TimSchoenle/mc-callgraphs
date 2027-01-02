@@ -1,6 +1,7 @@
 package de.timscho.mccallgraphs.solve.digest;
 
 import de.timscho.mccallgraphs.solve.digest.FlowRows.Assignment;
+import de.timscho.mccallgraphs.solve.digest.NamedFlows.Flow;
 import de.timscho.mccallgraphs.solve.digest.Relay.Call;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -14,9 +15,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
-/** What the other files of a solve say about the calls that have a hub. */
+/** What the other files of a solve say about the calls that have a hub or may give a flow with a name. */
 final class OtherFiles {
 
     private static final Set<String> ORDINARY = Set.of("virtual", "interface", "special", "static");
@@ -27,6 +30,7 @@ final class OtherFiles {
     private static final Signature NOTHING = new Signature(List.of(), List.of());
 
     private final Path folder;
+    private final NamedFlows named;
     private final Map<Call, Longs> edges = new HashMap<>();
     private final BitSet callers = new BitSet();
     private final List<long[]> targets = new ArrayList<>();
@@ -52,15 +56,17 @@ final class OtherFiles {
      */
     record Place(int result, int base, List<Integer> arguments) {}
 
-    OtherFiles(final Path folder, final List<Relay> relays) {
+    OtherFiles(final Path folder, final List<Relay> relays, final NamedFlows named) {
         this.folder = folder;
+        this.named = named;
+        named.callers().forEach(this.callers::set);
         for (final Relay relay : relays) {
             this.edges.computeIfAbsent(relay.hub().call(), call -> new Longs());
             this.callers.set(relay.hub().call().caller());
         }
     }
 
-    /** Reads the call edges of the calls that have a hub. */
+    /** Reads the call edges of the calls that have a hub or join the ends of a flow with a name. */
     void readCalls() throws IOException {
         final Numbers in = new Numbers(this.folder.resolve("calls.bin.gz"));
         in.next();
@@ -72,26 +78,49 @@ final class OtherFiles {
             isOrdinary[kind] = ORDINARY.contains(in.text());
         }
         for (int left = in.next(); left > 0; left--) {
-            final int method = in.next();
-            for (int contexts = in.next(); contexts > 0; contexts--) {
-                final int context = in.next();
-                for (int calls = in.next(); calls > 0; calls--) {
-                    final int statement = in.next() - 1;
-                    final String added =
-                            statement < 0 ? SPACE.matcher(in.text()).replaceAll("_") : "";
-                    final int list = in.next();
-                    if (list == this.targets.size()) {
-                        this.targets.add(readTargets(in, isOrdinary));
-                    }
-                    final @Nullable Longs found = this.callers.get(method)
-                            ? this.edges.get(new Call(method, Math.max(statement, 0), added))
-                            : null;
-                    if (found != null) {
-                        found.add((long) context << Integer.SIZE | list);
-                    }
+            this.readCaller(in, isOrdinary);
+        }
+    }
+
+    private void readCaller(final Numbers in, final boolean[] isOrdinary) throws IOException {
+        final int method = in.next();
+        final Set<Integer> callees = this.named.callees(method);
+        final Map<Integer, Boolean> joining = new HashMap<>();
+        for (int contexts = in.next(); contexts > 0; contexts--) {
+            final int context = in.next();
+            for (int calls = in.next(); calls > 0; calls--) {
+                final int statement = in.next() - 1;
+                final String added = statement < 0 ? SPACE.matcher(in.text()).replaceAll("_") : "";
+                final int list = in.next();
+                if (list == this.targets.size()) {
+                    this.targets.add(readTargets(in, isOrdinary));
+                }
+                if (this.callers.get(method)) {
+                    final boolean isJoining =
+                            statement >= 0 && joining.computeIfAbsent(list, one -> this.joins(one, callees));
+                    this.edge(
+                            new Call(method, Math.max(statement, 0), added),
+                            isJoining,
+                            (long) context << Integer.SIZE | list);
                 }
             }
         }
+    }
+
+    /** Keeps the edge if the call has a hub or joins the ends of a flow with a name. */
+    private void edge(final Call call, final boolean isJoining, final long contextAndList) {
+        if (isJoining) {
+            this.edges.computeIfAbsent(call, one -> new Longs());
+        }
+        final @Nullable Longs found = this.edges.get(call);
+        if (found != null) {
+            found.add(contextAndList);
+        }
+    }
+
+    private boolean joins(final int list, final Set<Integer> callees) {
+        return !callees.isEmpty()
+                && Arrays.stream(this.targets.get(list)).anyMatch(node -> callees.contains(Spot.method(node)));
     }
 
     private static long[] readTargets(final Numbers in, final boolean[] isOrdinary) throws IOException {
@@ -107,7 +136,7 @@ final class OtherFiles {
         return found.distinct();
     }
 
-    /** Reads the arguments and results of the calls with a hub, and the signatures of all methods. */
+    /** Reads the arguments and results of the same calls, and the signatures of all methods. */
     void readCode() throws IOException {
         try (Rows rows = new Rows(this.folder.resolve("methods.txt.gz"))) {
             rows.next();
@@ -192,6 +221,48 @@ final class OtherFiles {
 
     Map<String, Integer> methods() {
         return this.methods;
+    }
+
+    /** The flows with a name that an ordinary call edge gives as well, with the same variables and contexts. */
+    Set<Flow> given() throws IOException {
+        final Set<Flow> asked = new HashSet<>();
+        this.named.rows().forEach(row -> asked.add(row.flow()));
+        final Set<Flow> found = new HashSet<>();
+        for (final Map.Entry<Call, Longs> edge : this.edges.entrySet()) {
+            final Call call = edge.getKey();
+            final @Nullable Place place = this.places.get(call);
+            final Set<Integer> callees = this.named.callees(call.caller());
+            if (place == null || callees.isEmpty()) {
+                continue;
+            }
+            for (int index = 0; index < edge.getValue().size(); index++) {
+                final long one = edge.getValue().get(index);
+                final long caller = Spot.of(call.caller(), 0, (int) (one >>> Integer.SIZE));
+                for (final long node : this.targets.get((int) one)) {
+                    if (callees.contains(Spot.method(node))) {
+                        this.flows(caller, place, node).filter(asked::contains).forEach(found::add);
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
+    /** All flows of a call edge: its arguments into the parameters, and what the target returns into the result. */
+    private Stream<Flow> flows(final long caller, final Place place, final long node) {
+        final Signature signature = this.signature(Spot.method(node));
+        final Stream<Flow> results = place.result() < 0
+                ? Stream.empty()
+                : signature.returned().stream()
+                        .map(variable -> new Flow(Spot.at(node, variable), Spot.at(caller, place.result())));
+        final Stream<Flow> passed =
+                signature.parameters().size() == place.arguments().size()
+                        ? IntStream.range(0, place.arguments().size())
+                                .mapToObj(index -> new Flow(
+                                        Spot.at(caller, place.arguments().get(index)),
+                                        Spot.at(node, signature.parameters().get(index))))
+                        : Stream.empty();
+        return Stream.concat(results, passed);
     }
 
     /** In how many of the contexts the call has no ordinary call edge to each of the targets. */

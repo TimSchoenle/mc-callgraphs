@@ -20,8 +20,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Checks that every row at a hub follows from the other files, and that no row is missing that they ask for. Then hubs
- * say nothing of their own, and the digest may leave them out. The hubs of a call that stands in no body are opened into
- * plain flows instead, as no other file has the arguments of such a call.
+ * say nothing of their own, and the digest may leave them out. The hubs of a call that stands in no body were opened into
+ * plain flows before, as no other file has the arguments of such a call.
  */
 final class HubCheck {
 
@@ -48,7 +48,7 @@ final class HubCheck {
     HubCheck(final Path folder, final FlowRows flows, final Faults faults) {
         this.folder = folder;
         this.flows = flows;
-        this.others = new OtherFiles(folder, flows.relays());
+        this.others = new OtherFiles(folder, flows.relays(), flows.waiting());
         this.faults = faults;
     }
 
@@ -56,6 +56,7 @@ final class HubCheck {
     void check() throws IOException {
         this.others.readCalls();
         this.others.readCode();
+        this.flows.settle(this.others.given());
         final Map<Hub, Map<Integer, Relay>> hubs = new HashMap<>();
         for (final Relay relay : this.flows.relays()) {
             hubs.computeIfAbsent(relay.hub(), hub -> new HashMap<>()).put(relay.position(), relay);
@@ -93,7 +94,6 @@ final class HubCheck {
                     Arrays.stream(this.members(relay)).mapToObj(Spot::context).collect(Collectors.toUnmodifiableSet()));
             if (place == null) {
                 this.added(hub, relay);
-                this.open(relay);
             } else {
                 this.inBody(hub, relay, place);
             }
@@ -186,14 +186,6 @@ final class HubCheck {
             foreign += known.contains(at(spot, 0)) ? 0 : 1;
         }
         this.faults.add("a row of a variable of no target", foreign);
-    }
-
-    private void open(final Relay relay) {
-        for (final long source : this.flows.ends().sources(relay)) {
-            for (final long target : this.flows.ends().targets(relay)) {
-                this.flows.addPassed(relay.isResult(), source, target);
-            }
-        }
     }
 
     /**
