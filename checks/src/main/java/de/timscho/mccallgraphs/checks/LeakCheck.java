@@ -54,6 +54,10 @@ public final class LeakCheck {
             "settings",
             "flows");
     private static final Set<String> NUMBERS = Set.of("calls", "variables", "heap", "sets");
+
+    /** The method bodies that are published, all of them made by the solver. */
+    private static final String REST = "rest.txt.xz";
+
     private static final String DIGESTS = "digests.txt";
     private static final String INPUTS = "inputs.tsv";
     private static final String CONTENTS = "contents.tsv";
@@ -94,11 +98,11 @@ public final class LeakCheck {
     private static final Pattern DIGEST = Pattern.compile("[0-9a-f]{64}");
     private static final Pattern FIGURES = Pattern.compile("[0-9.]+");
 
-    private final Set<String> ofJars;
+    private final JarWords.Found ofJars;
     private final Set<String> own;
     private final Set<String> open;
 
-    private LeakCheck(final Set<String> ofJars, final Set<String> own, final Set<String> open) {
+    private LeakCheck(final JarWords.Found ofJars, final Set<String> own, final Set<String> open) {
         this.ofJars = ofJars;
         this.own = own;
         this.open = open;
@@ -144,8 +148,8 @@ public final class LeakCheck {
         Files.deleteIfExists(report);
         final Path refused = report.resolveSibling(report.getFileName() + PRIVATE);
         Files.deleteIfExists(refused);
-        final Set<String> ofJars = JarWords.read(pinned);
-        if (ofJars.isEmpty()) {
+        final JarWords.Found ofJars = JarWords.read(pinned);
+        if (ofJars.words().isEmpty()) {
             throw new IOException("the pinned files hold no class");
         }
         return new LeakCheck(ofJars, OwnWords.read(), PublicNames.read(publicNames))
@@ -187,7 +191,7 @@ public final class LeakCheck {
         final Map<String, Long> used = new TreeMap<>();
         boolean isGood = true;
         for (final String name : names(folder)) {
-            final WordCheck check = new WordCheck(this.ofJars, this.own);
+            final WordCheck check = new WordCheck(this.ofJars.words(), this.own);
             final boolean isKnown = isKnown(name);
             byte[] data = {};
             if (!isKnown || !Files.isRegularFile(folder.resolve(name)) || Files.isSymbolicLink(folder.resolve(name))) {
@@ -243,7 +247,7 @@ public final class LeakCheck {
 
     private void file(final String name, final byte[] data, final WordCheck check) throws IOException {
         if (name.endsWith(".xz")) {
-            packed(data, name, check);
+            this.packed(data, name, check);
             return;
         }
         for (final String row : new String(data, StandardCharsets.ISO_8859_1).split("\n", -1)) {
@@ -280,15 +284,19 @@ public final class LeakCheck {
      * Unpacks with the program xz, so that bytes behind the end of the packed data are an error. That holds only for its
      * own format, and only without options from outside.
      */
-    private static void packed(final byte[] data, final String name, final WordCheck check) throws IOException {
-        final ProcessBuilder unpacker =
-                new ProcessBuilder("xz", "--format=xz", "-dc").redirectError(ProcessBuilder.Redirect.DISCARD);
+    private void packed(final byte[] data, final String name, final WordCheck check) throws IOException {
+        final ProcessBuilder unpacker = new ProcessBuilder("xz", "--format=xz", "-dc")
+                .redirectError(ProcessBuilder.Redirect.DISCARD);
         unpacker.environment().keySet().removeAll(Set.of("XZ_OPT", "XZ_DEFAULTS"));
         final Process xz = unpacker.start();
         final CompletableFuture<Void> feed = CompletableFuture.runAsync(() -> feed(xz, data));
         try (InputStream in = new BufferedInputStream(xz.getInputStream(), 1 << 16)) {
             if (isNumbers(name)) {
                 new NumbersCheck(in, check).read(name.substring(0, name.length() - 7));
+            } else if (name.equals(REST)) {
+                final byte[] rows = in.readAllBytes();
+                check.read(new ByteArrayInputStream(rows));
+                RestRows.look(rows, this.ofJars.bodies(), check);
             } else {
                 check.read(in);
             }

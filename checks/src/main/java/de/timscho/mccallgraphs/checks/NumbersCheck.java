@@ -21,6 +21,9 @@ final class NumbersCheck {
 
     private static final int FEWEST_LETTERS = 4;
 
+    /** Inside a longer run of letters, names up to this length are looked for; the run as a whole always is. */
+    private static final int LONGEST_NAME = 100;
+
     /** The digit each byte stands for; from {@link #BASE} on the number goes on. No letter, digit or mark has one. */
     private static final int[] DIGIT = digits();
 
@@ -29,9 +32,6 @@ final class NumbersCheck {
 
     /** The letters that the last numbers in a row would be. */
     private final StringBuilder spelled = new StringBuilder();
-
-    /** Whether each of these numbers is larger than the one before, as in a list of places. */
-    private boolean isAscending = true;
 
     private long sets;
 
@@ -188,19 +188,45 @@ final class NumbersCheck {
             this.endOfSpelled();
             return;
         }
-        final int length = this.spelled.length();
-        this.isAscending &= length == 0 || this.spelled.charAt(length - 1) < value;
         this.spelled.append((char) value);
     }
 
     private void endOfSpelled() {
-        if (this.spelled.length() >= SHORTEST_NAME
-                && !this.isAscending
-                && this.spelled.chars().distinct().count() >= FEWEST_LETTERS) {
-            this.check.refuseIfOfJars(this.spelled.toString());
+        if (this.spelled.length() >= SHORTEST_NAME) {
+            this.lookIn(this.spelled.toString());
         }
         this.spelled.setLength(0);
-        this.isAscending = true;
+    }
+
+    /** A name can stand between other numbers that are codes of letters too. */
+    private void lookIn(final String run) {
+        if (run.length() > LONGEST_NAME) {
+            this.lookSpelled(run);
+        }
+        for (int from = 0; from + SHORTEST_NAME <= run.length(); from++) {
+            final int last = Math.min(run.length(), from + LONGEST_NAME);
+            for (int to = from + SHORTEST_NAME; to <= last; to++) {
+                this.lookSpelled(run.substring(from, to));
+            }
+        }
+    }
+
+    private void lookSpelled(final String name) {
+        if (this.check.isOfJars(name)
+                && !isAscending(name)
+                && name.chars().distinct().count() >= FEWEST_LETTERS) {
+            this.check.refuse(name);
+        }
+    }
+
+    /** Whether each letter is larger than the one before, as in a list of places. */
+    private static boolean isAscending(final String name) {
+        for (int i = 1; i < name.length(); i++) {
+            if (name.charAt(i) <= name.charAt(i - 1)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static int[] digits() {

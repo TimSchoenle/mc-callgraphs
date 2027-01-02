@@ -13,33 +13,49 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.jar.Attributes;
+import java.util.jar.JarFile;
+import java.util.jar.Manifest;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * Every word in a text of a class file of the pinned files: the letters and digits between two other signs. It reads
- * the class files itself, because a jar may hold classes for a later Java that the library's reader refuses.
+ * Every word in a text of a class file of the pinned files: the letters and digits between two other signs. And which
+ * methods have their body in such a file. It reads the class files itself, because a jar may hold classes for a later
+ * Java that the library's reader refuses.
  */
 final class JarWords {
     private static final int MAGIC = 0xCAFEBABE;
     private static final String CLASS = ".class";
 
     private final Set<String> words = new HashSet<>();
+    private final PinnedBodies bodies = new PinnedBodies();
 
     private JarWords() {}
 
-    /** The words of jars and, for a folder, of the Java runtime in it. */
-    static Set<String> read(final List<Path> pinned) throws IOException {
+    /**
+     * What the pinned files hold.
+     *
+     * @param words the words in their texts
+     * @param bodies the methods that have their body there
+     */
+    record Found(Set<String> words, PinnedBodies.Numbered bodies) {}
+
+    /** What is in jars and, for a folder, in the Java runtime there. The jars come first, as in the program's own order. */
+    static Found read(final List<Path> pinned) throws IOException {
         final JarWords reader = new JarWords();
         for (final Path one : pinned) {
-            if (Files.isDirectory(one)) {
-                reader.runtime(one);
-            } else {
+            if (!Files.isDirectory(one)) {
                 reader.jar(one);
             }
         }
-        return reader.words;
+        for (final Path one : pinned) {
+            if (Files.isDirectory(one)) {
+                reader.runtime(one);
+            }
+        }
+        return new Found(reader.words, reader.bodies.numbered());
     }
 
     private void runtime(final Path folder) throws IOException {
@@ -47,44 +63,53 @@ final class JarWords {
                 Stream<Path> all = Files.walk(image.getPath("/modules"))) {
             for (final Path one : (Iterable<Path>) all::iterator) {
                 if (one.toString().endsWith(CLASS)) {
-                    this.type(Files.readAllBytes(one));
+                    this.bodies.take(one.toString(), this.type(Files.readAllBytes(one)));
                 }
             }
         }
+        this.bodies.endOfFile(false);
     }
 
     private void jar(final Path path) throws IOException {
         try (ZipInputStream in = new ZipInputStream(new BufferedInputStream(Files.newInputStream(path)))) {
             boolean hasEntry = false;
+            boolean hasVersions = false;
             ZipEntry entry = in.getNextEntry();
             while (entry != null) {
                 hasEntry = true;
                 if (entry.getName().endsWith(CLASS)) {
-                    this.type(in.readAllBytes());
+                    this.bodies.take(entry.getName(), this.type(in.readAllBytes()));
+                } else if (entry.getName().equalsIgnoreCase(JarFile.MANIFEST_NAME)) {
+                    hasVersions = Boolean.parseBoolean(
+                            new Manifest(in).getMainAttributes().getValue(Attributes.Name.MULTI_RELEASE));
                 }
                 entry = in.getNextEntry();
             }
             if (!hasEntry) {
                 throw new IOException("a pinned file is no jar");
             }
+            this.bodies.endOfFile(hasVersions);
         }
     }
 
-    private void type(final byte[] data) throws IOException {
+    /** Takes the words of a class file; gives its name and methods. */
+    private PinnedBodies.Type type(final byte[] data) throws IOException {
         final ByteBuffer in = ByteBuffer.wrap(data);
         if (in.remaining() < 10 || in.getInt() != MAGIC) {
             throw new IOException("a class file that is none");
         }
         in.getInt(); // its version
         final int entries = Short.toUnsignedInt(in.getShort());
+        final byte[][] constants = new byte[entries][];
         int entry = 1;
         while (entry < entries) {
-            entry += this.constant(in);
+            entry += this.constant(in, constants, entry);
         }
+        return PinnedBodies.type(in, constants);
     }
 
-    /** Reads one constant; gives the number of places it takes. */
-    private int constant(final ByteBuffer in) throws IOException {
+    /** Reads one constant and keeps its content; gives the number of places it takes. */
+    private int constant(final ByteBuffer in, final byte[][] constants, final int entry) throws IOException {
         final int tag = in.get();
         final int size = switch (tag) {
             case 1 -> Short.toUnsignedInt(in.getShort());
@@ -96,6 +121,7 @@ final class JarWords {
         };
         final byte[] content = new byte[size];
         in.get(content);
+        constants[entry] = content;
         if (tag == 1) {
             this.text(content);
         }

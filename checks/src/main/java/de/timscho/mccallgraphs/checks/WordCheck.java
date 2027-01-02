@@ -18,6 +18,10 @@ final class WordCheck {
 
     private static final String PACKAGE = OwnWords.PACKAGE + ".";
     private static final String KINDS = "cdgmfstqabulhkji";
+
+    /** The kind of a mark whose number is the code of one sign, such as a comma. */
+    private static final char SIGN_BY_CODE = 'h';
+
     private static final Pattern NUMBERED = Pattern.compile("[vmL][0-9]+|[0-9]+[BCDFIJSZ]");
 
     /** How many different refused words are kept. */
@@ -62,11 +66,9 @@ final class WordCheck {
         this.words++;
     }
 
-    /** Refuses a word if a pinned file has it. */
-    void refuseIfOfJars(final String word) {
-        if (this.ofJars.contains(word)) {
-            this.refuse(word);
-        }
+    /** Whether a pinned file has the word. */
+    boolean isOfJars(final String word) {
+        return this.ofJars.contains(word);
     }
 
     /** Goes over the bytes of a text. */
@@ -154,7 +156,16 @@ final class WordCheck {
             this.refuse("(a mark without a number)");
             return word;
         }
+        if (word.charAt(at) == SIGN_BY_CODE && isLetterOrDigit(word.substring(0, at))) {
+            this.refuse("(a letter or digit as the number of a sign)");
+        }
         return word.substring(at + 1);
+    }
+
+    /** Whether a number is the code of a letter or a digit: a name could be spelled out with such marks. */
+    private static boolean isLetterOrDigit(final String code) {
+        final String digits = code.replaceFirst("^0+", "");
+        return digits.length() < 4 && !digits.isEmpty() && JarWords.isPart(Integer.parseInt(digits));
     }
 
     private void look(final String word) {

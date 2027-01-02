@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.lang.classfile.ClassFile;
 import java.lang.constant.ClassDesc;
+import java.lang.constant.ConstantDescs;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,8 +25,9 @@ class LeakCheckTest {
     private static final String MARK = Character.toString(1);
 
     /** A row as the writer of the numbers makes it: three marks, a word of our own, a form with a number, a number. */
-    private static final String CLEAN = MARK + "12c\t" + MARK + "3l" + MARK + "4c; ReflectiveObj v12 77\n"
-            + OwnWords.PACKAGE + ".ReflectiveObj," + OwnWords.PACKAGE + "." + MARK + "5u.ReflectiveObj\n";
+    private static final String CLEAN =
+            MARK + "44h" + MARK + "12c\t" + MARK + "3l" + MARK + "4c; ReflectiveObj v12 77\n" + OwnWords.PACKAGE
+                    + ".ReflectiveObj," + OwnWords.PACKAGE + "." + MARK + "5u.ReflectiveObj\n";
 
     private static final String FIRST_ROW = MARK + "1u 3 " + MARK + "2u\n";
 
@@ -121,6 +123,8 @@ class LeakCheckTest {
                 "\", a quote",
                 "7 " + (char) 1 + "7cGameThing, GameThing",
                 "7 " + (char) 1 + "c, a mark",
+                "7 " + (char) 1 + "71h" + (char) 1 + "97h, a letter or digit as",
+                "7 " + (char) 1 + "048h, a letter or digit as",
             })
     void isRedForAnythingThatIsNoNumberAndNoWordOfOurOwn(final String planted, final String refused)
             throws IOException {
@@ -182,6 +186,43 @@ class LeakCheckTest {
         this.requireRefused("GameThing");
     }
 
+    /** The numbers count the methods of all classes sorted by name: game/A has 0 and 1, game/B 2 to 4. */
+    @Test
+    void isRedForABodyThatAPinnedFileHas() throws IOException {
+        jar(this.jar, methods("game/B", "first", "second", "nobody"), methods("game/A", "nobody", "third"));
+        for (final int solvers : new int[] {0, 4}) {
+            this.packed("rest.txt.xz", "7 " + MARK + solvers + "m 7\n7 5 " + MARK + "1m\n");
+            assertThat(this.isClean()).as("method %s", solvers).isTrue();
+        }
+        for (final int pinned : new int[] {1, 2, 3, 5, 99}) {
+            this.packed("rest.txt.xz", "7 " + MARK + "0m 7\n7 5\n7 " + MARK + pinned + "m 7\n");
+            this.requireRefused("the body of a method");
+        }
+        this.packed("rest.txt.xz", "7 " + MARK + "1m");
+        this.requireRefused("the body of a method");
+    }
+
+    /** The first class of a name counts, and of several versions the one that Java 25 takes. */
+    @Test
+    void countsTheMethodsOfTheClassesThatJavaTakes() throws IOException {
+        final byte[] plain = methods("game/A", "nobody");
+        final byte[] later = methods("game/A", "body");
+        for (final boolean hasVersions : new boolean[] {true, false}) {
+            try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(this.jar))) {
+                entry(out, "META-INF/versions/26/game/A.class", methods("game/A", "x", "y", "z"));
+                entry(out, "META-INF/versions/21/game/A.class", later);
+                entry(out, "game/A.class", plain);
+                entry(
+                        out,
+                        "META-INF/MANIFEST.MF",
+                        ("Manifest-Version: 1.0\nMulti-Release: " + hasVersions + "\n")
+                                .getBytes(StandardCharsets.US_ASCII));
+            }
+            this.packed("rest.txt.xz", "7 " + MARK + "0m 7\n");
+            assertThat(this.isClean()).as("versions %s", hasVersions).isNotEqualTo(hasVersions);
+        }
+    }
+
     /** What a writer makes that takes the texts of such a file for numbers: no byte of it is a letter. */
     @Test
     void isRedForANameWrittenAsNumbers() throws IOException {
@@ -195,6 +236,9 @@ class LeakCheckTest {
         this.requireRefused("another shape");
         this.packed("variables.bin.xz", variables("77"));
         this.packed("sets.bin.xz", FIRST_ROW + numbers(70_000) + spelled);
+        this.requireRefused("GameThing");
+        final String more = numbers("xxGameThing1".chars().asLongStream().toArray());
+        this.packed("sets.bin.xz", FIRST_ROW + numbers(70_000) + more + numbers(70_000));
         this.requireRefused("GameThing");
     }
 
@@ -374,12 +418,30 @@ class LeakCheckTest {
         return data;
     }
 
+    /** A class with these methods, all with a body but those called nobody. */
+    private static byte[] methods(final String name, final String... methods) {
+        return ClassFile.of().build(ClassDesc.ofInternalName(name), type -> {
+            type.withField("field", ConstantDescs.CD_int, ClassFile.ACC_PUBLIC);
+            for (final String method : methods) {
+                if (method.equals("nobody")) {
+                    type.withMethod(method, ConstantDescs.MTD_void, ClassFile.ACC_NATIVE, _ -> {});
+                } else {
+                    type.withMethodBody(method, ConstantDescs.MTD_void, 0, code -> code.return_());
+                }
+            }
+        });
+    }
+
+    private static void entry(final JarOutputStream out, final String name, final byte[] content) throws IOException {
+        out.putNextEntry(new ZipEntry(name));
+        out.write(content);
+        out.closeEntry();
+    }
+
     private static void jar(final Path path, final byte[]... types) throws IOException {
         try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(path))) {
             for (int i = 0; i < types.length; i++) {
-                out.putNextEntry(new ZipEntry("type" + i + ".class"));
-                out.write(types[i]);
-                out.closeEntry();
+                entry(out, "type" + i + ".class", types[i]);
             }
         }
     }
