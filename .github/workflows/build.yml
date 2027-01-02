@@ -66,6 +66,12 @@ jobs:
       - name: Build
         run: ./gradlew build --no-daemon --console=plain
 
+      # Without a language Java cannot read every name of a file. One test is left out then, which would be red on GitHub, so it is
+      # not told where it runs.
+      - name: Test the packer on a system without a language
+        if: runner.os == 'Linux'
+        run: env --unset=LANG --unset=LC_ALL --unset=GITHUB_ACTIONS ./gradlew :packer:test --rerun --no-daemon --console=plain
+
       # After the build, so that only a jar with the right checksum is kept; only main may write.
       - name: Keep the fork for the next run
         if: github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.fork.outputs.cache-hit != 'true'
