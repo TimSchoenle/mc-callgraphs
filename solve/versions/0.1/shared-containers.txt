@@ -1,0 +1,4 @@
+# The containers made at these places share one content, as if the option container-receiver-contexts were off for them. This loses no call either.
+# A program chose the places from an earlier solve. These are the places where keeping them apart gained nothing and only cost memory.
+# method, number of the statement in the solver's form of the method, class of the container
+org/objectweb/asm/util/Printer#<init>(I)V	5	java/util/ArrayList

@@ -8,7 +8,8 @@
 |---|---|---|
 | Which call can run which method, as numbers | yes | our release |
 | Checksums of every file the graph was made from | yes | our release |
-| Names of classes, methods and fields | no | read from the game file, its libraries and the Java runtime |
+| Names of classes, methods and fields, as part of the graph | no | read from the game file, its libraries and the Java runtime |
+| Lists we wrote for the solver, which name some classes and methods | yes, [see below](#lists-that-name-classes) | our release and this repository |
 | The code of methods, in any form | no | read from the same files |
 | Texts from the game's code, such as messages | no | read from the same files, if a question needs them |
 | The game file, its libraries, its assets | no | fetched from the addresses Mojang names |
@@ -29,6 +30,18 @@ A program of its own looks through the finished files for names, texts and code 
 exactly these bytes.
 
 The check has limits. Two of the files hold nothing but numbers. There it finds a name that was written as numbers only if the name has 8 letters or more.
+
+## Lists that name classes
+
+The **graph** is numbers only. Some of the lists that tell the solver what to do name classes and methods of the game, as a person must be able to read and check them. They lie in this repository and, as part of what is needed to make a graph again, in `recipe-files.zip` of each release. They hold no code and no text of the game.
+
+| List, in `solve/versions/<version>/` | What it names |
+|---|---|
+| `container-owners.txt` | places where a container is made that keeps its content apart; about 800 classes of the game |
+| `shared-containers.txt` | places where the containers share one content; about 490 classes |
+| `scopes.txt`, `server-getter.txt`, `client-side-getter.txt`, `settings.tsv` | a few classes and methods with a role of their own, at most 17 |
+
+A few more names stand in `solve/profiles`, in the solver's own tables and in the examples of these pages.
 
 ## What the tool does on your computer
 

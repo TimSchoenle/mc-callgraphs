@@ -60,7 +60,7 @@ More in [Known limits](docs/reference/known-limits.md).
 
 ## What is published, and what is not
 
-**Planned.** A release holds numbers only. It has no names, no text and no code of the game. The numbers point to places in
+**Planned.** The graph in a release is numbers only. It has no names, no text and no code of the game. The numbers point to places in
 files that are fixed by their checksum: "the call at this place can run the methods with these numbers".
 
 To get a graph you can read, a tool on your computer puts the two together:
