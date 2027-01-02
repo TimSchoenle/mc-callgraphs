@@ -26,8 +26,8 @@ final class RowNumbers {
     private static final String POINT = "_002e";
     private static final String DOLLAR = "_0024";
 
-    /** Names with a number that the solver gives: a variable, a parameter, a line, and a number with its type. */
-    private static final Pattern NUMBERED = Pattern.compile("[vmL][0-9]+|[0-9]+[BCDFIJSZ]");
+    /** Names with a number that the solver gives: a variable, a parameter, a line, a constant, and a number with its type. */
+    private static final Pattern NUMBERED = Pattern.compile("[vmL][0-9]+|c[0-9]{1,6}|ci[0-9]+|[0-9]+[BCDFIJSZ]");
 
     private static final Pattern SHA_256 = Pattern.compile("[0-9a-f]{64}");
     private static final Pattern SUM = Pattern.compile("[0-9a-f]{16}");

@@ -22,7 +22,7 @@ final class WordCheck {
     /** The kind of a mark whose number is the code of one sign, such as a comma. */
     private static final char SIGN_BY_CODE = 'h';
 
-    private static final Pattern NUMBERED = Pattern.compile("[vmL][0-9]+|[0-9]+[BCDFIJSZ]");
+    private static final Pattern NUMBERED = Pattern.compile("[vmL][0-9]+|c[0-9]{1,6}|ci[0-9]+|[0-9]+[BCDFIJSZ]");
 
     /** How many different refused words are kept. */
     private static final int LIMIT = 10_000;

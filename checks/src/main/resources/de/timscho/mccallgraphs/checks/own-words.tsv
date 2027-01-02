@@ -158,3 +158,23 @@ UnknownReflectionMetaObj	fork: name of a made object or value in class MetaObjHe
 UnknownReflectiveObj	fork: name of a made object or value in class SolarModel
 UnsafeStaticFieldsOutsideTheWorld	our plug-in: name of a made object or value in class VarHandlePlugin
 UpcallMadeObj	our plug-in: name of a made object or value in class UpcallPlugin
+# Words that a file of a game's client happens to hold, too, so they have a number there. A program without them needs them here
+ci	fork, VarManager: a variable that holds a negative number, as in %ci-1
+cold	options pack-cold-...
+decisions	our writer RawDecided, decided: the row that says no decision was asked for
+DoPrivilegedCallEdge	fork, class of that name: a kind of call
+finalizers	option empty-finalizers-unregistered
+folded	name of the list of the calls that the fold took out, in its first row
+gson	options gson-... and the derived rule gson-write
+guava	option guava-invokable-no-reflective
+holders	option premise-relay-holders-own-new
+lookups	options reflection-...-lookups, in decided, too
+mock	our writer ContextText: stands before an object the solver makes itself
+owners	option container-receiver-owners, and the folder of its list
+pascal	fork: first part of its package name pascal.taie
+receivers	option reflection-openers-reflective-receivers
+relay	options reflection-relay-targets and premise-relay-holders-own-new
+rings	option exception-rings
+tested	options reflection-tested-...
+trampoline	options reflection-trampoline-... and premise-trampoline-no-unsafe
+upcalls	our list upcalls.tsv, named in decided as the reason of a row

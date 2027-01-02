@@ -26,8 +26,8 @@ class LeakCheckTest {
 
     /** A row as the writer of the numbers makes it: three marks, a word of our own, a form with a number, a number. */
     private static final String CLEAN =
-            MARK + "44h" + MARK + "12c\t" + MARK + "3l" + MARK + "4c; ReflectiveObj v12 77\n" + OwnWords.PACKAGE
-                    + ".ReflectiveObj," + OwnWords.PACKAGE + "." + MARK + "5u.ReflectiveObj\n";
+            MARK + "44h" + MARK + "12c\t" + MARK + "3l" + MARK + "4c; ReflectiveObj v12 %ci0 %ci-1 %c7 77\n"
+                    + OwnWords.PACKAGE + ".ReflectiveObj," + OwnWords.PACKAGE + "." + MARK + "5u.ReflectiveObj\n";
 
     private static final String FIRST_ROW = MARK + "1u 3 " + MARK + "2u\n";
 

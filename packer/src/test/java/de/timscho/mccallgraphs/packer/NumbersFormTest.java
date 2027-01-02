@@ -472,7 +472,7 @@ class NumbersFormTest {
         this.text("starts.txt", "# raw 3 starts " + RUN + "\n" + METHOD + "\n# end 1\n");
         this.text(
                 "classes.txt",
-                "# raw 3 classes " + RUN + "\ngame/Secret$Thing\tgame.Secret$Thing v1 5D\n"
+                "# raw 3 classes " + RUN + "\ngame/Secret$Thing\tgame.Secret$Thing v1 %ci0 %ci-1 %c7 5D\n"
                         + "<game.Secret$Thing: void tick(int,java.lang.String)>\t<game.Secret$Thing: int[] level>\n"
                         + "game/Secret$Thing#level:[I\tProxy$game_002eSecret_0024Thing_002c\n"
                         + "constant java.lang.String \"" + TextForm.LITERAL.written(Latin.of(HARD)) + "\"\n"
