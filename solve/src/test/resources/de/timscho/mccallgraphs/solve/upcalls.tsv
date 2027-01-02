@@ -1,0 +1,4 @@
+# The registrations of the test fixtures, beside the list of the main resources (UpcallPlugin, HandReadTables): the
+# fixtures declare their own copy of LWJGL's registering method in the jars named here.
+jar	register	argument	callback	at	about
+client@fixture	org/lwjgl/system/jni/JNINativeInterface#NewGlobalRef(Ljava/lang/Object;)J	0	org/lwjgl/system/CallbackI#callback(JJ)V	fixture.Main	the fixtures' copy of the LWJGL row of the main list, in the client jar
