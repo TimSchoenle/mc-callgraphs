@@ -2419,12 +2419,13 @@ public final class VarHandlePlugin implements Plugin {
             final Access own,
             final List<PassThrough> inside) {
         final Invoke site = edge.getCallSite().getCallSite();
-        final int number = this.siteModels.size();
+        // The place, not a counter: these models are made in the order in which the edges come.
+        final String place = "-" + CallGraphDump.key(callee) + "-" + site.getIndex();
         final Var objectParameter = callee.getIR().getParam(0);
         final Var valueParameter = callee.getIR().getParam(callee.getParamCount() - 1);
-        final Var object = new Var(site.getContainer(), "%unsafeSiteObject" + number, objectParameter.getType(), -1);
+        final Var object = new Var(site.getContainer(), "%unsafeSiteObject" + place, objectParameter.getType(), -1);
         final Var value = own.stores && valueParameter.getType() instanceof ReferenceType
-                ? new Var(site.getContainer(), "%unsafeSiteValue" + number, valueParameter.getType(), -1)
+                ? new Var(site.getContainer(), "%unsafeSiteValue" + place, valueParameter.getType(), -1)
                 : null;
         final Var loaded = loaded(site, own);
         if (value != null || loaded != null) {

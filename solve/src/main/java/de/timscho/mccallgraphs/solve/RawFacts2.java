@@ -503,7 +503,8 @@ public final class RawFacts2 implements Plugin {
 
     /**
      * Sorts the variables of a method by their numbers, the helper variables behind them by what they hold: a helper variable
-     * a plugin made has no number and a name with a running counter, and neither is stable between runs.
+     * a plugin made has no number and a name with a running counter, and neither is stable between runs. Of two that hold
+     * the same, the one of the earlier place comes first ({@link HelperNames}).
      */
     private static void sort(
             final List<Var> variables, final CSManager manager, final Map<Context, Integer> contexts, final Sets sets) {
@@ -520,7 +521,7 @@ public final class RawFacts2 implements Plugin {
                         one.getIndex() < 0 ? HELPER : one.getIndex(), other.getIndex() < 0 ? HELPER : other.getIndex());
             }
             final int content = byContent.compare(one, other);
-            return content != 0 ? content : one.getName().compareTo(other.getName());
+            return content != 0 ? content : HelperNames.sortable(one).compareTo(HelperNames.sortable(other));
         });
     }
 

@@ -474,7 +474,8 @@ final class SolvedExport {
     }
 
     /**
-     * Assigns method ids in key order and synthetic call ids in container, line and text order. Calls of the same
+     * Assigns method ids in key order and synthetic call ids in container, line and text order; the text names the
+     * variables plug-ins added in the order of their places ({@link HelperNames}). Calls of the same
      * container, line and text share one id: the text names the call's method, its result, receiver and argument
      * variables, so such calls (Tai-e's concatenation model appends an operand used twice by two equal calls) have the
      * same inputs and the same targets, and one row describes both. Each call keeps its own entry in the id map, so a
@@ -493,7 +494,7 @@ final class SolvedExport {
         final List<Invoke> calls = new ArrayList<>(this.syntheticCalls.keySet());
         final Comparator<Invoke> order = Comparator.comparingInt((Invoke call) -> this.methodId(call.getContainer()))
                 .thenComparingInt(Invoke::getLineNumber)
-                .thenComparing(Invoke::toString, CallGraphText.BYTE_ORDER);
+                .thenComparing(HelperNames::sortable, CallGraphText.BYTE_ORDER);
         calls.sort(order);
         final Map<Invoke, Integer> ids = new HashMap<>();
         int next = 0;
