@@ -317,6 +317,21 @@ class NumbersFormTest {
         this.requireRefused(published, PackException.Code.CONTENT_DIFFERS);
     }
 
+    /** The file must not be written to its end first: it could be as long as somebody likes. */
+    @Test
+    void stopsAtAFileLongerThanTheListSays() throws IOException, PackException {
+        final Path published = this.folder.resolve("published");
+        this.write(published);
+        final Path contents = published.resolve("contents.tsv");
+        Files.writeString(contents, Files.readString(contents).replaceFirst("classes\\.txt\t[0-9]+", "classes.txt\t9"));
+        assertThatExceptionOfType(PackException.class)
+                .isThrownBy(() -> NumbersForm.rebuild(
+                        published, this.names, this.bodies, this.folder.resolve("again"), this.work))
+                .withMessageContaining("longer than the published one")
+                .satisfies(e -> assertThat(e.code()).isEqualTo(PackException.Code.CONTENT_DIFFERS));
+        this.requireNoFolder("again");
+    }
+
     @Test
     void refusesANumberThatPointsToNothing() throws IOException, PackException {
         final Path published = this.folder.resolve("published");
