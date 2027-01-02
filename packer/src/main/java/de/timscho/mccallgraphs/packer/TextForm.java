@@ -1,5 +1,6 @@
 package de.timscho.mccallgraphs.packer;
 
+import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -57,7 +58,7 @@ enum TextForm {
         for (int i = first; i < text.length(); i++) {
             final char sign = text.charAt(i);
             if (isHalf(sign, table)) {
-                made.append(String.format("\\u%04x", (int) sign));
+                made.append(String.format(Locale.ROOT, "\\u%04x", (int) sign));
             } else if (isEscaped(sign, table)) {
                 made.append('\\').append(table.charAt(table.indexOf(sign) + 1));
             } else {

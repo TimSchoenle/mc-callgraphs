@@ -64,6 +64,9 @@ public final class BodyFiles {
      * @throws IOException if a file cannot be read or written
      */
     public static void main(final String[] arguments) throws IOException {
+        if (!UtcZone.isSet()) {
+            throw new IllegalStateException("the bodies must be made with " + UtcZone.ARGUMENT);
+        }
         final Path given = Path.of(arguments[0]).toAbsolutePath();
         final List<String> rows = Files.readAllLines(given);
         final Path folder = Path.of(rows.get(1));

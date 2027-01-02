@@ -314,6 +314,7 @@ class LeakCheckTest {
         Files.writeString(this.published.resolve("classes.txt.xz"), "GameThing", StandardOpenOption.APPEND);
         final ProcessBuilder other = new ProcessBuilder(
                         Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                        "-Duser.timezone=UTC",
                         "-Xmx64m",
                         "-cp",
                         System.getProperty("java.class.path"),

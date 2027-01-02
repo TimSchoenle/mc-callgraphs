@@ -1,6 +1,7 @@
 package de.timscho.mccallgraphs.packer;
 
 import java.util.List;
+import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
 /** Writes the names and texts back into the rows of a published graph: the other way of {@link RowNumbers}. */
@@ -45,9 +46,9 @@ final class RowNames {
         try {
             return switch (kind) {
                 case LETTERS_OF_TYPES -> letters(digits);
-                case SUM -> String.format("%016x", Long.parseUnsignedLong(digits));
+                case SUM -> String.format(Locale.ROOT, "%016x", Long.parseUnsignedLong(digits));
                 case SHORT_SUM -> Long.toHexString(Long.parseLong(digits));
-                case ESCAPED_SIGN -> String.format("_%04x", Integer.parseInt(digits));
+                case ESCAPED_SIGN -> String.format(Locale.ROOT, "_%04x", Integer.parseInt(digits));
                 default -> this.listed(kind, Integer.parseInt(digits));
             };
         } catch (final NumberFormatException | IndexOutOfBoundsException e) {

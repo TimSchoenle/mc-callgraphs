@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TimeZone;
 import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -152,6 +153,19 @@ class BodyFilesTest {
         assertThatExceptionOfType(IllegalArgumentException.class)
                 .isThrownBy(() -> run("rest", solved, folder.resolve("rest.txt"), client, folder, other))
                 .withMessageContaining("not in the key: other.jar");
+    }
+
+    @Test
+    void refusesAnotherTimeZone() {
+        final TimeZone before = TimeZone.getDefault();
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"));
+            assertThatExceptionOfType(IllegalStateException.class)
+                    .isThrownBy(() -> BodyFiles.main(new String[] {"none"}))
+                    .withMessageContaining(UtcZone.ARGUMENT);
+        } finally {
+            TimeZone.setDefault(before);
+        }
     }
 
     private static void run(

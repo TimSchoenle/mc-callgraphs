@@ -19,6 +19,9 @@ final class BodyStep {
     /** The program, which is part of the solver's module, as it works on the solver's classes. */
     static final String MAIN = "de.timscho.mccallgraphs.solve.BodyFiles";
 
+    /** As every program of a run: the zone of the computer must not be able to change a result. */
+    private static final String ZONE = "-Duser.timezone=UTC";
+
     private final PinnedFiles files;
     private final FrontEnd frontEnd;
     private final Path work;
@@ -56,6 +59,7 @@ final class BodyStep {
         writeOptions(options, "-cp\n\"" + classPath.replace("\\", "\\\\") + "\"\n");
         final Process process = new ProcessBuilder(
                         this.frontEnd.java().toString(),
+                        ZONE,
                         "-Xmx" + this.frontEnd.heapMegabytes() + "m",
                         "@" + options,
                         MAIN,

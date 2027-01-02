@@ -89,7 +89,7 @@ cut something without writing a row, no check would see it directly.
 
 ## Tests that run on Windows only
 
-The solver knows the native methods of Java for Windows only, as our graphs are those of a game on Windows. 28 quick tests solve a small program together with the Java they run on. On
+The solver knows the native methods of Java for Windows only, as our graphs are those of a game on Windows. 29 quick tests solve a small program together with the Java they run on. On
 Linux they are left out (`@WindowsLibrary`). GitHub builds on both systems, so they run there too. The Linux build says how many it left out: `tests left out on this system`.
 
 A solve on Linux is not affected. It reads the library of the game's own Java.

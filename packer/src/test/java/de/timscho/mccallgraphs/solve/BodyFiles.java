@@ -25,6 +25,10 @@ public final class BodyFiles {
      * @throws IOException if a file is missing
      */
     public static void main(final String[] arguments) throws IOException {
+        // asked of the argument: the zone itself would be right by accident on a computer that stands in it
+        if (!"UTC".equals(System.getProperty("user.timezone"))) {
+            throw new IllegalStateException("not started in the time zone of every run");
+        }
         final List<String> rows = Files.readAllLines(Path.of(arguments[0]));
         final Path folder = Path.of(rows.get(1));
         final Path rest = Path.of(rows.get(2));

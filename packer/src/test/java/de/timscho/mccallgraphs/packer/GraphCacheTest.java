@@ -114,6 +114,7 @@ class GraphCacheTest {
             processes.add(new ProcessBuilder(
                             Path.of(System.getProperty("java.home"), "bin", "java")
                                     .toString(),
+                            "-Duser.timezone=UTC",
                             "-Xmx64m",
                             "-cp",
                             System.getProperty("java.class.path"),

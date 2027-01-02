@@ -20,6 +20,7 @@ import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
@@ -218,10 +219,15 @@ public final class LeakCheck {
         used.forEach((word, times) -> rows.add("# own word\t" + word + "\t" + times));
         rows.addFirst(isGood ? GREEN : RED);
         if (refused != null) {
-            Files.write(refused, hidden);
+            write(refused, hidden);
         }
-        Files.write(report, rows);
+        write(report, rows);
         return isGood;
+    }
+
+    /** With the same line ends on every system. */
+    private static void write(final Path file, final List<String> rows) throws IOException {
+        Files.writeString(file, rows.stream().map(row -> row + "\n").collect(Collectors.joining()));
     }
 
     private static List<String> names(final Path folder) throws IOException {
