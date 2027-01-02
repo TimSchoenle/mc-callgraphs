@@ -1,5 +1,5 @@
 format 6
-reached-methods 20272
+reached-methods 20274
 callers 6
 sites 18
 edges 19

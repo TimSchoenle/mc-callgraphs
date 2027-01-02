@@ -1,0 +1,5 @@
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Driver#main([Ljava/lang/String;)V	11	passage	java/util/logging/LogManager#readConfiguration()V
+fixture/Driver#main([Ljava/lang/String;)V	4	passage	java/lang/System#setProperty(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+fixture/Driver#main([Ljava/lang/String;)V	8	passage	java/util/logging/LogManager#getLogManager()Ljava/util/logging/LogManager;

@@ -1,5 +1,5 @@
 format 6
-reached-methods 51
+reached-methods 52
 callers 5
 sites 9
 edges 9

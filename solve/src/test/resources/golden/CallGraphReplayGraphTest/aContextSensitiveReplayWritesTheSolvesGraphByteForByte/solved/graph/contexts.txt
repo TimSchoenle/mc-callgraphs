@@ -1,5 +1,5 @@
 []
-[merged java.lang.StringBuilder {new java.lang.StringBuilder at fixture/Main#main([Ljava/lang/String;)V[-1], new java.lang.StringBuilder at fixture/Main$Shape#name()Ljava/lang/String;[-1]}]
+[merged java.lang.StringBuilder {new java.lang.StringBuilder at fixture/Main#main([Ljava/lang/String;)V[-1@30], new java.lang.StringBuilder at fixture/Main$Shape#name()Ljava/lang/String;[-1@6]}]
 [mock LambdaConstructedObj fixture.Main$Square at fixture/Main#main([Ljava/lang/String;)V fixture/Main#main([Ljava/lang/String;)V[11]]
 [new fixture.Main$Circle at fixture/Main$Registry#<clinit>()V[0]]
 [new fixture.Main$Square at fixture/Main#main([Ljava/lang/String;)V[3]]

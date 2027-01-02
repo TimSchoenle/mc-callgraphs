@@ -1,5 +1,5 @@
 format 6
-reached-methods 37387
+reached-methods 37389
 callers 7
 contexts 4
 sites 26

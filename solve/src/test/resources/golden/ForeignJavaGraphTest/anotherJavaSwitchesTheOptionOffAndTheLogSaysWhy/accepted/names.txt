@@ -1,0 +1,4 @@
+fixture/Driver#main([Ljava/lang/String;)V
+java/lang/System#setProperty(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+java/util/logging/LogManager#getLogManager()Ljava/util/logging/LogManager;
+java/util/logging/LogManager#readConfiguration()V
