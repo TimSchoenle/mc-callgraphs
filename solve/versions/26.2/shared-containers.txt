@@ -6,7 +6,6 @@ com/google/common/base/Suppliers$NonSerializableMemoizingSupplier#get()Ljava/lan
 com/mojang/blaze3d/audio/DeviceList#query()Lcom/mojang/blaze3d/audio/DeviceList;	9	java/util/ArrayList
 com/mojang/blaze3d/platform/InputConstants$Key#<clinit>()V	0	java/util/HashMap
 com/mojang/blaze3d/platform/NativeLibrariesBootstrap#loadLibraries()V	26	java/util/ArrayList
-com/mojang/blaze3d/platform/SDLEventHandler#<init>(Lnet/minecraft/client/Minecraft;Lcom/mojang/blaze3d/platform/Window;)V	1	java/util/ArrayList
 com/mojang/blaze3d/vertex/UberGpuBuffer#<init>(Ljava/lang/String;IIILcom/mojang/blaze3d/vertex/StagingBuffer;)V	12	java/util/HashMap
 com/mojang/datafixers/DSL#lambda$optionalFieldsLazy$3(Ljava/util/Map$Entry;)Lcom/mojang/datafixers/types/templates/TypeTemplate;	4	java/util/HashMap
 com/mojang/datafixers/DSL#lambda$taggedChoiceLazy$1(Ljava/util/Map$Entry;)Lcom/mojang/datafixers/util/Pair;	3	java/util/HashMap
@@ -127,7 +126,6 @@ net/minecraft/client/multiplayer/chat/ChatAbilities#<init>(Ljava/util/Set;)V	3	j
 net/minecraft/client/multiplayer/chat/GuiMessage#splitLines(Lnet/minecraft/client/gui/Font;I)Ljava/util/List;	14	java/util/ArrayList
 net/minecraft/client/multiplayer/chat/report/ChatReport$Builder#buildEvidence(Lnet/minecraft/client/multiplayer/chat/report/ReportingContext;)Lcom/mojang/authlib/minecraft/report/ReportEvidence;	0	java/util/ArrayList
 net/minecraft/client/player/LocalPlayer#raycastHitResult(FLnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/phys/HitResult;	9	java/util/ArrayList
-net/minecraft/client/renderer/GameRenderer#<init>(Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer;Lnet/minecraft/client/resources/model/ModelManager;Lnet/minecraft/client/renderer/item/ItemModelResolver;)V	48	java/util/ArrayList
 net/minecraft/client/renderer/GameRenderer#preparePostEffects(Ljava/util/List;)V	1	java/util/HashSet
 net/minecraft/client/renderer/LevelRenderer#prepareChunkRendersIndirect(Lorg/joml/Matrix4fc;Z)Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;	32	java/util/ArrayList
 net/minecraft/client/renderer/LevelRenderer#submitBlockDestroyAnimation(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/LevelRenderState;)V	11	java/util/ArrayList
@@ -165,8 +163,6 @@ net/minecraft/client/resources/language/LanguageManager#extractLanguages(Ljava/u
 net/minecraft/client/resources/language/LanguageManager#extractLanguages(Ljava/util/stream/Stream;)Ljava/util/Map;	2	java/util/HashMap
 net/minecraft/client/resources/language/LanguageManager#onResourceManagerReload(Lnet/minecraft/server/packs/resources/ResourceManager;)V	6	java/util/ArrayList
 net/minecraft/client/resources/model/BlockStateDefinitions#definitionLocationToBlockStateMapper()Ljava/util/function/Function;	1	java/util/HashMap
-net/minecraft/client/resources/model/geometry/ItemQuads#split(Ljava/util/List;)Lnet/minecraft/client/resources/model/geometry/ItemQuads;	5	java/util/ArrayList
-net/minecraft/client/resources/model/geometry/ItemQuads#split(Ljava/util/List;)Lnet/minecraft/client/resources/model/geometry/ItemQuads;	7	java/util/ArrayList
 net/minecraft/client/resources/model/sprite/TextureSlots$Data$Builder#<init>()V	1	java/util/HashMap
 net/minecraft/client/resources/model/sprite/TextureSlots$Resolver#<init>()V	1	java/util/ArrayList
 net/minecraft/client/searchtree/SuffixArray#<init>()V	1	java/util/ArrayList
@@ -193,7 +189,6 @@ net/minecraft/core/MappedRegistry#lambda$refreshTagsInHolders$0(Ljava/util/Map;L
 net/minecraft/core/NonNullList#create()Lnet/minecraft/core/NonNullList;	1	java/util/ArrayList
 net/minecraft/core/NonNullList#createWithCapacity(I)Lnet/minecraft/core/NonNullList;	1	java/util/ArrayList
 net/minecraft/core/RegistrySetBuilder#buildProviderWithContext(Lnet/minecraft/core/HolderLookup$Provider;Ljava/util/stream/Stream;)Lnet/minecraft/core/HolderLookup$Provider;	6	java/util/HashMap
-net/minecraft/core/RegistrySetBuilder$BootstrappedRegistryState#errorOnMissingHolders(Lnet/minecraft/core/RegistrySetBuilder$BuildState;)V	3	java/util/HashMap
 net/minecraft/core/component/DataComponentExactPredicate$Builder#<init>()V	1	java/util/ArrayList
 net/minecraft/core/component/DataComponentInitializers#build(Lnet/minecraft/core/HolderLookup$Provider;)Ljava/util/List;	4	java/util/HashMap
 net/minecraft/core/component/DataComponentType#<clinit>()V	4	java/util/HashMap
@@ -248,18 +243,12 @@ net/minecraft/server/jsonrpc/api/Schema#withField(Ljava/lang/String;Lnet/minecra
 net/minecraft/server/level/ServerBossEvent#<init>(Ljava/util/UUID;Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/BossEvent$BossBarColor;Lnet/minecraft/world/BossEvent$BossBarOverlay;)V	2	java/util/HashSet
 net/minecraft/server/packs/DownloadCacheCleaner#vacuumCacheDir(Ljava/nio/file/Path;I)V	9	java/util/ArrayList
 net/minecraft/server/packs/FilePackResources$FileResourcesSupplier#openResources(Lnet/minecraft/server/packs/PackLocationInfo;Lnet/minecraft/server/packs/repository/Pack$Metadata;)Ljava/util/stream/Stream;	12	java/util/ArrayList
-net/minecraft/server/packs/FixedPathPackResources$Builder#<init>()V	10	java/util/HashSet
-net/minecraft/server/packs/FixedPathPackResources$Builder#copyAndReverse(Ljava/util/Collection;)Ljava/util/List;	0	java/util/ArrayList
-net/minecraft/server/packs/FixedPathPackResources$Builder#lambda$pushPathForType$0(Lnet/minecraft/server/packs/PackType;)Ljava/util/Set;	0	java/util/LinkedHashSet
-net/minecraft/server/packs/OverlayedPackResources#<init>(Lnet/minecraft/server/packs/PackResources;Ljava/util/List;)V	3	java/util/ArrayList
-net/minecraft/server/packs/OverlayedPackResources#getNamespaces(Lnet/minecraft/server/packs/PackType;)Ljava/util/Set;	1	java/util/HashSet
 net/minecraft/server/packs/PathPackResources$PathResourcesSupplier#openResources(Lnet/minecraft/server/packs/PackLocationInfo;Lnet/minecraft/server/packs/repository/Pack$Metadata;)Ljava/util/stream/Stream;	7	java/util/ArrayList
 net/minecraft/server/packs/VanillaPackResourcesBuilder#<init>()V	7	java/util/HashSet
 net/minecraft/server/packs/metadata/pack/PackFormat#validateHolderList(Ljava/util/List;ILjava/util/function/BiFunction;)Lcom/mojang/serialization/DataResult;	10	java/util/ArrayList
 net/minecraft/server/packs/repository/PackRepository#addPack(Ljava/lang/String;)Z	10	java/util/ArrayList
 net/minecraft/server/packs/repository/PackRepository#removePack(Ljava/lang/String;)Z	10	java/util/ArrayList
 net/minecraft/server/packs/resources/FallbackResourceManager#getResourceStack(Lnet/minecraft/resources/Identifier;)Ljava/util/List;	4	java/util/ArrayList
-net/minecraft/server/packs/resources/FallbackResourceManager#listResourceStacks(Ljava/lang/String;Lnet/minecraft/server/packs/resources/ResourceManager$Selector;)Ljava/util/Map;	24	java/util/ArrayList
 net/minecraft/server/packs/resources/SimpleJsonResourceReloadListener#prepare(Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)Ljava/util/Map;	4	java/util/HashMap
 net/minecraft/server/packs/resources/SimpleReloadInstance#<init>(Ljava/util/List;)V	18	java/util/HashSet
 net/minecraft/server/players/CachedUserNameToIdResolver#load()Ljava/util/List;	0	java/util/ArrayList
@@ -327,7 +316,6 @@ net/minecraft/util/datafix/schemas/V1460#registerTypes(Lcom/mojang/datafixers/sc
 net/minecraft/util/datafix/schemas/V3818_3#lambda$registerTypes$0(Lcom/mojang/datafixers/schemas/Schema;)Lcom/mojang/datafixers/types/templates/TypeTemplate;	0	java/util/LinkedHashMap
 net/minecraft/util/datafix/schemas/V4059#lambda$registerTypes$0(Lcom/mojang/datafixers/schemas/Schema;)Lcom/mojang/datafixers/types/templates/TypeTemplate;	0	java/util/LinkedHashMap
 net/minecraft/util/datafix/schemas/V4307#lambda$registerTypes$0(Lcom/mojang/datafixers/schemas/Schema;)Lcom/mojang/datafixers/types/templates/TypeTemplate;	0	java/util/LinkedHashMap
-net/minecraft/util/datafix/schemas/V4996#lambda$registerTypes$0(Lcom/mojang/datafixers/schemas/Schema;)Lcom/mojang/datafixers/types/templates/TypeTemplate;	0	java/util/LinkedHashMap
 net/minecraft/util/datafix/schemas/V704#lambda$static$0()Lcom/google/common/collect/ImmutableMap;	0	java/util/HashMap
 net/minecraft/util/datafix/schemas/V705#registerEntities(Lcom/mojang/datafixers/schemas/Schema;)Ljava/util/Map;	0	java/util/HashMap
 net/minecraft/util/datafix/schemas/V99#<clinit>()V	2	java/util/HashMap
@@ -398,8 +386,6 @@ net/minecraft/world/item/HoneycombItem#lambda$static$0()Lcom/google/common/colle
 net/minecraft/world/item/HoneycombItem#lambda$static$2()Lcom/google/common/collect/BiMap;	1	java/util/HashMap
 net/minecraft/world/item/Item#<clinit>()V	14	java/util/HashMap
 net/minecraft/world/item/ItemStack#getTooltipLines(Lnet/minecraft/world/item/Item$TooltipContext;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/TooltipFlag;)Ljava/util/List;	16	java/util/ArrayList
-net/minecraft/world/item/component/BlockTransformers#bootstrap(Lnet/minecraft/data/worldgen/BootstrapContext;)V	28	java/util/HashMap
-net/minecraft/world/item/component/BlockTransformers#bootstrap(Lnet/minecraft/data/worldgen/BootstrapContext;)V	36	java/util/HashMap
 net/minecraft/world/item/component/BundleContents#asMutable()Lnet/minecraft/world/item/component/BundleContents$Mutable;	2	java/util/HashMap
 net/minecraft/world/item/component/BundleContents#copyWithContents(Ljava/util/stream/Stream;)Lnet/minecraft/world/item/component/BundleContents;	4	java/util/HashMap
 net/minecraft/world/item/component/BundleContents#weight()Lcom/mojang/serialization/DataResult;	1	java/util/HashMap
@@ -434,7 +420,6 @@ net/minecraft/world/level/block/WeatheringCopper#lambda$static$2()Lcom/google/co
 net/minecraft/world/level/block/entity/TestInstanceBlockEntity#<init>(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	3	java/util/ArrayList
 net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerStateData#<init>()V	1	java/util/HashSet
 net/minecraft/world/level/block/entity/trialspawner/TrialSpawnerStateData#<init>()V	4	java/util/HashSet
-net/minecraft/world/level/block/state/SolidDebugger#<init>()V	1	java/util/LinkedHashMap
 net/minecraft/world/level/block/state/StateDefinition$Builder#<init>(Ljava/lang/Object;)V	1	java/util/HashMap
 net/minecraft/world/level/block/state/StateDefinition$StateCollection#fillNeighborsForState([Lnet/minecraft/world/level/block/state/properties/Property;Ljava/util/List;)[[Lnet/minecraft/world/level/block/state/StateHolder;	4	java/util/ArrayList
 net/minecraft/world/level/border/WorldBorder#getListeners()Ljava/util/List;	1	java/util/ArrayList
@@ -447,8 +432,6 @@ net/minecraft/world/level/gamerules/GameRuleMap#of(Ljava/util/stream/Stream;)Lne
 net/minecraft/world/level/gamerules/GameRules#<init>(Lnet/minecraft/world/flag/FeatureFlagSet;Lnet/minecraft/world/level/gamerules/GameRuleMap;)V	4	java/util/HashMap
 net/minecraft/world/level/levelgen/WorldDimensions#bake(Lnet/minecraft/core/Registry;)Lnet/minecraft/world/level/levelgen/WorldDimensions$Complete;	9	java/util/HashMap
 net/minecraft/world/level/levelgen/feature/EndSpikeFeature$SpikeCacheLoader#load(Ljava/lang/Long;)Ljava/util/List;	9	java/util/ArrayList
-net/minecraft/world/level/levelgen/feature/FallenTreeFeature$Builder#<init>(Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProvider;Lnet/minecraft/util/valueproviders/IntProvider;)V	1	java/util/ArrayList
-net/minecraft/world/level/levelgen/feature/FallenTreeFeature$Builder#<init>(Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProvider;Lnet/minecraft/util/valueproviders/IntProvider;)V	4	java/util/ArrayList
 net/minecraft/world/level/levelgen/feature/stateproviders/RuleBasedStateProvider$Builder#<init>(Lnet/minecraft/world/level/levelgen/feature/stateproviders/BlockStateProvider;)V	1	java/util/ArrayList
 net/minecraft/world/level/levelgen/flat/FlatLevelGeneratorSettings#<init>(Ljava/util/Optional;Lnet/minecraft/core/Holder;Ljava/util/List;)V	1	java/util/ArrayList
 net/minecraft/world/level/levelgen/presets/WorldPreset#dimensionsInOrder()Lcom/google/common/collect/ImmutableMap;	5	java/util/HashMap
