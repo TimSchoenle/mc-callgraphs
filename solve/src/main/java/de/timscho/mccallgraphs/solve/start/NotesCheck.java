@@ -58,6 +58,9 @@ final class NotesCheck {
     /** The kinds that speak for whole packages: a class of these packages without a line is unknown to them. */
     private static final Set<String> WHOLE_PACKAGES = Set.of("gson.pins", "guava-reflect.pins");
 
+    /** The folder of the notes about Java. */
+    private static final String JAVA = "jdk";
+
     /** The notes on single members; the solver reads them and no checksum stands in them. */
     private static final String MEMBERS = "mixer-audited";
 
@@ -66,6 +69,8 @@ final class NotesCheck {
      * the run at a line it does not know.
      */
     static final String GROUNDS = "grounds.tsv";
+
+    private static final Set<String> WITHOUT_ACCEPTANCE = Set.of(MEMBERS, GROUNDS);
 
     private static final String NOBODY_EXTENDS = "nobody extends";
     private static final String NOBODY_NAMES = "nobody names";
@@ -99,36 +104,39 @@ final class NotesCheck {
             }
         }
         check.grounds(notes, libraries, program);
-        check.runtime(notes.resolve("jdk").resolve(LibraryNotes.WHOLE), Digests.of(modules));
+        check.runtime(notes.resolve(JAVA).resolve(LibraryNotes.WHOLE), Digests.of(modules));
         if (!check.faults.isEmpty()) {
             throw new RefusedException(check.faults);
         }
         return check.right;
     }
 
-    /** Every file must be of a kind this check knows, for that library. */
+    /** Every file of a library and of Java must be of a kind this check knows. The lists of a run lie beside them. */
     private void kinds(final Path notes) throws IOException {
         try (Stream<Path> walk = Files.walk(notes)) {
             for (final Path file : walk.filter(Files::isRegularFile).toList()) {
-                final String kind = String.valueOf(file.getFileName());
-                if (kind.equals(MEMBERS) || kind.equals(GROUNDS)) {
-                    continue;
-                }
                 final Path folder = file.getParent();
-                final String library = folder == null ? "" : stem(String.valueOf(folder.getFileName()));
-                final boolean known = kind.equals(LibraryNotes.WHOLE)
-                        || KINDS.getOrDefault(library, Set.of()).contains(kind);
-                if (!known) {
-                    this.fault(Fault.Kind.NOTE_UNKNOWN, library + ": a kind of note this check does not know: " + kind);
-                    continue;
+                final String place = folder == null ? "" : String.valueOf(folder.getFileName());
+                final String kind = String.valueOf(file.getFileName());
+                final boolean isList = !place.endsWith(".jar") && !place.equals(JAVA) && kind.endsWith(".txt");
+                if (!isList && !WITHOUT_ACCEPTANCE.contains(kind)) {
+                    this.note(file, stem(place), kind);
                 }
-                for (final String option : this.accepted(file)) {
-                    if (!OPTIONS.getOrDefault(kind, Set.of()).contains(option)) {
-                        this.fault(
-                                Fault.Kind.NOTE_UNKNOWN,
-                                library + " " + kind + ": accepted for " + option + ", which is unknown here");
-                    }
-                }
+            }
+        }
+    }
+
+    private void note(final Path file, final String library, final String kind) {
+        if (!kind.equals(LibraryNotes.WHOLE)
+                && !KINDS.getOrDefault(library, Set.of()).contains(kind)) {
+            this.fault(Fault.Kind.NOTE_UNKNOWN, library + ": a kind of note this check does not know: " + kind);
+            return;
+        }
+        for (final String option : this.accepted(file)) {
+            if (!OPTIONS.getOrDefault(kind, Set.of()).contains(option)) {
+                this.fault(
+                        Fault.Kind.NOTE_UNKNOWN,
+                        library + " " + kind + ": accepted for " + option + ", which is unknown here");
             }
         }
     }

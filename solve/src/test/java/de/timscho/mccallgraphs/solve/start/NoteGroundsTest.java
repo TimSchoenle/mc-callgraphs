@@ -118,6 +118,27 @@ class NoteGroundsTest {
                 this.refused(type -> {}).stream().map(Fault::kind).collect(Collectors.toSet()));
     }
 
+    /** A table with a wrong name would be read by nobody. */
+    @Test
+    void aFileOfAnUnknownKindIsRefused() throws IOException {
+        Files.createDirectories(this.folder.resolve("notes/library.jar"));
+        Files.writeString(this.folder.resolve("notes/library.jar/ground.txt"), "");
+
+        assertEquals(
+                List.of(new Fault(
+                        Fault.Kind.NOTE_UNKNOWN, "library.jar: a kind of note this check does not know: ground.txt")),
+                this.refused(type -> {}));
+    }
+
+    /** The start puts the lists of a run beside the notes. */
+    @Test
+    void aListBesideTheNotesIsNoNote() throws IOException, RefusedException {
+        Files.createDirectories(this.folder.resolve("notes/container-owners"));
+        Files.writeString(this.folder.resolve("notes/container-owners/12ab.txt"), "a.Type\n");
+
+        assertEquals(List.of(), this.faults(type -> {}));
+    }
+
     /** What the repository says itself must be readable for the solver. */
     @Test
     void theSolverReadsEveryNoteOfTheRepository() throws IOException {
