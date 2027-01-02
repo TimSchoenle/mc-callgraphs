@@ -1,6 +1,8 @@
 [versions]
 java = "25"
 jspecify = "1.0.0"
+asm = "9.10.1"
+tai-e = "5d0fdd2ca22ba4cf29bb679461bdf427119999dd"
 checkstyle = "14.1.0"
 checkstyle-ruleset = "configs-checkstyle-library-v1.0.2"
 palantir-java-format = "2.99.0"
@@ -11,6 +13,8 @@ assertj = "3.27.7"
 
 [libraries]
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
+tai-e = { module = "com.github.TimSchoenle:Tai-e", version.ref = "tai-e" }
 checkstyle = { module = "com.puppycrawl.tools:checkstyle", version.ref = "checkstyle" }
 checkstyle-ruleset = { module = "com.github.TimSchoenle.actions:checkstyle-library", version.ref = "checkstyle-ruleset" }
 errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }

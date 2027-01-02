@@ -13,7 +13,12 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         mavenCentral()
-        // Only for the Checkstyle ruleset, which is built from a public repository.
+        // Our fork of Tai-e: the task `taie` builds it from its pinned commit into this folder.
+        exclusiveContent {
+            forRepository { maven(rootDir.resolve("build/tai-e")) }
+            filter { includeModule("com.github.TimSchoenle", "Tai-e") }
+        }
+        // For the Checkstyle ruleset, which is built from a public repository.
         exclusiveContent {
             forRepository { maven("https://jitpack.io") }
             filter { includeModule("com.github.TimSchoenle.actions", "checkstyle-library") }

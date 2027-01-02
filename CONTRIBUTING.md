@@ -19,14 +19,54 @@ First look at [Known limits](docs/reference/known-limits.md) and [Premises](docs
 You need Git and a Java runtime that can start Gradle. Gradle fetches Java 25 itself if you do not have it.
 
 ```sh
+./gradlew taie
 ./gradlew build
 ```
 
-On Windows: `gradlew.bat build`. This compiles, runs all tests and checks the style. To repair the format:
+The first command builds our fork of Tai-e from its pinned commit. It is needed once, and again when the commit in `gradle/libs.versions.toml` changes.
+
+On Windows: `gradlew.bat taie` and `gradlew.bat build`. The second command compiles, runs all tests and checks the style. To repair the format:
 
 ```sh
 ./gradlew spotlessApply
 ```
+
+### The checksums of our fork
+
+`gradle/verification-metadata.xml` holds the SHA-256 of the fork's three files: the jar, the `.module` and the `.pom`. So every build, here and on GitHub, uses exactly the jar that
+was checked, also when it comes from a cache. The same commit gives the same jar on Linux and on Windows. Only the `.pom` has other line ends on Windows, so it has two checksums.
+
+Gradle stops with "Dependency verification failed" and names `Tai-e` in two cases:
+
+- **You changed the commit.** Then the checksums must change with it.
+- **The commit is the same.** Then the compiler is another one, for example after an update of Java 17, or the jar is not the one that was checked. Find out which before you change anything.
+
+To renew them:
+
+1. Change `tai-e` in `gradle/libs.versions.toml`, if the commit changes.
+2. Run `./gradlew taie` on Linux and on Windows, from a clean checkout.
+3. Take the SHA-256 of the three files in `build/tai-e/com/github/TimSchoenle/Tai-e/<commit>/`. The jar and the `.module` must be equal on both systems. If they are not, stop.
+4. Write the commit and the checksums into the entry `Tai-e` of `gradle/verification-metadata.xml`.
+5. Run `./gradlew build`.
+
+A graph names the jar it was made with. After a change of these checksums, graphs made before count as made by another solver.
+
+### The Java the tests run on
+
+Many tests solve a small program together with the Java they run on, and compare the graph with a recorded one. With another Java, the graph can be another one. So everything here uses one
+version, **Temurin 25.0.5+8**:
+
+- `.github/workflows/build.yml` names it for GitHub.
+- `solve/solver-java.tsv` names it for a real solve, with its checksums.
+- `FinalProfile` in the tests of `solve` holds the checksum of its Windows build. The tests that use the settings of a real solve refuse every other Java. They are all slow tests. So run
+  `./gradlew :solve:slowTest` on Windows, with this Java.
+
+To move to a newer version, do all of it in one commit:
+
+1. Check how the new version uses reflection, as [no-foreign-reflection](docs/reference/premises.md) asks. Without that, its checksum must not go into `FinalProfile`.
+2. Change the version in all three places.
+3. Write the graphs new: set `MC_CALLGRAPHS_GOLDEN_WRITE` to an empty folder and run `./gradlew :solve:test :solve:slowTest`.
+4. Compare them with the old ones in `solve/src/test/resources/golden`. Name the cause of every difference in the commit. Only then replace them.
 
 ## Rules for a change
 
@@ -36,7 +76,7 @@ On Windows: `gradlew.bat build`. This compiles, runs all tests and checks the st
 - **Nothing is skipped in silence.** Code that meets something it does not know must stop and say what it is.
 - **No new dependency** without an issue about it first.
 - **No single jar that holds the solver and its libraries.** Their licences differ, and one of them is the GPL 2.0. Each library stays a file of its own. The build refuses a jar with classes of other projects.
-- **Nothing of the game:** no files, no code, no list of its methods.
+- **Nothing of the game:** no files, no code, no list of its methods. The only names are in the solver's lists that [what is published](docs/what-is-published.md#lists-that-name-classes) describes.
 - **No local paths, no mail addresses, no names of private projects.** The build looks for the first two. It also stops if Git ignores a source file. It says "private words not checked", and that is fine: the list of them is not public.
 - **Documentation goes with the change.** Mark what does not exist yet as *planned*.
 
