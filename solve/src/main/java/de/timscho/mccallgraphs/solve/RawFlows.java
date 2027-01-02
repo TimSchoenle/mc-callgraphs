@@ -126,7 +126,7 @@ final class RawFlows {
             final Map<String, Long> counts) {
         this.places = places;
         this.kept = kept;
-        this.manager = places.solver.getCSManager();
+        this.manager = places.solver().getCSManager();
         this.methods = methods;
         this.helpers = helpers;
         this.objects = objects;
@@ -173,7 +173,7 @@ final class RawFlows {
             final int threads,
             final int block)
             throws IOException {
-        final PluginFlows kept = places.solver.getPluginFlows();
+        final PluginFlows kept = places.solver().getPluginFlows();
         if (kept == null) {
             throw new IllegalStateException(
                     "the solve did not keep the flows without a statement: option pfg-plugin-flows");
@@ -211,9 +211,9 @@ final class RawFlows {
     /** What the solver counted when it added a flow or a put, what the walk met, and what stands in the file: three times the same, or there is no file. */
     private void compare(final Rows rows) {
         same("flows the solver added and the walk met", this.kept.getFlowSums(), this.flowsMet);
-        final Map<PluginFlows.Origin, FlowSum> puts = new HashMap<>(this.kept.getPutSums());
-        puts.values().removeIf(sum -> sum.count() == 0); // an empty set was offered
-        same("puts the solver made and the walk met", puts, this.putsMet);
+        final Map<PluginFlows.Origin, FlowSum> putSums = new HashMap<>(this.kept.getPutSums());
+        putSums.values().removeIf(sum -> sum.count() == 0); // an empty set was offered
+        same("puts the solver made and the walk met", putSums, this.putsMet);
         final Map<String, Long> written = new HashMap<>();
         rows.sums.forEach((kind, sum) -> {
             if (kind.startsWith("flow ") || kind.startsWith("put ")) {
@@ -281,6 +281,33 @@ final class RawFlows {
             this.written++;
         }
 
+        /** Writes what a walker made; its sets and lists get their numbers here, in the order of the rows. */
+        void add(final Block block) throws IOException {
+            for (final Piece piece : block.pieces) {
+                switch (piece) {
+                    case Ready ready -> {
+                        this.out.write(ready.bytes());
+                        this.written += ready.rows();
+                    }
+                    case Open open -> {
+                        final StringBuilder text = new StringBuilder();
+                        final Matcher found = MARKED.matcher(open.row());
+                        while (found.find()) {
+                            found.appendReplacement(
+                                    text,
+                                    Integer.toString(this.number(
+                                            "set", this.sets, found.group(1), block.named.get(found.group(1)))));
+                        }
+                        this.add(found.appendTail(text).toString());
+                    }
+                    case Use use -> {
+                        final int number = this.used(use.list()).number;
+                        this.add("uses " + use.source() + " " + number);
+                    }
+                }
+            }
+        }
+
         /** The kind of a row in four cells: what it is, and for a flow or a put its rule, its plug-in and the kind of the flow. */
         private static String kind(final String row) {
             final String[] cell = row.split(" ", 5);
@@ -324,39 +351,12 @@ final class RawFlows {
             }
         }
 
-        /** Writes what a walker made; its sets and lists get their numbers here, in the order of the rows. */
-        void add(final Block block) throws IOException {
-            for (final Piece piece : block.pieces) {
-                switch (piece) {
-                    case Ready ready -> {
-                        this.out.write(ready.bytes());
-                        this.written += ready.rows();
-                    }
-                    case Open open -> {
-                        final StringBuilder text = new StringBuilder();
-                        final Matcher found = MARKED.matcher(open.row());
-                        while (found.find()) {
-                            found.appendReplacement(
-                                    text,
-                                    Integer.toString(this.number(
-                                            "set", this.sets, found.group(1), block.named.get(found.group(1)))));
-                        }
-                        this.add(found.appendTail(text).toString());
-                    }
-                    case Use use -> {
-                        final int number = this.used(use.list()).number;
-                        this.add("uses " + use.source() + " " + number);
-                    }
-                }
-            }
-        }
-
         /** The list that stands for this one, counted as used once more; written if it is the first with its rows. */
         private Shared used(final Shared list) throws IOException {
             if (list.as == null) {
-                final Shared known = this.lists.putIfAbsent(list.hash, list);
-                list.as = known == null ? list : known;
-                if (known == null) {
+                final Shared first = this.lists.putIfAbsent(list.hash, list);
+                list.as = first == null ? list : first;
+                if (first == null) {
                     list.number = this.lists.size() - 1;
                     this.list(list.number, list.rows);
                 }
@@ -413,7 +413,7 @@ final class RawFlows {
     private long left;
 
     private void keepers(final Rows rows) throws IOException {
-        final TreeMap<Integer, Integer> keepers = new TreeMap<>();
+        final Map<Integer, Integer> keepers = new TreeMap<>();
         // a copy: asking for a keeper no field ever needed makes one; it is not among the numbered objects and keeps
         // nothing
         List.copyOf(this.manager.getObjects()).forEach(object -> {
@@ -436,38 +436,50 @@ final class RawFlows {
         final List<Relay> sorted = new ArrayList<>();
         this.manager.mockPointers().forEach(relay -> sorted.add(new Relay(hash(this.name(relay)), relay)));
         sorted.sort(Comparator.comparing(Relay::hash));
-        final IdentityHashMap<PointsToSet, Integer> known = new IdentityHashMap<>();
+        final IdentityHashMap<PointsToSet, Integer> numbers = new IdentityHashMap<>();
         int number = -1;
-        for (int at = 0; at < sorted.size(); at++) {
-            int end = at + 1;
+        int from = 0;
+        while (from < sorted.size()) {
+            int end = from + 1;
             while (end < sorted.size()
-                    && sorted.get(end).hash().equals(sorted.get(at).hash())) {
+                    && sorted.get(end).hash().equals(sorted.get(from).hash())) {
                 end++;
             }
             number++;
-            final Set<CSObj> held = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-            for (int one = at; one < end; one++) {
-                this.relays[sorted.get(one).pointer().getIndex()] = number;
-                if (end - at > 1) {
-                    sorted.get(one).pointer().objects().forEach(held::add);
-                }
-            }
-            this.counts.merge("relays-of-one-name", end - at - 1L, Long::sum);
-            final MockPointer relay = sorted.get(at).pointer();
-            final PointsToSet own = end - at > 1 ? null : relay.getPointsToSet();
-            Integer set = own == null ? null : known.get(own);
-            if (set == null) {
-                final String text = own == null ? this.text(held, held.size()) : this.text(own, own.size());
-                set = rows.number("set", rows.sets, hash(text), text);
-                if (own != null) {
-                    known.put(own, set);
-                }
-            }
-            rows.add("relay " + number + " " + this.name(relay, rows) + " " + set);
-            at = end - 1;
+            this.relay(rows, sorted.subList(from, end), number, numbers);
+            from = end;
         }
         this.counts.put("relays", number + 1L);
         crew.pointers(sorted.stream().map(Relay::pointer).toList());
+    }
+
+    /** Writes the relays of one name under one number. The sets that were written already stand with their numbers in the last argument. */
+    private void relay(
+            final Rows rows,
+            final List<Relay> same,
+            final int number,
+            final IdentityHashMap<PointsToSet, Integer> numbers)
+            throws IOException {
+        final boolean isOfSeveral = same.size() > 1;
+        final Set<CSObj> held = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        for (final Relay one : same) {
+            this.relays[one.pointer().getIndex()] = number;
+            if (isOfSeveral) {
+                one.pointer().objects().forEach(held::add);
+            }
+        }
+        this.counts.merge("relays-of-one-name", same.size() - 1L, Long::sum);
+        final MockPointer relay = same.getFirst().pointer();
+        final PointsToSet own = isOfSeveral ? null : relay.getPointsToSet();
+        Integer set = own == null ? null : numbers.get(own);
+        if (set == null) {
+            final String text = own == null ? this.text(held, held.size()) : this.text(own, own.size());
+            set = rows.number("set", rows.sets, hash(text), text);
+            if (own != null) {
+                numbers.put(own, set);
+            }
+        }
+        rows.add("relay " + number + " " + this.name(relay, rows) + " " + set);
     }
 
     private void variables(final Crew crew) throws IOException {
@@ -486,7 +498,8 @@ final class RawFlows {
         }
         crew.walk(all, variable -> 4 * this.manager.getCSVarsOf(variable).size(), (walker, variable) -> {
             final List<CSVar> elements = new ArrayList<>(this.manager.getCSVarsOf(variable));
-            elements.sort(Comparator.comparingInt(one -> this.places.contexts.getOrDefault(one.getContext(), -1)));
+            elements.sort(
+                    Comparator.comparingInt(one -> this.places.contextIds().getOrDefault(one.getContext(), -1)));
             elements.forEach(walker::all);
         });
     }
@@ -580,8 +593,8 @@ final class RawFlows {
     }
 
     private int numbered(final Object one) {
-        final Integer known = this.numbered.get(one);
-        return known != null ? known : this.numbered.computeIfAbsent(one, _ -> this.lastNumber.incrementAndGet());
+        final Integer number = this.numbered.get(one);
+        return number != null ? number : this.numbered.computeIfAbsent(one, _ -> this.lastNumber.incrementAndGet());
     }
 
     /** Whether an edge of a statement or call has a row {@code filter}: a cast and a store into an array say their type themselves. */
@@ -608,7 +621,7 @@ final class RawFlows {
                                 ? known(this.helpers.get(variable.getVar()), pointer)
                                 : variable.getVar().getIndex())
                         + ":"
-                        + known(this.places.contexts.get(variable.getContext()), pointer);
+                        + known(this.places.contextIds().get(variable.getContext()), pointer);
             case InstanceField field ->
                 "f:" + known(this.fields.get(field.getField()), pointer) + ":"
                         + this.objects[field.getBase().getIndex()];
@@ -647,7 +660,8 @@ final class RawFlows {
             case Pointer pointer -> this.of(pointer);
             case CSObj object -> "o:" + this.objects[object.getIndex()];
             case CSMethod node ->
-                this.method(node.getMethod()) + ":" + known(this.places.contexts.get(node.getContext()), node);
+                this.method(node.getMethod()) + ":"
+                        + known(this.places.contextIds().get(node.getContext()), node);
             case CallHub hub -> this.hub(hub);
             case Invoke call ->
                 this.method(call.getContainer()) + "["
@@ -679,7 +693,7 @@ final class RawFlows {
         for (int at = 0; at < targets.length; at++) {
             final CSMethod target = hub.target(at);
             targets[at] = (long) this.method(target.getMethod()) << 32
-                    | known(this.places.contexts.get(target.getContext()), target);
+                    | known(this.places.contextIds().get(target.getContext()), target);
         }
         Arrays.sort(targets);
         final StringBuilder text = new StringBuilder(this.content(hub.getInvoke())).append('{');
@@ -882,12 +896,12 @@ final class RawFlows {
         }
 
         /** The rows of all these, in their order. */
-        <T> void walk(final List<T> all, final ToIntFunction<T> weight, final BiConsumer<Walker, T> walk)
+        <T> void walk(final List<T> all, final ToIntFunction<T> weightOf, final BiConsumer<Walker, T> walk)
                 throws IOException {
             int from = 0;
             long weighs = 0;
             for (int at = 0; at < all.size(); at++) {
-                weighs += weight.applyAsInt(all.get(at));
+                weighs += weightOf.applyAsInt(all.get(at));
                 if (weighs >= this.weight || at + 1 == all.size()) {
                     final List<T> some = all.subList(from, at + 1);
                     this.waiting.add(this.threads.submit(() -> this.made(some, walk)));
@@ -1038,10 +1052,10 @@ final class RawFlows {
                 printer.add(this.lastGroupNumber, target, this.filter(transfer, printer));
                 this.reached[target] = number;
             });
-            long edges = 0;
+            long seen = 0;
             Joined joined = null;
             for (final PointerFlowEdge edge : source.getOutEdges()) {
-                edges++;
+                seen++;
                 if (this.reached[edge.target().getIndex()] == number) {
                     continue;
                 }
@@ -1058,7 +1072,7 @@ final class RawFlows {
             if (printer.isOwn) {
                 return false;
             }
-            this.edges += edges;
+            this.edges += seen;
             if (printer.size == 0) {
                 return true; // nothing to write
             }
@@ -1066,33 +1080,37 @@ final class RawFlows {
                 this.flowsSeen++;
                 this.met(origin, kind).add(source.getIndex(), target);
             });
-            final Print print = printer.print();
-            Shared list = RawFlows.this.lists.get(print);
-            if (list == null) {
-                final Shared made = this.list(source, number);
-                final Shared other =
-                        RawFlows.this.lists.putIfAbsent(print, made); // another thread made the same at the same time
-                list = other == null ? made : other;
-            }
-            this.block().use(RawFlows.this.of(source), list);
+            this.block().use(RawFlows.this.of(source), this.listOf(printer.print(), source, number));
             return true;
+        }
+
+        /** The list with this sum, made from this source if there is none. */
+        private Shared listOf(final Print print, final Pointer source, final int reachedBy) {
+            final Shared list = RawFlows.this.lists.get(print);
+            if (list != null) {
+                return list;
+            }
+            final Shared made = this.list(source, reachedBy);
+            final Shared other =
+                    RawFlows.this.lists.putIfAbsent(print, made); // another thread made the same at the same time
+            return other == null ? made : other;
         }
 
         /** Makes a list, taken from this source: its rows with {@link #SOURCE} in place of the source. */
         private Shared list(final Pointer source, final int reachedBy) {
-            final Map<Key, Set<Transfer>> flows = new HashMap<>();
+            final Map<Key, Set<Transfer>> leaving = new HashMap<>();
             RawFlows.this.kept.forEachFlowFrom(
                     source,
-                    (origin, kind, target, transfer) -> flows.computeIfAbsent(
+                    (origin, kind, target, transfer) -> leaving.computeIfAbsent(
                                     new Key(origin, kind, RawFlows.this.byIndex[target]),
                                     _ -> new java.util.HashSet<>(2))
                             .add(transfer));
-            final TreeSet<String> own = new TreeSet<>();
-            final Map<String, Long> expected = new HashMap<>();
-            final Map<String, Long> counts = new HashMap<>();
-            flows.forEach((flow, transfers) -> {
-                expected.merge("flow " + text(flow.origin(), " ") + " " + flow.kind(), 1L, Long::sum);
-                counts.merge("flows-" + text(flow.origin(), "-"), 1L, Long::sum);
+            final Set<String> own = new TreeSet<>();
+            final Map<String, Long> rowsOfAUse = new HashMap<>();
+            final Map<String, Long> countsOfAUse = new HashMap<>();
+            leaving.forEach((flow, transfers) -> {
+                rowsOfAUse.merge("flow " + text(flow.origin(), " ") + " " + flow.kind(), 1L, Long::sum);
+                countsOfAUse.merge("flows-" + text(flow.origin(), "-"), 1L, Long::sum);
                 own.add("flow " + text(flow.origin(), " ") + " " + flow.kind() + " " + SOURCE + " "
                         + RawFlows.this.of(flow.target()) + " "
                         + this.filters(flow.kind(), source, flow.target(), transfers));
@@ -1105,7 +1123,7 @@ final class RawFlows {
                             + this.filters(edge.kind(), source, edge.target(), edge.getTransfers()));
                 }
             }
-            return new Shared(hash(String.join("\n", own)), own, expected, counts, filtered);
+            return new Shared(hash(String.join("\n", own)), own, rowsOfAUse, countsOfAUse, filtered);
         }
 
         /** The rows of one pointer. */
@@ -1118,19 +1136,19 @@ final class RawFlows {
                     && this.isShared(source)) {
                 return;
             }
-            final Map<Key, Set<Transfer>> flows = new HashMap<>();
+            final Map<Key, Set<Transfer>> leaving = new HashMap<>();
             final Map<String, List<Pointer>> arrays = new HashMap<>();
             RawFlows.this.kept.forEachFlowFrom(source, (origin, kind, target, transfer) -> {
                 this.flowsSeen++;
                 this.met(origin, kind).add(source.getIndex(), target);
-                flows.computeIfAbsent(
+                leaving.computeIfAbsent(
                                 new Key(origin, kind, RawFlows.this.byIndex[target]), _ -> new java.util.HashSet<>(2))
                         .add(transfer);
             });
             final List<String> own = new ArrayList<>();
             final Set<Pointer> targets = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-            final String name = flows.isEmpty() ? "" : RawFlows.this.of(source);
-            flows.forEach((flow, transfers) -> {
+            final String name = leaving.isEmpty() ? "" : RawFlows.this.of(source);
+            leaving.forEach((flow, transfers) -> {
                 targets.add(flow.target());
                 this.expected.merge("flow " + text(flow.origin(), " ") + " " + flow.kind(), 1L, Long::sum);
                 this.counts.merge("flows-" + text(flow.origin(), "-"), 1L, Long::sum);
@@ -1182,11 +1200,11 @@ final class RawFlows {
          * Looks at every edge of the finished graph and writes those that no kept flow, no statement of a body and no stored call edge joins. It does not know the
          * solver's own rules, so one that nobody listed shows here. It asks for a reason why two pointers are joined, not whether that reason passes every object.
          */
-        private void edges(final Pointer source, final Set<Pointer> flows, final List<String> own) {
+        private void edges(final Pointer source, final Set<Pointer> explained, final List<String> own) {
             Joined joined = null;
             for (final PointerFlowEdge edge : source.getOutEdges()) {
                 this.edges++;
-                if (flows.contains(edge.target())) {
+                if (explained.contains(edge.target())) {
                     continue;
                 }
                 joined = joined == null ? new Joined(source) : joined;
@@ -1263,75 +1281,80 @@ final class RawFlows {
 
             boolean isJoined(final Pointer target) {
                 if (this.source instanceof CSVar from) {
-                    if (!this.isOfReached) {
-                        return false;
-                    }
-                    for (final Stmt stmt : Walker.this.reads(from.getVar())) {
-                        if (Walker.this.moves(stmt, from, target)) {
-                            return true;
-                        }
-                    }
-                    return target instanceof CSVar to && (this.isPassed(from, to) || this.isReturned(from, to));
+                    return this.isOfReached && this.isMoved(from, target);
                 }
                 if (!(target instanceof CSVar to) || !RawFlows.this.isReached(to)) {
                     return false;
                 }
                 for (final Stmt stmt : RawFlows.this.loads(to.getVar())) {
-                    final boolean isRead = switch (stmt) {
-                        case LoadField load
-                        when this.source instanceof StaticField field ->
-                            load.isStatic()
-                                    && field.getField()
-                                            .equals(load.getFieldRef().resolveNullable());
-                        case LoadField load
-                        when this.source instanceof InstanceField field ->
-                            !load.isStatic()
-                                    && field.getField()
-                                            .equals(load.getFieldRef().resolveNullable())
-                                    && Walker.this.holdsBase(
-                                            to,
-                                            ((InstanceFieldAccess) load.getFieldAccess()).getBase(),
-                                            field.getBase());
-                        case LoadArray load
-                        when this.source instanceof ArrayIndex array ->
-                            Walker.this.holds(to, load.getArrayAccess().getBase(), array.getArray());
-                        default -> false;
-                    };
-                    if (isRead) {
+                    if (this.isRead(stmt, to)) {
                         return true;
                     }
                 }
                 return false;
             }
 
+            private boolean isMoved(final CSVar from, final Pointer target) {
+                for (final Stmt stmt : Walker.this.reads(from.getVar())) {
+                    if (Walker.this.moves(stmt, from, target)) {
+                        return true;
+                    }
+                }
+                return target instanceof CSVar to && (this.isPassed(from, to) || this.isReturned(from, to));
+            }
+
+            /** Whether a statement reads the source, a field or an array, into the variable. */
+            private boolean isRead(final Stmt stmt, final CSVar to) {
+                return switch (stmt) {
+                    case LoadField load
+                    when this.source instanceof StaticField field ->
+                        load.isStatic()
+                                && field.getField().equals(load.getFieldRef().resolveNullable());
+                    case LoadField load
+                    when this.source instanceof InstanceField field ->
+                        !load.isStatic()
+                                && field.getField().equals(load.getFieldRef().resolveNullable())
+                                && Walker.this.holdsBase(
+                                        to, ((InstanceFieldAccess) load.getFieldAccess()).getBase(), field.getBase());
+                    case LoadArray load
+                    when this.source instanceof ArrayIndex array ->
+                        Walker.this.holds(to, load.getArrayAccess().getBase(), array.getArray());
+                    default -> false;
+                };
+            }
+
             private boolean isPassed(final CSVar from, final CSVar to) {
                 if (this.passed == null) {
                     this.passed = new IdentityHashMap<>();
                     for (final Stmt stmt : Walker.this.reads(from.getVar())) {
-                        if (!(stmt instanceof Invoke call)
-                                || !call.getInvokeExp().getArgs().contains(from.getVar())) {
-                            continue;
-                        }
-                        final List<Var> arguments = call.getInvokeExp().getArgs();
-                        for (final var edge : RawFlows.this.places.edges(from.getContext(), call)) {
-                            final JMethod callee = edge.getCallee().getMethod();
-                            if (edge.getKind() == CallKind.OTHER
-                                    || callee.isAbstract()
-                                    || arguments.size() != callee.getParamCount()) {
-                                continue;
-                            }
-                            for (int at = 0; at < arguments.size(); at++) {
-                                if (from.getVar().equals(arguments.get(at))) {
-                                    add(
-                                            this.passed,
-                                            callee.getIR().getParam(at),
-                                            edge.getCallee().getContext());
-                                }
-                            }
+                        if (stmt instanceof Invoke call
+                                && call.getInvokeExp().getArgs().contains(from.getVar())) {
+                            this.addParameters(this.passed, from, call);
                         }
                     }
                 }
                 return this.passed.getOrDefault(to.getVar(), Set.of()).contains(to.getContext());
+            }
+
+            /** Adds the parameters that get the variable as an argument of this call. */
+            private void addParameters(final Map<Var, Set<Context>> parameters, final CSVar from, final Invoke call) {
+                final List<Var> arguments = call.getInvokeExp().getArgs();
+                for (final var edge : RawFlows.this.places.edges(from.getContext(), call)) {
+                    final JMethod callee = edge.getCallee().getMethod();
+                    if (edge.getKind() == CallKind.OTHER
+                            || callee.isAbstract()
+                            || arguments.size() != callee.getParamCount()) {
+                        continue;
+                    }
+                    for (int at = 0; at < arguments.size(); at++) {
+                        if (from.getVar().equals(arguments.get(at))) {
+                            add(
+                                    parameters,
+                                    callee.getIR().getParam(at),
+                                    edge.getCallee().getContext());
+                        }
+                    }
+                }
             }
 
             private boolean isReturned(final CSVar from, final CSVar to) {

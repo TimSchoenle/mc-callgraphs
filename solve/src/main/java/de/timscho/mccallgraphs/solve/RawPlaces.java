@@ -36,13 +36,13 @@ final class RawPlaces {
     /** A reached method under one context. */
     record Node(CSMethod method, int context) {}
 
-    final Solver solver;
-    final Map<Context, Integer> contexts;
-    final ContextText.Sites sites;
+    private final Solver solver;
+    private final Map<Context, Integer> contexts;
+    private final ContextText.Sites sites;
     /** By method key in byte order; the nodes by context id. */
-    final Map<String, List<Node>> methods = new TreeMap<>(CallGraphText.BYTE_ORDER);
+    private final Map<String, List<Node>> methods = new TreeMap<>(CallGraphText.BYTE_ORDER);
 
-    final Map<CSMethod, Node> nodes = new HashMap<>();
+    private final Map<CSMethod, Node> nodes = new HashMap<>();
     /** The reached nodes of a method by context. */
     private final java.util.IdentityHashMap<JMethod, Map<Context, CSMethod>> reached =
             new java.util.IdentityHashMap<>();
@@ -86,6 +86,25 @@ final class RawPlaces {
                     + this.methods.size() + " keys");
         }
         step.end();
+    }
+
+    Solver solver() {
+        return this.solver;
+    }
+
+    /** The contexts with their numbers. */
+    Map<Context, Integer> contextIds() {
+        return this.contexts;
+    }
+
+    /** The nodes of each reached method, by method key in byte order; the nodes by context id. */
+    Map<String, List<Node>> methods() {
+        return this.methods;
+    }
+
+    /** Every reached node with its context id. */
+    Map<CSMethod, Node> nodes() {
+        return this.nodes;
     }
 
     /** The reached node, or null. Unlike the solver's own reading this makes none, so that others may read meanwhile. */
@@ -186,13 +205,14 @@ final class RawPlaces {
             return "*";
         }
         final StringBuilder text = new StringBuilder();
-        for (int at = 0; at < some.size(); at++) {
+        int at = 0;
+        while (at < some.size()) {
             int last = at;
             while (last + 1 < some.size() && some.get(last + 1) == some.get(last) + 1) {
                 last++;
             }
             text.append(text.isEmpty() ? "" : ",").append(some.get(at)).append(last == at ? "" : "-" + some.get(last));
-            at = last;
+            at = last + 1;
         }
         return text.toString();
     }

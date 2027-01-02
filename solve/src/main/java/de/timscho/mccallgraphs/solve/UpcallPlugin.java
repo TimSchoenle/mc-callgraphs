@@ -662,19 +662,28 @@ public final class UpcallPlugin implements Plugin {
             if (parameter instanceof ClassType type
                     && type.getJClass() != null
                     && (type.getJClass().isInterface() || type.getJClass().isAbstract())) {
-                final List<JMethod> own = abstractMethods(type.getJClass());
-                if (!this.listed.containsKey(callee) && type.getJClass().isAbstract()) {
-                    this.notCalledBack(callee, index, "the methods of " + type.getName() + " that are not abstract");
-                }
-                final boolean marker =
-                        own.isEmpty() && named && type.getJClass().isInterface();
-                for (final JMethod method : marker ? this.methodsBelow(type.getJClass()) : own) {
-                    into.add(new Callback(index, method));
-                }
+                this.ruleCallbacks(callee, index, type, named, into);
             } else if (!this.listed.containsKey(callee) && mayCallBack(parameter)) {
                 this.uncovered.add(callee);
                 this.notCalledBack(callee, index, "every method of " + parameter.getName());
             }
+        }
+    }
+
+    /** The registrations of one parameter of an interface or abstract type; {@code named} if a {@code java.lang.reflect.Method} stands beside it. */
+    private void ruleCallbacks(
+            final JMethod callee,
+            final int index,
+            final ClassType type,
+            final boolean named,
+            final List<Callback> into) {
+        final List<JMethod> own = abstractMethods(type.getJClass());
+        if (!this.listed.containsKey(callee) && type.getJClass().isAbstract()) {
+            this.notCalledBack(callee, index, "the methods of " + type.getName() + " that are not abstract");
+        }
+        final boolean marker = own.isEmpty() && named && type.getJClass().isInterface();
+        for (final JMethod method : marker ? this.methodsBelow(type.getJClass()) : own) {
+            into.add(new Callback(index, method));
         }
     }
 

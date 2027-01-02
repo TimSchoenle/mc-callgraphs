@@ -1105,20 +1105,7 @@ public final class VarHandlePlugin implements Plugin {
                 && current.getOptions().has(ARGS_ARITY)
                 && current.getOptions().getBoolean(ARGS_ARITY);
         if (rules.contains(CallGraphRun.UNSAFE_OFFSET_UNIVERSE_OPTION)) {
-            if (this.sunMiscFilter == null) {
-                diagnose(
-                        UNIVERSE_STANDS_DOWN,
-                        "it rests on " + CallGraphRun.UNSAFE_SUN_MISC_OFFSETS_OPTION + ", which is not set");
-            } else {
-                // A malformed row cannot reach here: CallGraphRun reads every row of the list before the analysis
-                // whenever unsafe-sun-misc-offsets is set, which the universe rests on.
-                try {
-                    this.universe = new OffsetUniverse(UnsafeOffsetUses.namedFields(
-                            UpcallPlugin.paths(World.get().getOptions().getClassPath())));
-                } catch (final IOException e) {
-                    diagnose(UNIVERSE_STANDS_DOWN, "the list " + UnsafeOffsetUses.LIST + " cannot be read: " + e);
-                }
-            }
+            this.startUniverse();
         }
         this.pluginStarted = true;
         for (final Invoke invoke : this.beforeStart) {
@@ -1648,6 +1635,23 @@ public final class VarHandlePlugin implements Plugin {
         }
     }
 
+    private void startUniverse() {
+        if (this.sunMiscFilter == null) {
+            diagnose(
+                    UNIVERSE_STANDS_DOWN,
+                    "it rests on " + CallGraphRun.UNSAFE_SUN_MISC_OFFSETS_OPTION + ", which is not set");
+        } else {
+            // A malformed row cannot reach here: CallGraphRun reads every row of the list before the analysis
+            // whenever unsafe-sun-misc-offsets is set, which the universe rests on.
+            try {
+                this.universe = new OffsetUniverse(UnsafeOffsetUses.namedFields(
+                        UpcallPlugin.paths(World.get().getOptions().getClassPath())));
+            } catch (final IOException e) {
+                diagnose(UNIVERSE_STANDS_DOWN, "the list " + UnsafeOffsetUses.LIST + " cannot be read: " + e);
+            }
+        }
+    }
+
     /** The method, line and method reference of a call, for a log line. */
     private static String site(final Invoke invoke) {
         return invoke.getContainer().getSignature() + " line " + invoke.getLineNumber() + " (" + invoke.getMethodRef()
@@ -1674,19 +1678,24 @@ public final class VarHandlePlugin implements Plugin {
                 this.handleAccess(invoke, call, access, container);
             }
         } else if (owner.equals(UNSAFE) || owner.equals(SUN_UNSAFE)) {
-            this.universeStmt(invoke, call, container);
-            if (method.getName().equals(STATIC_FIELD_BASE)) {
-                this.staticFieldBase(invoke, call, container);
-                return;
-            }
-            final Access access = unsafeAccess(method);
-            if (access != null) {
-                this.unsafeAccessSite(invoke, call.getArgs(), access, container);
-            }
+            this.unsafeCall(invoke, call, container);
         } else if (owner.equals(REFERENCE_UPDATER)) {
             this.updaterCall(invoke, call, container);
         } else {
             this.fieldLookupStmt(invoke, call, container);
+        }
+    }
+
+    private void unsafeCall(final Invoke invoke, final InvokeInstanceExp call, final JMethod container) {
+        this.universeStmt(invoke, call, container);
+        final MethodRef method = call.getMethodRef();
+        if (method.getName().equals(STATIC_FIELD_BASE)) {
+            this.staticFieldBase(invoke, call, container);
+            return;
+        }
+        final Access access = unsafeAccess(method);
+        if (access != null) {
+            this.unsafeAccessSite(invoke, call.getArgs(), access, container);
         }
     }
 
@@ -3733,9 +3742,13 @@ public final class VarHandlePlugin implements Plugin {
             this.fills.newObjects(csVar, pts);
         }
         final Accesses base = this.accessesByBase.get(csVar.getVar());
-        if (base == null) {
-            return;
+        if (base != null) {
+            this.applyAccesses(base, csVar, pts);
         }
+    }
+
+    /** Applies the accesses on a base to its new objects. */
+    private void applyAccesses(final Accesses base, final CSVar csVar, final PointsToSet pts) {
         final Solver current = CallGraphDump.require(this.solver);
         final CSManager manager = current.getCSManager();
         final Context context = csVar.getContext();
@@ -4023,6 +4036,18 @@ public final class VarHandlePlugin implements Plugin {
         return List.copyOf(result);
     }
 
+    /** Tells a field that the class's list of its serial fields does not name. */
+    private void tellNotNamed(final JClass type, final JField persistent, final JField field) {
+        CallGraphDump.require(this.solver)
+                .getLeftOut()
+                .add(
+                        CallGraphRun.SERIAL_FIELDS_CLOSURE_OPTION,
+                        Objects.requireNonNull(type.getClinit(), "its initialiser stores the field"),
+                        Objects.requireNonNull(
+                                SerialPersistentFields.onlyInitialiserStore(persistent), "the store that was read"),
+                        field);
+    }
+
     /**
      * The non-static reference fields one class declares that its serialization field reflector may hold, after the
      * JDK 25 {@code ObjectStreamClass#getSerialFields}: without a private static final {@code serialPersistentFields},
@@ -4057,24 +4082,25 @@ public final class VarHandlePlugin implements Plugin {
             addReferenceFields(type, true, result);
             return result;
         }
+        this.addListedFields(type, persistent, entries, result);
+        return result;
+    }
+
+    /** Adds the reference fields the class's list of its serial fields names, and tells the others. */
+    private void addListedFields(
+            final JClass type,
+            final JField persistent,
+            final List<SerialPersistentFields.Entry> entries,
+            final List<JField> result) {
         for (final JField field : type.getDeclaredFields()) {
             if (!field.isStatic() && field.getType() instanceof ReferenceType) {
                 if (isNamed(field, entries)) {
                     result.add(field);
                 } else if (this.serialFieldsClosure) {
-                    CallGraphDump.require(this.solver)
-                            .getLeftOut()
-                            .add(
-                                    CallGraphRun.SERIAL_FIELDS_CLOSURE_OPTION,
-                                    Objects.requireNonNull(type.getClinit(), "its initialiser stores the field"),
-                                    Objects.requireNonNull(
-                                            SerialPersistentFields.onlyInitialiserStore(persistent),
-                                            "the store that was read"),
-                                    field);
+                    this.tellNotNamed(type, persistent, field);
                 }
             }
         }
-        return result;
     }
 
     /**
@@ -4538,6 +4564,28 @@ public final class VarHandlePlugin implements Plugin {
                 .count();
     }
 
+    private void finishFills() {
+        if (this.fills != null && this.streamCalls != null) {
+            this.streamCalls.store();
+            diagnose("serial-fills-created: {0}; {1}", this.fills.summary(), this.streamCalls.summary());
+        }
+    }
+
+    private void finishUniverse(final OffsetUniverse offsets) {
+        diagnose(
+                "unsafe-offset-universe: {0} fields, {1} objects with universe summaries, {2} without",
+                offsets.fields.size(), summarisedCount(offsets, true), summarisedCount(offsets, false));
+        if (this.typedUniverseSummaries) {
+            diagnose(
+                    "unsafe-universe-typed-summaries: {0} stored summaries on {1} objects",
+                    offsets.typed.values().stream()
+                            .mapToLong(typed -> typed.summaries.size())
+                            .sum(),
+                    offsets.typed.size());
+        }
+        this.tellOutsideUniverse(offsets);
+    }
+
     /**
      * Releases the generated statements, the coarse accesses and the static field bases. A method may receive a new
      * context and a variable new objects until the fixpoint, so they are kept until the analysis finishes.
@@ -4548,18 +4596,7 @@ public final class VarHandlePlugin implements Plugin {
         this.finishUpdaters();
         final OffsetUniverse offsets = this.universe;
         if (offsets != null) {
-            diagnose(
-                    "unsafe-offset-universe: {0} fields, {1} objects with universe summaries, {2} without",
-                    offsets.fields.size(), summarisedCount(offsets, true), summarisedCount(offsets, false));
-            if (this.typedUniverseSummaries) {
-                diagnose(
-                        "unsafe-universe-typed-summaries: {0} stored summaries on {1} objects",
-                        offsets.typed.values().stream()
-                                .mapToLong(typed -> typed.summaries.size())
-                                .sum(),
-                        offsets.typed.size());
-            }
-            this.tellOutsideUniverse(offsets);
+            this.finishUniverse(offsets);
             this.universe = null;
         }
         final DeserializableValues filter = this.deserializable;
@@ -4568,10 +4605,7 @@ public final class VarHandlePlugin implements Plugin {
                     "serial-stores-deserializable: {0} kept pointers, {1} resolved objects",
                     filter.keptPointers(), filter.resolvedObjects());
         }
-        if (this.fills != null && this.streamCalls != null) {
-            this.streamCalls.store();
-            diagnose("serial-fills-created: {0}; {1}", this.fills.summary(), this.streamCalls.summary());
-        }
+        this.finishFills();
         diagnose(
                 "Unsafe reference accesses: {0} coarse (recorded), {1} field offset, {2} element offset, {3} pass-through"
                         + " ({4} methods of them reached from unmodelled sites), {5} serialization field reflector, {6}"

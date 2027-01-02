@@ -50,15 +50,8 @@ final class RawDecided {
 
     private RawDecided() {}
 
-    /** The faults found: a kind of which the rows are fewer than the decisions they were made of. */
-    static List<String> write(final Path directory, final RawPlaces places, final Map<String, Long> counts)
-            throws IOException {
-        final WriterStep step = WriterStep.begin("decided calls");
-        final var result = places.solver.getResult();
-        final List<String> rows = new ArrayList<>();
-        final Map<String, Integer> found =
-                new TreeMap<>(); // by kind: the size of what the plug-in holds, not of the rows
-        final ProxyPlaces proxies = result.hasResult(ProxyPlaces.KEY) ? result.getResult(ProxyPlaces.KEY) : null;
+    private static void proxies(
+            final @Nullable ProxyPlaces proxies, final List<String> rows, final Map<String, Integer> found) {
         if (proxies == null) {
             rows.add("proxy\t-\toff");
         } else {
@@ -85,15 +78,20 @@ final class RawDecided {
                     .forEach(row -> rows.add("proxy-" + row.kind().name().toLowerCase(Locale.ROOT) + "\t"
                             + place(row.place()) + "\t" + row.detail()));
         }
-        final Set<String> leftOut = result.hasResult(LEFT_OUT) ? result.getResult(LEFT_OUT) : null;
+    }
+
+    static void providers(
+            final @Nullable Set<String> leftOut, final List<String> rows, final Map<String, Integer> found) {
         if (leftOut == null) {
             rows.add("provider-left-out\t-\toff");
         } else {
             found.put("provider-left-out", leftOut.size());
             leftOut.forEach(name -> rows.add("provider-left-out\t-\t" + name));
         }
-        final VarHandleSites handles =
-                result.hasResult(VarHandleSites.KEY) ? result.getResult(VarHandleSites.KEY) : null;
+    }
+
+    private static void handles(
+            final @Nullable VarHandleSites handles, final List<String> rows, final Map<String, Integer> found) {
         if (handles == null) {
             rows.add("handle\t-\toff");
         } else {
@@ -110,18 +108,24 @@ final class RawDecided {
             sites("handle-serial-fields", handles.serial(), rows);
             sites("handle-in-closed-member", handles.encapsulated(), rows);
         }
-        final Set<String> refused =
-                result.hasResult(UpcallPlugin.REFUSED) ? result.getResult(UpcallPlugin.REFUSED) : null;
+    }
+
+    static void upcalls(
+            final @Nullable Set<String> refused, final List<String> rows, final Map<String, Integer> found) {
         if (refused == null) {
             rows.add("upcall\t-\toff");
         } else {
             found.put("upcall-refused", refused.size());
             refused.forEach(text -> rows.add("upcall-refused\t-\t" + text));
         }
-        // what the reflection and function plug-ins of the fork decided; one that ran and decided nothing has the
-        // answer "none"
-        final Set<Decisions.Decision> decisions =
-                result.hasResult(Decisions.KEY) ? result.getResult(Decisions.KEY) : null;
+    }
+
+    /** What the reflection and function plug-ins of the fork decided; one that ran and decided nothing has the answer "none". */
+    private static void decisions(
+            final @Nullable Set<Decisions.Decision> decisions,
+            final RawPlaces places,
+            final List<String> rows,
+            final Map<String, Integer> found) {
         if (decisions == null) {
             rows.add("decisions\t-\toff");
         } else {
@@ -130,10 +134,25 @@ final class RawDecided {
             TOGETHER.stream()
                     .filter(kinds -> kinds.stream().anyMatch(found::containsKey))
                     .forEach(kinds -> kinds.forEach(kind -> found.putIfAbsent(kind, 0)));
-            decisions.forEach(one ->
-                    rows.add(one.kind() + "\t" + (one.place() == null ? "-" : place(one.place())) + "\t" + one.answer()
-                            + (one.context() == null ? "" : " in " + places.contexts.getOrDefault(one.context(), -1))));
+            decisions.forEach(one -> rows.add(one.kind() + "\t" + (one.place() == null ? "-" : place(one.place()))
+                    + "\t" + one.answer()
+                    + (one.context() == null ? "" : " in " + places.contextIds().getOrDefault(one.context(), -1))));
         }
+    }
+
+    /** The faults found: a kind of which the rows are fewer than the decisions they were made of. */
+    static List<String> write(final Path directory, final RawPlaces places, final Map<String, Long> counts)
+            throws IOException {
+        final WriterStep step = WriterStep.begin("decided calls");
+        final var result = places.solver().getResult();
+        final List<String> rows = new ArrayList<>();
+        final Map<String, Integer> found =
+                new TreeMap<>(); // by kind: the size of what the plug-in holds, not of the rows
+        proxies(result.hasResult(ProxyPlaces.KEY) ? result.getResult(ProxyPlaces.KEY) : null, rows, found);
+        providers(result.hasResult(LEFT_OUT) ? result.getResult(LEFT_OUT) : null, rows, found);
+        handles(result.hasResult(VarHandleSites.KEY) ? result.getResult(VarHandleSites.KEY) : null, rows, found);
+        upcalls(result.hasResult(UpcallPlugin.REFUSED) ? result.getResult(UpcallPlugin.REFUSED) : null, rows, found);
+        decisions(result.hasResult(Decisions.KEY) ? result.getResult(Decisions.KEY) : null, places, rows, found);
         leftOut(
                 result.hasResult(LeftOut.KEY)
                         ? result.<LeftOut>getResult(LeftOut.KEY).rows()
@@ -143,18 +162,18 @@ final class RawDecided {
                 found);
         // one decision may be told by several statements of one generated body
         // the calls whose result a rule of the fork answers itself: what the body returns stays out
-        final List<Edge<CSCallSite, CSMethod>> held = places.solver
+        final List<Edge<CSCallSite, CSMethod>> held = places.solver()
                 .getCallGraph()
                 .edges()
                 .filter(edge -> edge.getKind() != CallKind.OTHER)
                 .filter(edge -> edge.getCallSite().getCallSite().getResult() != null)
-                .filter(edge -> places.solver.holdsReturn(
-                        edge.getCallSite(), edge.getCallee().getMethod()))
+                .filter(edge -> places.solver()
+                        .holdsReturn(edge.getCallSite(), edge.getCallee().getMethod()))
                 .toList();
         held.forEach(
                 edge -> rows.add("return-held-back\t" + place(edge.getCallSite().getCallSite()) + "\t"
                         + CallGraphDump.key(edge.getCallee().getMethod()) + " in "
-                        + places.contexts.getOrDefault(edge.getCallSite().getContext(), -1)));
+                        + places.contextIds().getOrDefault(edge.getCallSite().getContext(), -1)));
         found.put("return-held-back", held.size());
         final List<String> faults = new ArrayList<>();
         final Map<String, Integer> made = perKind(rows);

@@ -198,28 +198,39 @@ final class StreamFilledObjects {
         }
         final List<Invoke> made = new ArrayList<>();
         for (final StoreField store : this.stores.getOrDefault(current, List.of())) {
-            final Var stored = store.getRValue();
-            if (isNull(stored)) {
+            if (isNull(store.getRValue())) {
                 continue;
             }
-            final IR ir = stored.getMethod().getIR();
-            if (reaches(ir, 0, stored, store.getIndex())) {
+            final List<Invoke> stored = constructorsStored(store, current);
+            if (stored == null) {
                 return null;
             }
-            for (final Stmt definition : reaching(ir, stored, store)) {
-                if (definition instanceof AssignLiteral literal && literal.getRValue() instanceof NullLiteral) {
-                    continue;
-                }
-                if (definition instanceof LoadField load
-                        && current.equals(load.getFieldRef().resolveNullable())) {
-                    continue;
-                }
-                final Invoke constructor = definition instanceof New ? constructorOf(ir, stored, definition) : null;
-                if (constructor == null) {
-                    return null;
-                }
-                made.add(constructor);
+            made.addAll(stored);
+        }
+        return made;
+    }
+
+    /** The constructor calls of the new objects a store puts into the field, or null if it may store anything else but null and the field's own earlier value. */
+    private static @Nullable List<Invoke> constructorsStored(final StoreField store, final JField current) {
+        final Var stored = store.getRValue();
+        final IR ir = stored.getMethod().getIR();
+        if (reaches(ir, 0, stored, store.getIndex())) {
+            return null;
+        }
+        final List<Invoke> made = new ArrayList<>();
+        for (final Stmt definition : reaching(ir, stored, store)) {
+            if (definition instanceof AssignLiteral literal && literal.getRValue() instanceof NullLiteral) {
+                continue;
             }
+            if (definition instanceof LoadField load
+                    && current.equals(load.getFieldRef().resolveNullable())) {
+                continue;
+            }
+            final Invoke constructor = definition instanceof New ? constructorOf(ir, stored, definition) : null;
+            if (constructor == null) {
+                return null;
+            }
+            made.add(constructor);
         }
         return made;
     }

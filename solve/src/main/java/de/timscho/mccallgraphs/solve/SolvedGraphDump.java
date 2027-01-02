@@ -395,15 +395,7 @@ final class SolvedGraphDump {
             if (this.run.noServer()) {
                 writer.setDroppedAllocations(this.droppedRows(index));
             }
-            for (int method = 0; method < this.keys.length; method++) {
-                if (this.isReachedClient(method)) {
-                    writer.addReached(this.keys[method]);
-                    final JMethod body = this.replay.method(method);
-                    if (!body.isAbstract() && !body.isNative()) {
-                        this.census(index, method, body, bcis, census, unmodelled);
-                    }
-                }
-            }
+            this.census(index, writer, bcis, census, unmodelled);
             this.recordFoldedCalls(index, writer);
             this.recordUnresolvedHandles(bcis, writer);
             this.recordUnknownClasses(bcis, writer);
@@ -547,6 +539,23 @@ final class SolvedGraphDump {
 
     private void census(
             final BciIndex index,
+            final CallGraphWriter writer,
+            final Map<Invoke, Integer> bcis,
+            final List<CensusSite> census,
+            final List<UnmodelledSite> unmodelled) {
+        for (int method = 0; method < this.keys.length; method++) {
+            if (this.isReachedClient(method)) {
+                writer.addReached(this.keys[method]);
+                final JMethod body = this.replay.method(method);
+                if (!body.isAbstract() && !body.isNative()) {
+                    this.census(index, method, body, bcis, census, unmodelled);
+                }
+            }
+        }
+    }
+
+    private void census(
+            final BciIndex index,
             final int method,
             final JMethod body,
             final Map<Invoke, Integer> bcis,
@@ -571,6 +580,26 @@ final class SolvedGraphDump {
         }
         final int[] matched =
                 invokes.stream().mapToInt(Invoke::getBytecodeIndex).toArray();
+        this.requireSites(methodKey, instructions, siteKeys, matched);
+        for (int site = 0; site < invokes.size(); site++) {
+            final Invoke invoke = invokes.get(site);
+            bcis.put(invoke, matched[site]);
+            census.add(new CensusSite(invoke, method, matched[site]));
+            if (invoke.getInvokeExp() instanceof InvokeDynamic dynamic) {
+                final String detail = this.unmodelled(method, invoke, dynamic.getBootstrapMethodRef());
+                if (detail != null) {
+                    unmodelled.add(new UnmodelledSite(invoke, methodKey, matched[site], detail));
+                }
+            }
+        }
+    }
+
+    /** Every call of the IR must stand at its place in the bytecode, and every call of the bytecode in the IR. */
+    private void requireSites(
+            final String methodKey,
+            final List<BciIndex.Site> instructions,
+            final List<String> siteKeys,
+            final int[] matched) {
         final Map<Integer, String> keyAt = new HashMap<>();
         instructions.forEach(site -> keyAt.put(site.bci(), site.key()));
         for (int site = 0; site < matched.length; site++) {
@@ -583,17 +612,6 @@ final class SolvedGraphDump {
             this.cutCalls.put(methodKey, keyAt);
         } else if (!keyAt.isEmpty()) {
             throw new IllegalStateException("calls without a site in " + methodKey + ": " + keyAt);
-        }
-        for (int site = 0; site < invokes.size(); site++) {
-            final Invoke invoke = invokes.get(site);
-            bcis.put(invoke, matched[site]);
-            census.add(new CensusSite(invoke, method, matched[site]));
-            if (invoke.getInvokeExp() instanceof InvokeDynamic dynamic) {
-                final String detail = this.unmodelled(method, invoke, dynamic.getBootstrapMethodRef());
-                if (detail != null) {
-                    unmodelled.add(new UnmodelledSite(invoke, methodKey, matched[site], detail));
-                }
-            }
         }
     }
 

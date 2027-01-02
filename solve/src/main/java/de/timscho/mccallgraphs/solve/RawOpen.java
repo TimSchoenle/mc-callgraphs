@@ -89,7 +89,7 @@ final class RawOpen {
                 .forEach(call -> this.modelled
                         .computeIfAbsent(records.origin(call), _ -> new ArrayList<>())
                         .add(call));
-        final var result = places.solver.getResult();
+        final var result = places.solver().getResult();
         this.handles =
                 result.getResult(VarHandleSites.KEY, new VarHandleSites()).unresolved();
         this.reflective = result.getResult(UnresolvedReflection.KEY, Set.of());
@@ -104,7 +104,7 @@ final class RawOpen {
             throws IOException {
         final WriterStep step = WriterStep.begin("open places");
         final RawOpen open = new RawOpen(places, records, program, counts);
-        places.methods.forEach(open::method);
+        places.methods().forEach(open::method);
         RawFacts2.lines(directory, "open", open.rows);
         counts.put("open-rows", (long) open.rows.size());
         step.end();
@@ -172,6 +172,21 @@ final class RawOpen {
             given.add(ir.getThis());
         }
         given.addAll(ir.getParams());
+        this.given(nodes, given, held);
+        this.undefined(ir, nodes, given, held);
+        this.narrowed(ir, nodes);
+        final IdentityHashMap<RawPlaces.Node, Map<Invoke, Collection<Edge<CSCallSite, CSMethod>>>> calls =
+                new IdentityHashMap<>();
+        nodes.forEach(node -> calls.put(node, this.places.calls(node)));
+        for (final Stmt stmt : ir.getStmts()) {
+            for (final RawPlaces.Node node : nodes) {
+                this.statement(stmt, method, node, held, nulls, Objects.requireNonNull(calls.get(node)));
+            }
+        }
+    }
+
+    private void given(
+            final List<RawPlaces.Node> nodes, final List<Var> given, final Map<Var, Map<Integer, CSVar>> held) {
         for (int at = 0; at < given.size(); at++) {
             if (given.get(at).getType() instanceof ReferenceType) {
                 final Map<Integer, CSVar> filled = held.computeIfAbsent(given.get(at), this.places::held);
@@ -185,42 +200,40 @@ final class RawOpen {
                 }
             }
         }
-        this.undefined(ir, nodes, given, held);
+    }
+
+    private void narrowed(final IR ir, final List<RawPlaces.Node> nodes) {
         for (final Var variable : ir.getVars()) {
-            if (this.places.solver.isNarrowedByItsCast(variable)) {
+            if (this.places.solver().isNarrowedByItsCast(variable)) {
                 nodes.forEach(node -> this.mark(
                         String.format("0000000 v%d narrowed cast-operand-filter", variable.getIndex()),
                         node.context()));
             }
         }
-        final IdentityHashMap<RawPlaces.Node, Map<Invoke, Collection<Edge<CSCallSite, CSMethod>>>> calls =
-                new IdentityHashMap<>();
-        nodes.forEach(node -> calls.put(node, this.places.calls(node)));
-        for (final Stmt stmt : ir.getStmts()) {
-            for (final RawPlaces.Node node : nodes) {
-                switch (stmt) {
-                    case Invoke call ->
-                        this.call(
-                                call,
-                                node,
-                                held,
-                                Objects.requireNonNull(calls.get(node)).getOrDefault(call, List.of()));
-                    case StoreField store -> this.access(store, store.getFieldAccess(), "write", node, held);
-                    case LoadField load -> this.access(load, load.getFieldAccess(), "read", node, held);
-                    case StoreArray store -> this.element(store, store.getArrayAccess(), "write", node, held);
-                    case LoadArray load -> this.element(load, load.getArrayAccess(), "read", node, held);
-                    default -> {}
-                }
-                if (stmt.getDef().orElse(null) instanceof Var variable
-                        && variable.getType() instanceof ReferenceType
-                        && !held.computeIfAbsent(variable, this.places::held).containsKey(node.context())) {
-                    this.mark(
-                            stmt,
-                            method,
-                            "value " + (nulls.contains(variable) ? "null" : source(stmt)),
-                            node.context());
-                }
+    }
+
+    /** One statement under one context. */
+    private void statement(
+            final Stmt stmt,
+            final JMethod method,
+            final RawPlaces.Node node,
+            final Map<Var, Map<Integer, CSVar>> held,
+            final Set<Var> nulls,
+            final Map<Invoke, Collection<Edge<CSCallSite, CSMethod>>> calls) {
+        switch (stmt) {
+            case Invoke call -> this.call(call, node, held, calls.getOrDefault(call, List.of()));
+            case StoreField store -> this.access(store, store.getFieldAccess(), "write", node, held);
+            case LoadField load -> this.access(load, load.getFieldAccess(), "read", node, held);
+            case StoreArray store -> this.element(store, store.getArrayAccess(), "write", node, held);
+            case LoadArray load -> this.element(load, load.getArrayAccess(), "read", node, held);
+            default -> {
+                // it neither calls nor reaches a field or an element
             }
+        }
+        if (stmt.getDef().orElse(null) instanceof Var variable
+                && variable.getType() instanceof ReferenceType
+                && !held.computeIfAbsent(variable, this.places::held).containsKey(node.context())) {
+            this.mark(stmt, method, "value " + (nulls.contains(variable) ? "null" : source(stmt)), node.context());
         }
     }
 
@@ -348,52 +361,13 @@ final class RawOpen {
         if (this.reflective.contains(call) || (isLookup(call) && this.lacks(call, node, held))) {
             this.mark(call, method, "call reflection", node.context());
         }
-        for (final Edge<CSCallSite, CSMethod> edge : edges) {
-            final JMethod callee = edge.getCallee().getMethod();
-            final String state = this.stateOf(callee);
-            if (!state.equals("body") && !state.equals("native-modelled")) {
-                this.once(call, method, "call into-" + state, node.context());
-            }
-        }
+        this.into(call, node, edges);
         if (call.getInvokeExp() instanceof InvokeDynamic dynamic) {
-            final String bootstrap =
-                    dynamic.getBootstrapMethodRef().getDeclaringClass().getName();
-            final List<Invoke> generated = this.modelled.getOrDefault(call, List.of());
-            if (!generated.isEmpty()) {
-                // the calls on the components stand in no body: each can lack its object alone
-                final Set<Invoke> withTarget = this.generated.computeIfAbsent(
-                        node, one -> this.places.calls(one).keySet());
-                if (!withTarget.containsAll(generated)) {
-                    this.once(call, method, "call component", node.context());
-                }
-            } else if (edges.isEmpty() && !bootstrap.equals("java.lang.invoke.LambdaMetafactory")) {
-                this.mark(call, method, "call dynamic", node.context());
-            }
+            this.dynamic(call, dynamic, node, edges);
             return;
         }
-        if (call.getInvokeExp() instanceof InvokeInstanceExp on) {
-            final String owner = call.getMethodRef().getDeclaringClass().getName();
-            if (edges.isEmpty()
-                    && (owner.equals("java.lang.invoke.VarHandle") || owner.equals("java.lang.invoke.MethodHandle"))
-                    && call.getMethodRef().resolveNullable() != null
-                    && call.getMethodRef().resolveNullable().isNative()) {
-                this.mark(
-                        call,
-                        method,
-                        owner.endsWith("VarHandle") ? "call by-handle" : "call by-function",
-                        node.context());
-                return;
-            }
-            final CSVar receiver =
-                    held.computeIfAbsent(on.getBase(), this.places::held).get(node.context());
-            if (receiver == null) {
-                this.mark(call, method, "call no-object", node.context());
-                return;
-            }
-            if (!call.isSpecial()) {
-                this.dispatch(call, node, edges, this.types.computeIfAbsent(receiver.getPointsToSet(), RawOpen::types));
-                return;
-            }
+        if (call.getInvokeExp() instanceof InvokeInstanceExp on && this.isTold(call, on, node, held, edges)) {
+            return;
         }
         if (edges.isEmpty()) {
             this.mark(
@@ -402,6 +376,70 @@ final class RawOpen {
                     call.getMethodRef().resolveNullable() == null ? "call no-method" : "call no-target",
                     node.context());
         }
+    }
+
+    /** The methods it leads to whose body the solve did not read. */
+    private void into(
+            final Invoke call, final RawPlaces.Node node, final Collection<Edge<CSCallSite, CSMethod>> edges) {
+        final JMethod method = node.method().getMethod();
+        for (final Edge<CSCallSite, CSMethod> edge : edges) {
+            final JMethod callee = edge.getCallee().getMethod();
+            final String state = this.stateOf(callee);
+            if (!state.equals("body") && !state.equals("native-modelled")) {
+                this.once(call, method, "call into-" + state, node.context());
+            }
+        }
+    }
+
+    private void dynamic(
+            final Invoke call,
+            final InvokeDynamic dynamic,
+            final RawPlaces.Node node,
+            final Collection<Edge<CSCallSite, CSMethod>> edges) {
+        final JMethod method = node.method().getMethod();
+        final String bootstrap =
+                dynamic.getBootstrapMethodRef().getDeclaringClass().getName();
+        final List<Invoke> components = this.modelled.getOrDefault(call, List.of());
+        if (!components.isEmpty()) {
+            // the calls on the components stand in no body: each can lack its object alone
+            final Set<Invoke> withTarget = this.generated.computeIfAbsent(
+                    node, one -> this.places.calls(one).keySet());
+            if (!withTarget.containsAll(components)) {
+                this.once(call, method, "call component", node.context());
+            }
+        } else if (edges.isEmpty() && !bootstrap.equals("java.lang.invoke.LambdaMetafactory")) {
+            this.mark(call, method, "call dynamic", node.context());
+        }
+    }
+
+    /** A call on an object; false if only its edges can say whether something is missing. */
+    private boolean isTold(
+            final Invoke call,
+            final InvokeInstanceExp on,
+            final RawPlaces.Node node,
+            final Map<Var, Map<Integer, CSVar>> held,
+            final Collection<Edge<CSCallSite, CSMethod>> edges) {
+        final JMethod method = node.method().getMethod();
+        final String owner = call.getMethodRef().getDeclaringClass().getName();
+        if (edges.isEmpty()
+                && (owner.equals("java.lang.invoke.VarHandle") || owner.equals("java.lang.invoke.MethodHandle"))
+                && call.getMethodRef().resolveNullable() != null
+                && call.getMethodRef().resolveNullable().isNative()) {
+            this.mark(
+                    call, method, owner.endsWith("VarHandle") ? "call by-handle" : "call by-function", node.context());
+            return true;
+        }
+        final CSVar receiver =
+                held.computeIfAbsent(on.getBase(), this.places::held).get(node.context());
+        if (receiver == null) {
+            this.mark(call, method, "call no-object", node.context());
+            return true;
+        }
+        if (!call.isSpecial()) {
+            this.dispatch(call, node, edges, this.types.computeIfAbsent(receiver.getPointsToSet(), RawOpen::types));
+            return true;
+        }
+        return false;
     }
 
     /** The calls that find a class, a member or a service, or run or make what was found. */
@@ -455,7 +493,17 @@ final class RawOpen {
                 this.once(call, method, "call no-function", node.context());
             }
         }
-        for (final Type type : receivers.plain()) {
+        this.plain(call, node, receivers.plain(), called, known);
+    }
+
+    private void plain(
+            final Invoke call,
+            final RawPlaces.Node node,
+            final Set<Type> plain,
+            final Set<JMethod> called,
+            final Map<Type, JMethod> known) {
+        final JMethod method = node.method().getMethod();
+        for (final Type type : plain) {
             if (!known.containsKey(type)) {
                 known.put(type, this.target(type, call));
             }
@@ -469,7 +517,8 @@ final class RawOpen {
     }
 
     private @Nullable JMethod target(final Type type, final Invoke call) {
-        final pascal.taie.language.classes.ClassHierarchy hierarchy = this.places.solver.getHierarchy();
+        final pascal.taie.language.classes.ClassHierarchy hierarchy =
+                this.places.solver().getHierarchy();
         // the call graph asks at the same time (AfterSolve)
         synchronized (hierarchy) {
             return hierarchy.dispatch(type, call.getMethodRef());

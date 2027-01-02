@@ -47,15 +47,15 @@ final class AfterSolve {
     private long classes;
 
     /** Starts the work on a thread of its own; it ends the program only when it is done, whatever happens to this thread. */
-    void start(final String name, final Solver solver, final Work work) {
+    void start(final String name, final Solver current, final Work work) {
         if (this.beside != null) {
             throw new IllegalStateException("there is work beside already: " + this.beside.getName());
         }
         final WriterStep step = WriterStep.begin("sets settled");
-        settle(solver);
-        this.solver = solver;
+        settle(current);
+        this.solver = current;
         step.end();
-        this.classes = solver.getHierarchy().allClasses().count();
+        this.classes = current.getHierarchy().allClasses().count();
         final Thread thread = new Thread(
                 () -> {
                     try {

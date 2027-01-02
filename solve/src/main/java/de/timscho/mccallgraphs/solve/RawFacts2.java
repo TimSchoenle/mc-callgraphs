@@ -163,7 +163,7 @@ public final class RawFacts2 implements Plugin {
                 continue;
             }
             isLater[0] = false;
-            final String text = object.getType().getName() + "	" + ContextText.object(object, sites);
+            final String text = object.getType().getName() + "\t" + ContextText.object(object, sites);
             if (isLater[0]) {
                 continue;
             }
@@ -476,35 +476,12 @@ public final class RawFacts2 implements Plugin {
             out.varint(byMethod.size());
             for (final Map.Entry<String, List<Var>> entry : byMethod.entrySet()) {
                 final List<Var> variables = entry.getValue();
-                // A helper variable a plugin made has no number and a name with a running counter: neither is stable
-                // between runs.
-                final IdentityHashMap<Var, HelperOrder.Held<PointsToSet>> helpers = new IdentityHashMap<>();
-                for (final Var variable : variables) {
-                    if (variable.getIndex() < 0) {
-                        helpers.put(variable, Sets.held(variable, manager, contexts));
-                    }
-                }
-                final Comparator<Var> byContent = Comparator.comparing(helpers::get, new HelperOrder<>(sets::sorted));
-                variables.sort((one, other) -> {
-                    if (one.getIndex() >= 0 || other.getIndex() >= 0) {
-                        return Integer.compare(
-                                one.getIndex() < 0 ? HELPER : one.getIndex(),
-                                other.getIndex() < 0 ? HELPER : other.getIndex());
-                    }
-                    final int content = byContent.compare(one, other);
-                    return content != 0 ? content : one.getName().compareTo(other.getName());
-                });
+                sort(variables, manager, contexts, sets);
                 int helper = HELPER;
                 out.text(entry.getKey());
                 out.varint(variables.size());
                 for (final Var variable : variables) {
-                    final List<CSVar> held = new ArrayList<>();
-                    for (final CSVar element : manager.getCSVarsOf(variable)) {
-                        if (isFilled(element)) {
-                            held.add(element);
-                        }
-                    }
-                    held.sort(Comparator.comparingInt(element -> contexts.get(element.getContext())));
+                    final List<CSVar> held = filled(variable, manager, contexts);
                     if (variable.getIndex() < 0) {
                         this.helpers.put(variable, helper);
                     }
@@ -520,6 +497,42 @@ public final class RawFacts2 implements Plugin {
             out.end();
         }
         this.counts.put("filled-variables", pointers);
+    }
+
+    /**
+     * Sorts the variables of a method by their numbers, the helper variables behind them by what they hold: a helper variable
+     * a plugin made has no number and a name with a running counter, and neither is stable between runs.
+     */
+    private static void sort(
+            final List<Var> variables, final CSManager manager, final Map<Context, Integer> contexts, final Sets sets) {
+        final IdentityHashMap<Var, HelperOrder.Held<PointsToSet>> contents = new IdentityHashMap<>();
+        for (final Var variable : variables) {
+            if (variable.getIndex() < 0) {
+                contents.put(variable, Sets.held(variable, manager, contexts));
+            }
+        }
+        final Comparator<Var> byContent = Comparator.comparing(contents::get, new HelperOrder<>(sets::sorted));
+        variables.sort((one, other) -> {
+            if (one.getIndex() >= 0 || other.getIndex() >= 0) {
+                return Integer.compare(
+                        one.getIndex() < 0 ? HELPER : one.getIndex(), other.getIndex() < 0 ? HELPER : other.getIndex());
+            }
+            final int content = byContent.compare(one, other);
+            return content != 0 ? content : one.getName().compareTo(other.getName());
+        });
+    }
+
+    /** What a variable holds, for each context in which it holds something, in the order of the contexts. */
+    private static List<CSVar> filled(
+            final Var variable, final CSManager manager, final Map<Context, Integer> contexts) {
+        final List<CSVar> held = new ArrayList<>();
+        for (final CSVar element : manager.getCSVarsOf(variable)) {
+            if (isFilled(element)) {
+                held.add(element);
+            }
+        }
+        held.sort(Comparator.comparingInt(element -> contexts.get(element.getContext())));
+        return held;
     }
 
     private void heap(
@@ -568,7 +581,7 @@ public final class RawFacts2 implements Plugin {
      * an interface has a default method (then a class start starts it too), and its interfaces.
      */
     private void classes(final Path directory, final Set<JMethod> reached) throws IOException {
-        final Map<String, String> rows = new TreeMap<>(CallGraphText.BYTE_ORDER);
+        final Map<String, String> byName = new TreeMap<>(CallGraphText.BYTE_ORDER);
         pascal.taie.World.get().getClassHierarchy().allClasses().forEach(type -> {
             final List<String> interfaces = new ArrayList<>();
             type.getInterfaces().forEach(one -> interfaces.add(one.getName().replace('.', '/')));
@@ -576,7 +589,7 @@ public final class RawFacts2 implements Plugin {
             final boolean isDefault = type.isInterface()
                     && type.getDeclaredMethods().stream()
                             .anyMatch(method -> !method.isAbstract() && !method.isStatic());
-            rows.put(
+            byName.put(
                     type.getName().replace('.', '/'),
                     (type.getSuperClass() == null
                                     ? "-"
@@ -589,10 +602,10 @@ public final class RawFacts2 implements Plugin {
         lines(
                 directory,
                 "classes",
-                rows.entrySet().stream()
+                byName.entrySet().stream()
                         .map(row -> row.getKey() + "\t" + row.getValue())
                         .toList());
-        this.counts.put("classes", (long) rows.size());
+        this.counts.put("classes", (long) byName.size());
     }
 
     /** The methods whose bodies the export writes: the reached ones and every client method. */
@@ -631,41 +644,49 @@ public final class RawFacts2 implements Plugin {
         }
         final boolean onlyApp = CallGraphDump.require(this.solver).getOptions().getBoolean("only-app");
         final Map<String, Integer> access = new HashMap<>();
-        final Map<String, String> rows = new TreeMap<>(CallGraphText.BYTE_ORDER);
+        final Map<String, String> states = new TreeMap<>(CallGraphText.BYTE_ORDER);
         pascal.taie.World.get()
                 .getClassHierarchy()
                 .allClasses()
                 .forEach(type -> type.getDeclaredMethods().forEach(method -> {
-                    final String why;
-                    if (method.isAbstract()) {
-                        why = "abstract";
-                    } else if (ignored.contains(method)) {
-                        why = reached.contains(method) ? "reached-model" : "model";
-                    } else if (reached.contains(method)) {
-                        why = method.isNative() ? "reached-native" : "reached";
-                    } else if (onlyApp && !type.isApplication()) {
-                        why = "not-analysed";
-                    } else {
-                        why = "not-reached";
-                    }
+                    final String why = state(
+                            method,
+                            ignored.contains(method),
+                            reached.contains(method),
+                            onlyApp && !type.isApplication());
                     if (client.test(method)
                             && !reached.contains(method)
                             && !method.isAbstract()
                             && !method.isNative()) {
                         unreached.add(method);
                     }
-                    rows.put(CallGraphDump.key(method), why);
+                    states.put(CallGraphDump.key(method), why);
                     access.put(CallGraphDump.key(method), flags(method.getModifiers()));
                 }));
-        this.rows = rows;
+        this.rows = states;
         lines(
                 directory,
                 "methods",
-                rows.entrySet().stream()
+                states.entrySet().stream()
                         .map(row -> row.getKey() + "\t" + row.getValue() + "\t" + access.get(row.getKey()))
                         .toList());
-        this.counts.put("methods", (long) rows.size());
+        this.counts.put("methods", (long) states.size());
         this.counts.put("client-methods-not-reached", (long) unreached.size());
+    }
+
+    /** The word for a method in methods.txt. */
+    private static String state(
+            final JMethod method, final boolean isIgnored, final boolean isReached, final boolean isOutside) {
+        if (method.isAbstract()) {
+            return "abstract";
+        }
+        if (isIgnored) {
+            return isReached ? "reached-model" : "model";
+        }
+        if (isReached) {
+            return method.isNative() ? "reached-native" : "reached";
+        }
+        return isOutside ? "not-analysed" : "not-reached";
     }
 
     /** The statements of every reached method, a line each: kind, statement index, source line, operands by variable index. */
@@ -934,23 +955,20 @@ public final class RawFacts2 implements Plugin {
      */
     static byte[] utf8(final String text) {
         StringBuilder other = null;
-        for (int at = 0; at < text.length(); at++) {
+        int at = 0;
+        while (at < text.length()) {
             final char sign = text.charAt(at);
             final boolean isPair = Character.isHighSurrogate(sign)
                     && at + 1 < text.length()
                     && Character.isLowSurrogate(text.charAt(at + 1));
+            final int length = isPair ? 2 : 1;
             if (Character.isSurrogate(sign) && !isPair) {
                 other = other == null ? new StringBuilder(text.length() + 16).append(text, 0, at) : other;
                 other.append(String.format("\\u%04x", (int) sign));
             } else if (other != null) {
-                other.append(sign);
+                other.append(text, at, at + length);
             }
-            if (isPair) {
-                at++;
-                if (other != null) {
-                    other.append(text.charAt(at));
-                }
-            }
+            at += length;
         }
         return (other == null ? text : other.toString()).getBytes(StandardCharsets.UTF_8);
     }
@@ -1069,17 +1087,6 @@ public final class RawFacts2 implements Plugin {
             varint(this.out, value);
         }
 
-        void text(final String value) throws IOException {
-            final byte[] bytes = utf8(value);
-            this.varint(bytes.length);
-            this.bytes(bytes);
-        }
-
-        void bytes(final byte[] bytes) throws IOException {
-            this.written += bytes.length;
-            this.out.write(bytes);
-        }
-
         static void varint(final OutputStream out, final long value) throws IOException {
             if (value < 0) {
                 throw new IllegalArgumentException("negative: " + value);
@@ -1090,6 +1097,17 @@ public final class RawFacts2 implements Plugin {
                 rest >>>= 7;
             }
             out.write((int) rest);
+        }
+
+        void text(final String value) throws IOException {
+            final byte[] bytes = utf8(value);
+            this.varint(bytes.length);
+            this.bytes(bytes);
+        }
+
+        void bytes(final byte[] bytes) throws IOException {
+            this.written += bytes.length;
+            this.out.write(bytes);
         }
 
         /** The last thing written: a file whose writing ended with an error has no last line. */
