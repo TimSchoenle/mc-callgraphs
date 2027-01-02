@@ -36,10 +36,7 @@ record Repository(Path module, String version, Side side, Optional<String> trial
      * @throws RefusedException if there is no folder for the version
      */
     static Repository of(final Path module, final String version, final Side side) throws RefusedException {
-        if (!VERSION.matcher(version).matches()) {
-            throw new RefusedException(Fault.Kind.USE, "no version number: " + version);
-        }
-        final Repository repository = new Repository(module, version, side, Optional.empty());
+        final Repository repository = new Repository(module, requireVersion(version), side, Optional.empty());
         if (!Files.isDirectory(repository.folder())) {
             throw new RefusedException(Fault.Kind.USE, "no folder for version " + version);
         }
@@ -79,6 +76,22 @@ record Repository(Path module, String version, Side side, Optional<String> trial
             }
         }
         return List.copyOf(settings);
+    }
+
+    private static String requireVersion(final String version) throws RefusedException {
+        if (!VERSION.matcher(version).matches()) {
+            throw new RefusedException(Fault.Kind.USE, "no version number: " + version);
+        }
+        return version;
+    }
+
+    /**
+     * The folder of a version, which need not exist yet.
+     *
+     * @throws RefusedException if it is no version number
+     */
+    static Path folder(final Path module, final String version) throws RefusedException {
+        return module.resolve("versions").resolve(requireVersion(version));
     }
 
     private Path folder() {

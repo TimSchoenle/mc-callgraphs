@@ -4,6 +4,7 @@ import de.timscho.mccallgraphs.fetch.Checksum;
 import de.timscho.mccallgraphs.fetch.WantedFile;
 import java.net.URI;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * A file the analysis reads, as {@code inputs.tsv} of the version names it.
@@ -24,7 +25,12 @@ record InputFile(Role role, String name, WantedFile wanted) {
         LIBRARY,
         RUNTIME,
         /** The version file that names the other files. */
-        VERSION
+        VERSION;
+
+        /** The word for this role in the table. */
+        String word() {
+            return this.name().toLowerCase(Locale.ROOT);
+        }
     }
 
     /** Whether a run of this side reads the file. */
@@ -60,7 +66,7 @@ record InputFile(Role role, String name, WantedFile wanted) {
 
     private static Role role(final String word) {
         for (final Role role : Role.values()) {
-            if (role.name().equalsIgnoreCase(word)) {
+            if (role.word().equals(word)) {
                 return role;
             }
         }

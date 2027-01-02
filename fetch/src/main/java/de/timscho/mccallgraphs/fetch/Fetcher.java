@@ -79,14 +79,47 @@ public final class Fetcher {
         return true;
     }
 
-    private void download(final WantedFile wanted, final Path target, final Path part)
-            throws IOException, InterruptedException {
-        try (HttpClient client = HttpClient.newBuilder()
+    /**
+     * The content of a list that has no checksum anywhere, as it changes with every new file it names. Only the
+     * connection says whom it is from, so nothing but such a list is read this way.
+     *
+     * @param address where it is
+     * @param limit the most bytes it may have
+     * @return its content
+     * @throws FetchException if it cannot be had or is longer
+     * @throws InterruptedException if the thread is interrupted while it waits for the network
+     */
+    public byte[] list(final URI address, final int limit) throws FetchException, InterruptedException {
+        final String what = "the list at " + address;
+        try (HttpClient client = client()) {
+            try (InputStream in = this.open(client, address, what)) {
+                final byte[] content = in.readNBytes(limit + 1);
+                if (content.length > limit) {
+                    throw new FetchException(what + " is longer than " + limit + " bytes");
+                }
+                return content;
+            } finally {
+                client.shutdownNow();
+            }
+        } catch (final FetchException e) {
+            throw e;
+        } catch (final IOException e) {
+            throw new FetchException(what + " cannot be had: " + e, e);
+        }
+    }
+
+    private static HttpClient client() {
+        return HttpClient.newBuilder()
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .connectTimeout(CONNECT)
-                .build()) {
+                .build();
+    }
+
+    private void download(final WantedFile wanted, final Path target, final Path part)
+            throws IOException, InterruptedException {
+        try (HttpClient client = client()) {
             final Optional<String> fault;
-            try (InputStream in = this.open(client, wanted, target);
+            try (InputStream in = this.open(client, wanted.address(), describe(wanted, target));
                     OutputStream out = Files.newOutputStream(part)) {
                 fault = FileCheck.copy(in, out, wanted);
             } finally {
@@ -103,11 +136,11 @@ public final class Fetcher {
     }
 
     /** The content at the address, after the redirects that are allowed. */
-    private InputStream open(final HttpClient client, final WantedFile wanted, final Path target)
+    private InputStream open(final HttpClient client, final URI first, final String what)
             throws IOException, InterruptedException {
-        URI address = wanted.address();
+        URI address = first;
         if (!this.hasScheme(address)) {
-            throw new FetchException(describe(wanted, target) + ": not an address of " + this.scheme);
+            throw new FetchException(what + ": not an address of " + this.scheme);
         }
         for (int step = 0; step <= REDIRECTS; step++) {
             final HttpResponse<InputStream> answer = client.send(
@@ -117,25 +150,24 @@ public final class Fetcher {
             }
             answer.body().close();
             if (!REDIRECT.contains(answer.statusCode())) {
-                throw new FetchException(describe(wanted, target) + ": the server answers " + answer.statusCode());
+                throw new FetchException(what + ": the server answers " + answer.statusCode());
             }
-            address = this.redirected(wanted, target, address, answer);
+            address = this.redirected(what, address, answer);
         }
-        throw new FetchException(describe(wanted, target) + " leads elsewhere more than " + REDIRECTS + " times");
+        throw new FetchException(what + " leads elsewhere more than " + REDIRECTS + " times");
     }
 
-    private URI redirected(
-            final WantedFile wanted, final Path target, final URI from, final HttpResponse<InputStream> answer)
+    private URI redirected(final String what, final URI from, final HttpResponse<InputStream> answer)
             throws FetchException {
         final String location = answer.headers().firstValue("Location").orElse("");
         final URI to;
         try {
             to = from.resolve(location);
         } catch (final IllegalArgumentException e) {
-            throw new FetchException(describe(wanted, target) + " leads to no address: " + location, e);
+            throw new FetchException(what + " leads to no address: " + location, e);
         }
         if (!this.hasScheme(to) || !this.redirectHosts.contains(to.getHost())) {
-            throw new FetchException(describe(wanted, target) + " leads to " + to + ", which is not allowed");
+            throw new FetchException(what + " leads to " + to + ", which is not allowed");
         }
         return to;
     }

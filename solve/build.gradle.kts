@@ -14,7 +14,41 @@ dependencies {
     implementation(libs.asm)
     // The start of a run gets the files of the game itself.
     implementation(project(":fetch"))
+    // Reads the version files of the game. Tai-e brings it, too.
+    implementation(libs.jackson.databind)
 }
+
+val sameJackson = tasks.register("sameJackson") {
+    description = "Fails when Tai-e asks for another version of Jackson than the version catalog names."
+    val module = libs.jackson.databind.get().module.toString()
+    val wanted = libs.versions.jackson.get()
+    val asked = configurations.runtimeClasspath.flatMap { it.incoming.resolutionResult.rootComponent }.map { root ->
+        val seen = linkedSetOf<ResolvedComponentResult>()
+        val open = ArrayDeque(listOf(root))
+        val versions = sortedSetOf<String>()
+        while (open.isNotEmpty()) {
+            val component = open.removeFirst()
+            if (!seen.add(component)) continue
+            component.dependencies.filterIsInstance<ResolvedDependencyResult>().forEach { dependency ->
+                val requested = dependency.requested
+                if (requested is ModuleComponentSelector && requested.moduleIdentifier.toString() == module) {
+                    // A dependency without a version leaves it to the others.
+                    if (requested.version.isNotEmpty()) versions.add("${requested.version} by ${component.id.displayName}")
+                }
+                open.add(dependency.selected)
+            }
+        }
+        versions.toList()
+    }
+    inputs.property("asked", asked)
+    doLast {
+        val others = asked.get().filterNot { it.startsWith("$wanted by ") }
+        check(others.isEmpty()) { "The version catalog names Jackson $wanted, but there are also: $others" }
+        check(asked.get().size > 1) { "Nothing but this module asks for Jackson; then the version catalog alone decides." }
+    }
+}
+
+tasks.compileJava { dependsOn(sameJackson) }
 
 val slowTag = "slow"
 

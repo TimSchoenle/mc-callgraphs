@@ -1,6 +1,7 @@
 package de.timscho.mccallgraphs.solve.start;
 
 import de.timscho.mccallgraphs.fetch.FetchException;
+import de.timscho.mccallgraphs.fetch.Fetcher;
 import de.timscho.mccallgraphs.solve.UtcZone;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -9,6 +10,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 
 /**
@@ -28,7 +30,8 @@ public final class SolveCommand {
     private static final Set<String> STEPS = Set.of("inputs", "start", "begin", "solve", "check");
     private static final Set<String> STEPS_ON_A_RESULT = Set.of("sums", "digest");
     private static final String USAGE = """
-            usage: inputs|start|begin|solve|check <version> <client|server> <folder> [--heap 12g] [--minutes 330] [--trial <name>]
+            usage: files <version> <folder>
+                   inputs|start|begin|solve|check <version> <client|server> <folder> [--heap 12g] [--minutes 330] [--trial <name>]
                    reproduce <recipe> <folder> [--minutes 330]
                    compare <folder> <folder>
                    sums <folder>
@@ -99,18 +102,9 @@ public final class SolveCommand {
      */
     int run(final List<String> words) throws InterruptedException {
         final String step = words.isEmpty() ? "" : words.getFirst();
-        if (step.equals("compare") && words.size() == WORDS - 1) {
-            final RunFolder one = new RunFolder(Path.of(words.get(1)));
-            return this.guarded(step, one, () -> this.compare(one, new RunFolder(Path.of(words.get(2)))));
-        }
-        if (STEPS_ON_A_RESULT.contains(step) && words.size() == 2) {
-            final RunFolder folder = new RunFolder(Path.of(words.get(1)));
-            return this.guarded(step, folder, () -> this.stepOnAResult(step, folder));
-        }
-        if (step.equals("reproduce") && words.size() >= WORDS - 1) {
-            final RunFolder folder = new RunFolder(Path.of(words.get(2)));
-            return this.guarded(
-                    step, folder, () -> this.reproduce(Path.of(words.get(1)), folder, words.subList(3, words.size())));
+        final OptionalInt code = this.runWithoutSide(step, words);
+        if (code.isPresent()) {
+            return code.getAsInt();
         }
         if (STEPS.contains(step) && words.size() >= WORDS) {
             final RunFolder folder = new RunFolder(Path.of(words.get(3)));
@@ -118,6 +112,29 @@ public final class SolveCommand {
         }
         this.console.say(USAGE);
         return WRONG_USE;
+    }
+
+    /** Runs a step whose words name no side of the game; empty if it is none. */
+    private OptionalInt runWithoutSide(final String step, final List<String> words) throws InterruptedException {
+        if (step.equals("compare") && words.size() == WORDS - 1) {
+            final RunFolder one = new RunFolder(Path.of(words.get(1)));
+            return OptionalInt.of(this.guarded(
+                    step, one, () -> this.compare(one, new RunFolder(Path.of(words.get(2))))));
+        }
+        if (step.equals("files") && words.size() == WORDS - 1) {
+            final RunFolder folder = new RunFolder(Path.of(words.get(2)));
+            return OptionalInt.of(this.guarded(step, folder, () -> this.files(words.get(1), folder)));
+        }
+        if (STEPS_ON_A_RESULT.contains(step) && words.size() == 2) {
+            final RunFolder folder = new RunFolder(Path.of(words.get(1)));
+            return OptionalInt.of(this.guarded(step, folder, () -> this.stepOnAResult(step, folder)));
+        }
+        if (step.equals("reproduce") && words.size() >= WORDS - 1) {
+            final RunFolder folder = new RunFolder(Path.of(words.get(2)));
+            return OptionalInt.of(this.guarded(
+                    step, folder, () -> this.reproduce(Path.of(words.get(1)), folder, words.subList(3, words.size()))));
+        }
+        return OptionalInt.empty();
     }
 
     private boolean step(final List<String> words, final RunFolder folder)
@@ -142,6 +159,15 @@ public final class SolveCommand {
                 return steps.check();
             }
         }
+        return true;
+    }
+
+    /** Writes down which files a version consists of, or compares them with what is written. */
+    private boolean files(final String version, final RunFolder folder)
+            throws IOException, InterruptedException, RefusedException {
+        final Path place = Repository.folder(this.module, version);
+        final Path cache = Files.createDirectories(folder.root().resolve("files"));
+        this.console.say("files: " + new VersionInputs(new Fetcher(Set.of()), cache).make(place, version));
         return true;
     }
 

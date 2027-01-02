@@ -196,6 +196,25 @@ class FetcherTest {
         assertThatThrownBy(() -> Checksum.sha1("abc")).hasMessageContaining("no SHA-1 checksum");
     }
 
+    @Test
+    void aListIsReadUpToItsLimit() throws IOException, InterruptedException {
+        this.serve("/list", CONTENT);
+
+        assertThat(fetcher().list(this.address("/list"), CONTENT.length)).isEqualTo(CONTENT);
+        assertThatThrownBy(() -> fetcher().list(this.address("/list"), CONTENT.length - 1))
+                .isInstanceOf(FetchException.class)
+                .hasMessageContaining("is longer than");
+    }
+
+    @Test
+    void aListThatIsNotThereIsRefused() {
+        this.serve("/file", CONTENT);
+
+        assertThatThrownBy(() -> fetcher().list(this.address("/list"), CONTENT.length))
+                .isInstanceOf(FetchException.class)
+                .hasMessageContaining("the server answers 404");
+    }
+
     private static Fetcher fetcher(final String... hosts) {
         return new Fetcher("http", Set.of(hosts));
     }

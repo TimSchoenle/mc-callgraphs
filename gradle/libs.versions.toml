@@ -4,6 +4,8 @@ jspecify = "1.0.0"
 asm = "9.10.1"
 # Held by the tag solver-1 in the fork, so that the commit cannot get lost. The commit counts, not the tag.
 tai-e = "5d0fdd2ca22ba4cf29bb679461bdf427119999dd"
+# The version Tai-e brings. The task sameJackson of the module solve fails when the two differ.
+jackson = "2.22.4"
 checkstyle = "14.1.0"
 checkstyle-ruleset = "configs-checkstyle-library-v1.0.2"
 palantir-java-format = "2.99.0"
@@ -16,6 +18,7 @@ assertj = "3.27.7"
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 tai-e = { module = "com.github.TimSchoenle:Tai-e", version.ref = "tai-e" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
 checkstyle = { module = "com.puppycrawl.tools:checkstyle", version.ref = "checkstyle" }
 checkstyle-ruleset = { module = "com.github.TimSchoenle.actions:checkstyle-library", version.ref = "checkstyle-ruleset" }
 errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }

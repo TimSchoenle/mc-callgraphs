@@ -40,6 +40,20 @@ The libraries depend on the operating system. Our graphs use those for Windows.
 
 Nothing is taken from a launcher's folder. A mod loader could have changed files there.
 
+### The list of files of a version
+
+`solve/versions/<version>/inputs.tsv` is written by a program:
+
+```sh
+java @solve/build/solver/java.args files 26.3 ../files
+```
+
+It reads Mojang's lists, fetches every file, checks its size and SHA-1, and writes down its SHA-256. If the version has the
+table already, the table stays as it is and is only compared. The step is red if it names other files. Mojang may give a
+version a newer Java runtime later. Then the step is red for that reason, and the runtime in our table stays the one that counts.
+
+It knows versions with a number, not snapshots, and only the newer form of Mojang's version files. The old form is refused.
+
 ## The commands
 
 From the folder of this repository, with exactly the Java that `solve/solver-java.tsv` names:
