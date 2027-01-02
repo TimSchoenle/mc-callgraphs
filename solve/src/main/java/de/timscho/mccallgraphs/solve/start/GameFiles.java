@@ -31,6 +31,9 @@ record GameFiles(Path program, Path client, List<Library> libraries, Path runtim
     /** The name of the client in the folder of the inputs. */
     static final String CLIENT = "client.jar";
 
+    /** The name of the version file there. */
+    static final String VERSION = "version.json";
+
     private static final int BUNDLE_COLUMNS = 3;
     private static final String CLASS = ".class";
 
@@ -59,7 +62,7 @@ record GameFiles(Path program, Path client, List<Library> libraries, Path runtim
                 case SERVER -> folder.resolve("bundle.jar");
                 case LIBRARY -> folder.resolve("libraries").resolve(file.file());
                 case RUNTIME -> inside(runtime, file.name());
-                case VERSION -> folder.resolve("version.json");
+                case VERSION -> folder.resolve(VERSION);
             };
             if (!names.add(target.toString())) {
                 throw new RefusedException(

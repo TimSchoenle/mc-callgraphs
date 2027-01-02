@@ -79,7 +79,7 @@ Java has ways to do that: reflection, method handles, the class `Unsafe`, and na
 | <a id="relay-holders-own-new"></a>`relay-holders-own-new` | the same three classes: only their own library makes objects of them | `premise-relay-holders-own-new` | the same |
 | <a id="guava-constant-maps"></a>`guava-constant-maps` | maps of methods in Guava's `reflect` package that are filled once, from the methods of a fixed class. They give back only these values | `reflection-relay-targets` | targets of Guava's call |
 | <a id="url-handlers-own-use"></a>`url-handlers-own-use` | the map of URL handlers in ICU4J | `reflection-relay-urlhandler` *(not in the runs of 1 January 2027)* | targets of one call |
-| <a id="annotation-fields-own-stores"></a>`annotation-fields-own-stores` | the fields `type` and `memberMethods` of the Java runtime's annotation objects | `reflection-annotation-equals-members` *(planned for the next graphs)* | targets of one call; the file `decided` names every target left out |
+| <a id="annotation-fields-own-stores"></a>`annotation-fields-own-stores` | the fields `type` and `memberMethods` of the Java runtime's annotation objects | `reflection-annotation-equals-members`; each start searches the files of the version for a way to do it and switches the rule off if there is one | targets of one call; the file `decided` names every target left out |
 
 **Why it is reasonable:** we know of no code in the game or its libraries that does this. It is not proven.
 

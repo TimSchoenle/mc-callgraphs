@@ -70,7 +70,8 @@ final class SolveStart {
         }
         final SolveStart start = new SolveStart(repository, folder, files);
         final RunProfile profile = start.settings();
-        start.notes();
+        start.fieldWriters(profile, start.notes());
+        start.writeSettings(profile);
         Table.write(folder.held(), MissingClasses.held(files));
         start.command(heap, profile);
         Table.write(folder.report(), start.report);
@@ -100,9 +101,7 @@ final class SolveStart {
         }
         Files.copy(this.repository.file(SCOPES), this.folder.start().resolve(SCOPES));
         Files.createFile(this.folder.start().resolve("roots.txt"));
-        final String text = profile.text();
-        Files.writeString(this.folder.profile(), text);
-        this.report.add("settings: " + settings.size() + " changes of the common ones, SHA-256 " + Digests.of(text));
+        this.report.add("settings: " + settings.size() + " changes of the common ones");
         this.report.add("classes of the program: " + program.size());
         return profile;
     }
@@ -119,7 +118,30 @@ final class SolveStart {
         }
     }
 
-    private void notes() throws IOException, RefusedException {
+    private void writeSettings(final RunProfile profile) throws IOException {
+        final String text = profile.text();
+        Files.writeString(this.folder.profile(), text);
+        this.report.add("settings of the run: SHA-256 " + Digests.of(text));
+    }
+
+    /**
+     * Switches the rule about the annotation objects off if something could write their fields. Then the graph gets wider and
+     * stays right.
+     */
+    private void fieldWriters(final RunProfile profile, final List<LibraryNotes.Seen> libraries) throws IOException {
+        final List<Path> jars = new ArrayList<>(List.of(this.files.program()));
+        libraries.forEach(library -> jars.add(library.view()));
+        final List<String> ways = FieldWriters.of(jars, this.folder.inputs().resolve(GameFiles.VERSION));
+        Table.write(this.folder.fieldWriters(), ways);
+        final boolean on = Boolean.parseBoolean(profile.options().get(FieldWriters.OPTION));
+        if (on && !ways.isEmpty()) {
+            profile.set(FieldWriters.OPTION, "false");
+        }
+        this.report.add("ways to write a private field of Java's annotation objects: " + ways.size()
+                + "; the rule that rests on it is " + (on && ways.isEmpty() ? "on" : "off"));
+    }
+
+    private List<LibraryNotes.Seen> notes() throws IOException, RefusedException {
         final List<LibraryNotes.Seen> seen = new ArrayList<>();
         final Path views = this.folder.views();
         for (final Library library : this.files.libraries()) {
@@ -135,6 +157,7 @@ final class SolveStart {
         this.report.add("libraries: " + seen.size() + ", without a class " + classless
                 + ", note written by the program " + written.size() + ", not read " + unread.size());
         this.report.add("checksums in the notes: " + right + " right, 0 wrong");
+        return List.copyOf(seen);
     }
 
     private void command(final String heap, final RunProfile profile) throws IOException, RefusedException {

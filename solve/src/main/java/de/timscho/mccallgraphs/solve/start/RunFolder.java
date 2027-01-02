@@ -44,6 +44,14 @@ record RunFolder(Path root) {
         return this.root.resolve("missing-classes.tsv");
     }
 
+    /**
+     * What in the files of the run could write a private field of Java. Not in the start, for the reason given at {@link
+     * #held}.
+     */
+    Path fieldWriters() {
+        return this.root.resolve("field-writers.tsv");
+    }
+
     Path profile() {
         return this.start().resolve("profile.properties");
     }
