@@ -56,7 +56,7 @@ final class HubCheck {
     void check() throws IOException {
         this.others.readCalls();
         this.others.readCode();
-        this.flows.settle(this.others.given());
+        this.flows.settle(this.others.given(), this.others.casts());
         final Map<Hub, Map<Integer, Relay>> hubs = new HashMap<>();
         for (final Relay relay : this.flows.relays()) {
             hubs.computeIfAbsent(relay.hub(), hub -> new HashMap<>()).put(relay.position(), relay);

@@ -115,8 +115,7 @@ final class Steps {
         final List<String> sums = ResultSums.of(this.folder);
         sums.forEach(line -> this.console.say("sums: " + line));
         final DigestStep.Made flows = DigestStep.run(this.folder);
-        flows.kinds().forEach(line -> this.console.say("digest of a kind: " + line));
-        this.console.say("digest: " + flows.digest());
+        flows.tell(this.console::say);
         final List<List<String>> rows =
                 AcceptedGraph.rows(this.repository.side(), GraphCalls.checksum(this.folder.graph()), sums, flows);
         Table.write(

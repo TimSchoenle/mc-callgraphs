@@ -12,10 +12,15 @@ import java.util.SortedMap;
  * The digest of a solve's flows: equal for two solves with the same result, although their files differ.
  *
  * @param lines one line for each kind of row
+ * @param apart one line for each kind of row that does not count, or counts in another form. Two equal results may differ
+ *     here, so the digest does not hold them
  * @param faults what is wrong in the file, by kind; empty for a good one
  * @param digest the SHA-256 of all this
  */
-public record FlowDigest(List<String> lines, SortedMap<String, Long> faults, String digest) {
+public record FlowDigest(List<String> lines, List<String> apart, SortedMap<String, Long> faults, String digest) {
+
+    /** The word before a line of {@link #apart()}. */
+    public static final String APART = "apart ";
 
     /** The word before a fault. */
     public static final String FAULT = "fault ";
@@ -38,6 +43,7 @@ public record FlowDigest(List<String> lines, SortedMap<String, Long> faults, Str
         faults.counts()
                 .forEach((kind, count) ->
                         whole.update((FAULT + kind + " " + count + "\n").getBytes(StandardCharsets.ISO_8859_1)));
-        return new FlowDigest(lines, faults.counts(), HexFormat.of().formatHex(whole.digest()));
+        return new FlowDigest(
+                lines, flows.apart(), faults.counts(), HexFormat.of().formatHex(whole.digest()));
     }
 }

@@ -107,7 +107,11 @@ class SolveCommandTest {
         final List<String> made = Files.readAllLines(run.resolve("digest.txt"));
         assertTrue(made.size() > 1);
         final List<String> wanted = new ArrayList<>();
-        made.subList(0, made.size() - 1).forEach(line -> wanted.add("public: digest of a kind: " + line));
+        made.subList(0, made.size() - 1)
+                .forEach(line -> wanted.add(
+                        line.startsWith("apart ")
+                                ? "public: digest, not compared: " + line.substring("apart ".length())
+                                : "public: digest of a kind: " + line));
         wanted.add("public: digest: " + made.getLast().substring("DIGEST ".length()));
         wanted.add("public: digest: GREEN");
         assertEquals(wanted, this.said().lines().toList());

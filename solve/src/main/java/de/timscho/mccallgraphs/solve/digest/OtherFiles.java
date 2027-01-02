@@ -38,6 +38,7 @@ final class OtherFiles {
     private final Map<Integer, Signature> signatures = new HashMap<>();
     private final Map<Call, Place> places = new HashMap<>();
     private final Set<Assignment> assigned = new HashSet<>();
+    private final Map<Variable, Set<String>> casts = new HashMap<>();
 
     /**
      * The variables of a method that take its arguments and hold its results.
@@ -46,6 +47,14 @@ final class OtherFiles {
      * @param returned the numbers of the others
      */
     record Signature(List<Integer> parameters, List<Integer> returned) {}
+
+    /**
+     * A variable of a method, in whatever context.
+     *
+     * @param method the number of the method
+     * @param number the number of the variable
+     */
+    record Variable(int method, int number) {}
 
     /**
      * What the code has at a call.
@@ -203,6 +212,11 @@ final class OtherFiles {
         } else if (row.startsWith("= ")) {
             final String[] cells = row.split(" ", -1);
             this.assigned.add(new Assignment(method, Integer.parseInt(cells[4]), Integer.parseInt(cells[3])));
+        } else if (row.startsWith("K ")) {
+            final String[] cells = row.split(" ", -1);
+            this.casts
+                    .computeIfAbsent(new Variable(method, Integer.parseInt(cells[4])), one -> new HashSet<>())
+                    .add("type:" + cells[5]);
         }
     }
 
@@ -217,6 +231,11 @@ final class OtherFiles {
 
     boolean isAssigned(final Assignment assignment) {
         return this.assigned.contains(assignment);
+    }
+
+    /** The types a variable is cast to, each as the filter of a flow names it. */
+    Map<Variable, Set<String>> casts() {
+        return this.casts;
     }
 
     Map<String, Integer> methods() {

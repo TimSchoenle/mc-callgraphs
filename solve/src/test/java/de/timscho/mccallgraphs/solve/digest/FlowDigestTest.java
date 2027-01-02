@@ -20,7 +20,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class FlowDigestTest {
 
     /** What another program, written for the same rules in another language, says about the small solve. */
-    private static final String KNOWN = "620fe53da4da5fec0b69d76feb25b42127aa2b18e8c6f82b342d2fbfa45458e8";
+    private static final String KNOWN = "dcc6b3f5dcec9953efed84f8071dcec172c0b3463405b39e7081a8910893ccb2";
 
     @TempDir
     private Path folder;
@@ -45,6 +45,8 @@ class FlowDigestTest {
         assertEquals(one.lines(), other.lines());
         assertEquals(Map.of(), other.faults());
         assertEquals(one.digest(), other.digest());
+        // Else the second one would not show that the order does not matter.
+        assertNotEquals(one.apart(), other.apart());
     }
 
     /**
@@ -70,6 +72,12 @@ class FlowDigestTest {
                         + "flow PLUGIN p.Other RETURN v:3:1:0 v:0:4:0 type:a.O",
                 "another filter beside a call|flow PLUGIN p.Plug RETURN v:4:1:0 v:0:2:0 type:a.O|"
                         + "flow PLUGIN p.Plug RETURN v:4:1:0 v:0:2:0 type:a.P",
+                "filtered flow of a list without the one of all|of flow PLUGIN p.Plug ARRAY_LOAD * v:0:5:0 -|",
+                "filtered flow without the one of all|flow PLUGIN p.Plug ARRAY_LOAD v:0:8:0 v:0:9:0 -|",
+                "filtered argument without a call|flow PLUGIN p.Plug PARAMETER_PASSING v:0:1:0 v:2:0:0 type:a.O|"
+                        + "flow PLUGIN p.Plug PARAMETER_PASSING v:0:1:0 v:3:0:1 type:a.O",
+                "other type of a flow without one of all|flow PLUGIN p.Plug RETURN v:3:1:0 v:0:4:0 type:a.O|"
+                        + "flow PLUGIN p.Plug RETURN v:3:1:0 v:0:4:0 type:a.P",
                 "row of a hub is gone|flow HUB_RELAY - RETURN v:2:1:0 x:1 -|",
                 "source of a hub is gone|flow HUB_RELAY - PARAMETER_PASSING v:0:1:0 x:0 other:p.Filter:1|",
                 "filter of an argument|flow HUB_RELAY - PARAMETER_PASSING v:0:1:0 x:0 other:p.Filter:1|"
@@ -90,7 +98,13 @@ class FlowDigestTest {
                 "other objects of an exception|put PLUGIN pascal.taie.analysis.pta.plugin.exception.ClassStartPlaces a:7 1|"
                         + "put PLUGIN pascal.taie.analysis.pta.plugin.exception.ClassStartPlaces a:7 0",
                 "exception at another variable|put PLUGIN pascal.taie.analysis.pta.plugin.exception.ClassStartPlaces a:7 1|"
-                        + "put PLUGIN pascal.taie.analysis.pta.plugin.exception.ClassStartPlaces a:6 1",
+                        + "put PLUGIN pascal.taie.analysis.pta.plugin.exception.ClassStartPlaces a:5 1",
+                "exception of a refused clone is gone|put PLUGIN pascal.taie.analysis.pta.core.solver.CloneChecks a:6 0|",
+                "other exception of a refused clone|put PLUGIN pascal.taie.analysis.pta.core.solver.CloneChecks a:6 0|"
+                        + "put PLUGIN pascal.taie.analysis.pta.core.solver.CloneChecks a:6 1",
+                "one exception too much|put PLUGIN pascal.taie.analysis.pta.core.solver.CloneChecks a:6 0|"
+                        + "put PLUGIN pascal.taie.analysis.pta.core.solver.CloneChecks a:6 0;"
+                        + "put PLUGIN pascal.taie.analysis.pta.plugin.exception.ExceptionAnalysis a:6 1",
             })
     void aPlantedFaultIsFound(final String name, final String row, final String planted) throws IOException {
         final List<String> rows = new ArrayList<>(SmallSolve.rows());
@@ -139,8 +153,8 @@ class FlowDigestTest {
                         + "a filter behind a hub whose rule is not known",
                 "put CLONE - a:8 1|flow PLUGIN p.Plug PARAMETER_PASSING v:0:1:0 v:2:0:0 -|"
                         + "an argument that a call and a plug-in pass",
-                "put CLONE - a:8 1|put PLUGIN pascal.taie.analysis.pta.plugin.exception.ExceptionAnalysis a:7 0|"
-                        + "two rows for the exceptions at one variable",
+                "flow PLUGIN p.Plug RETURN v:4:1:0 v:0:2:0 type:a.O|"
+                        + "flow PLUGIN p.Plug RETURN v:4:1:0 v:0:2:0 type:a.P|a result with another filter than its cast",
             })
     void whatMayDependOnTheOrderIsAFault(final String row, final String planted, final String fault)
             throws IOException {

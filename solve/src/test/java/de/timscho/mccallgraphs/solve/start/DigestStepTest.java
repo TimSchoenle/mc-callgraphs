@@ -21,6 +21,16 @@ class DigestStepTest {
                         "a fault: a.b.C#d(La/b/E;)V 1 " + SUM,
                         rule,
                         "flow/PLUGIN/a.b.C 1 " + SUM,
+                        "apart " + plugin,
                         "DIGEST " + SUM + SUM)));
+    }
+
+    @Test
+    void whatTheDigestDoesNotHoldIsToldApart() {
+        final String row = "as-written/put/PLUGIN/CloneChecks 12 " + SUM;
+
+        assertEquals(
+                List.of(row),
+                DigestStep.apart(List.of("flows 3 " + SUM, "apart " + row, "apart a.b.C#d(La/b/E;)V 1 " + SUM)));
     }
 }

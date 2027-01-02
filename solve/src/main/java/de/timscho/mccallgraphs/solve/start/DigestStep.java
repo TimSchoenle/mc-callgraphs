@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
@@ -28,9 +29,18 @@ final class DigestStep {
      * What may be told.
      *
      * @param kinds one line for each kind of row: its name, the number of rows and their sum
+     * @param apart the same for the rows the digest does not hold, or holds in another form
      * @param digest the digest of all rows
      */
-    record Made(List<String> kinds, String digest) {}
+    record Made(List<String> kinds, List<String> apart, String digest) {
+
+        /** Says it, line by line. */
+        void tell(final Consumer<String> say) {
+            this.kinds.forEach(line -> say.accept("digest of a kind: " + line));
+            this.apart.forEach(line -> say.accept("digest, not compared: " + line));
+            say.accept("digest: " + this.digest);
+        }
+    }
 
     private DigestStep() {}
 
@@ -73,7 +83,15 @@ final class DigestStep {
         if (!faults.isEmpty()) {
             throw new RefusedException(faults);
         }
-        return new Made(kinds(lines), digest);
+        return new Made(kinds(lines), apart(lines), digest);
+    }
+
+    /** The lines that name a kind of row which the digest does not hold, without the word before them. */
+    static List<String> apart(final List<String> lines) {
+        return kinds(lines.stream()
+                .filter(line -> line.startsWith(FlowDigest.APART))
+                .map(line -> line.substring(FlowDigest.APART.length()))
+                .toList());
     }
 
     /** The lines that name a kind of row. */

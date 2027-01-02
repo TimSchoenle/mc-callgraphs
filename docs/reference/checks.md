@@ -75,17 +75,24 @@ order of the work, and so do the numbers of sets, lists and hubs. So two equal r
 3. Rows at hubs are not added up. Instead, the step checks that they follow from the call edges, the code and the objects each variable holds, and that none is missing.
 4. A hub of a call that a rule added, and that stands in no method body, is opened: each source goes to each target.
 5. A flow that lets only some objects through is written without its hub, as source, target and filter: whether it stands alone or at a hub follows the order of the work.
-6. Two rules may put the same exceptions at the same variable, and the solver notes only the one that came first. For these two, `ExceptionAnalysis` and `ClassStartPlaces`, a row counts with its variable and its
-   objects, but not with which of the two it names.
-7. The solver names a rule or an extension for a flow only if no ordinary call gave the same flow before. So a result that an ordinary call gives too counts without the name.
-8. The number of rows of each kind must be the one the file itself gives.
+6. Three rules hand on exceptions: `ExceptionAnalysis`, `ClassStartPlaces` and `CloneChecks`. Each hands on all that wait at that moment, and the solver notes them for the rule at work. So for
+   these three, a variable counts once, with all exceptions they put there together, but not with which of them it names.
+7. Once everything may flow from one variable to another, the solver writes no further flow between them that lets only some types through. If that one came first, both have a row. So a flow of
+   some types does not count beside one of all: one that has a row, or one that an ordinary call gives. Only if the code casts the result of the call, the call's own flow lets just that type
+   through; then the flow counts with this type and without a name.
+8. The solver names a rule or an extension for a flow only if no ordinary call gave the same flow before. So a result that an ordinary call gives too counts without the name.
+9. The number of rows of each kind must be the one the file itself gives.
 
 If one of these checks fails, the step ends red.
 
-It shows that two results have the same flows. It does not show that the flows are right, and it does not say where two results differ, only in which kind of row. Four things it cannot tell:
+The lines `digest, not compared` give the rows that steps 6 to 8 leave out or write in another form, as the file has them. Two equal results may differ there.
 
-- Which of the two rules of step 6 put an exception. If one of them no longer puts what the other one also puts, nothing shows. An exception that is missing, or stands at another variable, does show.
-- Whether an extension still gives a result that an ordinary call gives as well. In 26.2 these are 2,577 flows, in 26.3 it is 1,007.
+It shows that two results have the same flows. It does not show that the flows are right, and it does not say where two results differ, only in which kind of row. Five things it cannot tell:
+
+- Which of the three rules of step 6 put an exception. If one of them no longer puts what another one also puts, nothing shows. An exception that is missing, or stands at another variable, does show.
+- Whether an extension still gives a flow that an ordinary call gives as well. In 26.2 these are 269,111 arguments and 2,577 results, in 26.3 it is 291,132 and 1,007.
+- If two rules or extensions give the same flow, the solver names the one that came first. So two equal results could differ in these names, and the digest with them. No two results have shown this yet, and the file
+  does not say where it could happen.
 - The file also gives a sum for each kind of row. Only the number of rows is compared with it, not the sum.
 - If a target gives its argument back and has no other row for its result, a second missing row at the same call can go unseen.
 

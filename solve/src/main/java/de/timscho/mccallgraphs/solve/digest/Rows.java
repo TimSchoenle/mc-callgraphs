@@ -72,6 +72,11 @@ final class Rows implements Closeable {
                 : Arrays.stream(text.split(",", -1)).mapToInt(Integer::parseInt);
     }
 
+    /** The objects of a set, which a row writes as {@code [1,2,3]}. */
+    static IntStream objects(final String text) {
+        return numbers(text.substring(1, text.length() - 1));
+    }
+
     @Override
     public void close() throws IOException {
         this.in.close();

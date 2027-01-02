@@ -24,6 +24,7 @@ public final class DigestProgram {
 
     private static void write(final FlowDigest made, final PrintStream out) {
         made.lines().forEach(out::println);
+        made.apart().forEach(line -> out.println(FlowDigest.APART + line));
         made.faults().forEach((kind, count) -> out.println(FlowDigest.FAULT + count + ": " + kind));
         out.println(LAST + made.digest());
     }

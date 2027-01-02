@@ -29,6 +29,7 @@ public final class SmallSolve {
     private static final String CODE = """
             M a/A#call(La/I;La/O;)V s- this=-1 params=[0,1] returns=[] numbers=[]
             I 3@4 10 2 0 [1] a.I#run (La/O;)La/O; interface
+            K 4@9 11 8 2 a.O
             M a/B#run(La/O;)La/O; -- this=2 params=[0] returns=[1] numbers=[]
             M a/C#run(La/O;)La/O; -- this=2 params=[0] returns=[1] numbers=[]
             """;
@@ -41,11 +42,12 @@ public final class SmallSolve {
     /** Rows that stand in both orders of the work, with the numbers of sets, lists and relays left open. */
     private static final String AT_NO_HUB = """
             relay %3$s p.Keeper(v:0:6:0) %1$s
-            list 0 2
+            list 0 %4$s
             of flow PLUGIN p.Plug ARRAY_LOAD * v:0:5:0 -
             of flow PLUGIN p.Plug OTHER * a:9 other:p.Filter:%2$s
             uses a:7 0
             flow PLUGIN p.Plug PARAMETER_PASSING v:0:1:0 v:3:0:0 -
+            flow PLUGIN p.Plug ARRAY_LOAD v:0:8:0 v:0:9:0 -
             flow PLUGIN p.Plug INSTANCE_LOAD x:%3$s v:0:3:0 -
             flow PLUGIN p.Plug RETURN v:3:1:0 v:0:4:0 type:a.O
             put CLONE - a:8 %2$s
@@ -74,22 +76,25 @@ public final class SmallSolve {
                 flow HUB_RELAY - RETURN v:4:1:0 x:1 -
                 flow HUB_RELAY - RETURN x:1 v:0:2:0 type:a.O
                 flow PLUGIN p.Plug RETURN v:4:1:0 v:0:2:0 type:a.O
+                flow PLUGIN p.Plug RETURN v:2:1:0 v:0:2:0 type:java.lang.Object
                 flow PASSED_ARGUMENT - RETURN v:1:1:0 v:0:2:0 -
                 flow HUB_RELAY - PARAMETER_PASSING v:0:7:0 x:2 -
                 flow HUB_RELAY - PARAMETER_PASSING x:2 v:1:0:0 type:a.O
                 flow HUB_RELAY - PARAMETER_PASSING x:2 v:2:0:0 -
                 put PLUGIN pascal.taie.analysis.pta.plugin.exception.ClassStartPlaces a:7 1
-                """, AT_NO_HUB.formatted(0, 1, 3));
+                put PLUGIN pascal.taie.analysis.pta.core.solver.CloneChecks a:6 0
+                """, beside(AT_NO_HUB.formatted(0, 1, 3, 3)));
     }
 
     /**
-     * The same result in another order: other numbers, E met alone and so at no hub, no hub for the added call, and the
-     * other one of two plug-ins was the first to put an exception. The call came before the plug-in and the rule that give
+     * The same result in another order: other numbers, E met alone and so at no hub, no hub for the added call, no flow of
+     * some types where one of all came first, and the
+     * exceptions of a variable went out while other plug-ins were at work, once divided between two. The call came before the plug-in and the rule that give
      * the same results, so the solver kept no row of them.
      */
     static List<String> rowsOfAnotherOrder() {
         final List<String> others =
-                new ArrayList<>(AT_NO_HUB.formatted(5, 4, 7).lines().toList());
+                new ArrayList<>(AT_NO_HUB.formatted(5, 4, 7, 2).lines().toList());
         // Within a list, and after the rows that say what a number stands for, any order is good.
         final String one = others.remove(2);
         others.add(3, one);
@@ -97,6 +102,8 @@ public final class SmallSolve {
         others.add(5, last);
         return joined("""
                 set 4 [3]
+                set 6 [1,2]
+                set 8 [2]
                 nodes 9 1:0,2:0
                 set 5 [1,2]
                 relay 6 CallHubRelay(0[3@4]{9};-1) 4
@@ -112,7 +119,20 @@ public final class SmallSolve {
                 flow ADDED_STATEMENT p.Plug PARAMETER_PASSING v:0:7:0 v:2:0:0 -
                 flow ADDED_STATEMENT p.Plug PARAMETER_PASSING v:0:7:0 v:1:0:0 type:a.O
                 put PLUGIN pascal.taie.analysis.pta.plugin.exception.ExceptionAnalysis a:7 4
+                put PLUGIN pascal.taie.analysis.pta.plugin.exception.ExceptionAnalysis a:6 8
+                put PLUGIN pascal.taie.analysis.pta.core.solver.CloneChecks a:6 6
                 """, String.join("\n", others));
+    }
+
+    /** With the flows that let only some types through and came before one between the same variables that lets all through. */
+    private static String beside(final String rows) {
+        return rows.replace("of flow PLUGIN p.Plug ARRAY_LOAD * v:0:5:0 -", """
+                        of flow PLUGIN p.Plug ARRAY_LOAD * v:0:5:0 -
+                        of flow PLUGIN p.Plug ARRAY_LOAD * v:0:5:0 type:a.O""")
+                .replace("flow PLUGIN p.Plug ARRAY_LOAD v:0:8:0 v:0:9:0 -", """
+                        flow PLUGIN p.Plug PARAMETER_PASSING v:0:1:0 v:2:0:0 type:a.O
+                        flow PLUGIN p.Other ARRAY_LOAD v:0:8:0 v:0:9:0 type:a.O
+                        flow PLUGIN p.Plug ARRAY_LOAD v:0:8:0 v:0:9:0 -""");
     }
 
     private static List<String> joined(final String first, final String second) {
