@@ -30,6 +30,7 @@ Limits on time, memory, and the number of contexts end a run that goes wrong. Th
 | Check | It shows | It does not show |
 |---|---|---|
 | **Libraries.** Somebody has read every library of the run | what a library does by reflection or in native code has been looked at | that the reader was right |
+| **Missing classes.** A class that the code names and the solver did not find is in no file of the release and not in Java, and neither is its package | no file is broken, and none was left unread. The list is made new in every run (`missing-classes.tsv`); the log shows its length and checksum | that the game never asks for such a class from elsewhere, such as from a mod |
 | **Files** (`facts`) | every file is whole, belongs to the same run and fits the others; the stored statements are those of the class files | that the calls are right |
 | **Calls** (`applied`) | each reached call has the targets that the objects in its receiver demand, and each target gets its arguments | that the objects themselves are right |
 | **Flows** (`flows`) | every object is at each place the statements carry it to. In 26.3, 225,378,386 rows were asked, and all of them were answered | that no object is there which does not belong there |

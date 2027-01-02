@@ -31,6 +31,19 @@ record RunFolder(Path root) {
         return this.start().resolve("unread-libraries.txt");
     }
 
+    /**
+     * The names of all classes in the files the run reads. Not in the start, as the files there go into {@link
+     * #recipeFiles}, and that file holds no names of the game.
+     */
+    Path held() {
+        return this.root.resolve("classes-in-files.txt");
+    }
+
+    /** The classes the analysis asked for and did not get. */
+    Path missing() {
+        return this.root.resolve("missing-classes.tsv");
+    }
+
     Path profile() {
         return this.start().resolve("profile.properties");
     }

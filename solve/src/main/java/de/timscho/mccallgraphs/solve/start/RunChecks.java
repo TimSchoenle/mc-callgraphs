@@ -18,6 +18,9 @@ final class RunChecks {
     /** The check that somebody has read every library. */
     static final String LIBRARIES = "every library is read";
 
+    /** The check that no file of the release lacks a class or was left unread. */
+    static final String MISSING = "no missing class is one of the release";
+
     private final Repository repository;
     private final RunFolder folder;
     private final List<Row> rows = new ArrayList<>();
@@ -62,6 +65,7 @@ final class RunChecks {
         checks.world();
         checks.messages();
         checks.rows.add(libraries(folder));
+        checks.rows.add(missing(folder));
         checks.facts();
         checks.calls();
         Table.write(folder.checks(), checks.rows.stream().map(Row::toString).toList());
@@ -132,6 +136,13 @@ final class RunChecks {
     static Row libraries(final RunFolder folder) throws IOException {
         final int unread = Table.lines(folder.unread()).size();
         return row(LIBRARIES, unread == 0, "not read: " + unread + " libraries");
+    }
+
+    /** A class that is named and was not found must belong to a library the release does not have. */
+    static Row missing(final RunFolder folder) throws IOException {
+        final MissingClasses missing = MissingClasses.of(folder.log(), folder.held());
+        Table.write(folder.missing(), missing.lines());
+        return row(MISSING, missing.broken().isEmpty(), missing.said());
     }
 
     /** The result must be as the run left it. */

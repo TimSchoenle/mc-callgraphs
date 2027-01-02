@@ -71,6 +71,7 @@ final class SolveStart {
         final SolveStart start = new SolveStart(repository, folder, files);
         final RunProfile profile = start.settings();
         start.notes();
+        Table.write(folder.held(), MissingClasses.held(files));
         start.command(heap, profile);
         Table.write(folder.report(), start.report);
         return List.copyOf(start.report);
