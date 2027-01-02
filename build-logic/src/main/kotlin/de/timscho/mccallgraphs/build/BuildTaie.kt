@@ -66,11 +66,13 @@ abstract class BuildTaie : DefaultTask() {
         if (head.toString(Charsets.UTF_8).trim() != id) {
             throw GradleException("fetched $head instead of $id")
         }
+        val order = File(temporaryDir, "order.init.gradle")
+        order.writeText(SORTED_SOURCES)
         val windows = System.getProperty("os.name").startsWith("Windows")
         run(
             folder,
             if (windows) File(folder, "gradlew.bat").path else File(folder, "gradlew").path,
-            "--no-daemon", "--no-configuration-cache", "--console=plain", "publishToMavenLocal", "-x", "test", "-x", "javadoc",
+            "--init-script", order.path, "--no-daemon", "--no-configuration-cache", "--console=plain", "publishToMavenLocal", "-x", "test", "-x", "javadoc",
             "-Dmaven.repo.local=${target.get().asFile}",
             "-PprojectGroupId=com.github.TimSchoenle", "-PprojectArtifactId=Tai-e", "-PprojectVersion=$id",
             *onlyJava(),
@@ -96,5 +98,23 @@ abstract class BuildTaie : DefaultTask() {
             workingDir = folder
             commandLine(*command)
         }
+    }
+
+    private companion object {
+        /**
+         * Gives the compiler the source files sorted by name. Gradle hands them on as the file system lists them, and that order differs from machine to machine. It reaches the class files:
+         * for a sealed type without `permits`, the compiler lists the subtypes in the order it meets them.
+         */
+        val SORTED_SOURCES =
+            """
+            allprojects { project ->
+                afterEvaluate {
+                    tasks.withType(JavaCompile).configureEach { task ->
+                        def root = project.projectDir.toPath()
+                        task.source = task.source.files.sort { root.relativize(it.toPath()).toString().replace('\\', '/') }
+                    }
+                }
+            }
+            """.trimIndent()
     }
 }

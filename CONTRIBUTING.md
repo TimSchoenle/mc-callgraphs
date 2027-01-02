@@ -55,6 +55,9 @@ To renew them:
 
 A graph names the jar it was made with. After a change of these checksums, graphs made before count as made by another solver.
 
+The jar must not depend on the machine. Gradle hands the sources to the compiler in the order the file system lists them, and that order can change a class file. So the task `taie` sorts them
+by their path first, with "/" on every system.
+
 ### The Java the tests run on
 
 Many tests solve a small program together with the Java they run on, and compare the graph with a recorded one. With another Java, the graph can be another one. So everything here uses one
