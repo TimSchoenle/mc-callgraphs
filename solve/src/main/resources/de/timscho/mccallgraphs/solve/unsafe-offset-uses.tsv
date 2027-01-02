@@ -2,7 +2,9 @@
 # The offset sites of Unsafe in the analysed program that UnsafeOffsetUses does not accept by their form, each read by
 # hand (premise field-offsets-have-a-field, the option unsafe-sun-misc-offsets): every site of jdk.internal.misc.Unsafe, and every
 # other site that is no call of sun.misc.Unsafe with only a Field parameter. A run with the option whose jars hold such
-# a site in a method that is missing here, or whose code is not the one that was read, is refused. Read in the jars of
+# a site in a method whose code is not the one that was read, is refused. For a method that is missing here the run finds
+# the fields in the bytecode itself (UnsafeOffsetUses#made) and says so; it is refused only where the bytecode does not
+# tell them and not every field may count. Read in the jars of
 # 26.3 as Java 25 reads them (sites and digests measured). The jar name holds its version.
 # Every jdk.internal.misc site below obtains offsets of fields that have a Field object and of no record class:
 # jdk.internal.misc.Unsafe does not refuse record fields as sun.misc.Unsafe does, so the record clause of the option
@@ -13,7 +15,7 @@
 # them to its universe at each offset call of the method, beside the fields the call names by constants loaded right
 # before it: it reads them from the bytecode only, never from the objects the call's argument holds. With that option
 # a run is refused whose jars hold an offset call of any form (or a method handle of one) that names its field by no
-# such constants in a method without this column. A method of a key with that column must be a row in every jar that
+# such constants in a method that has a row here without this column. A method of a key with that column must be a row in every jar that
 # has it with an offset site, of any form, with its code.
 # The word "derived" in the last column marks a row whose fields were derived from the bytecode (UnsafeOffsetDerivation): with option unsafe-offset-universe each run derives them again from its jars and its JDK
 # and is refused when the derivation stops or gives other fields, other "callers" or "pin" rows, or a method without a row.

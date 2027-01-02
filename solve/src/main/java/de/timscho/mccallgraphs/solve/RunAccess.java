@@ -19,6 +19,12 @@ public final class RunAccess {
     private static final int REPORT_SECONDS = 60;
     private static final int WIDE_CALL = 845;
 
+    /** The start of a line of the log about a method whose offsets the run read itself. */
+    public static final String OFFSETS_SETTLED = UnsafeOffsetUses.SETTLED;
+
+    /** Its end if the bytecode does not tell the field. */
+    public static final String EVERY_FIELD = UnsafeOffsetUses.EVERY_FIELD;
+
     private RunAccess() {}
 
     /**

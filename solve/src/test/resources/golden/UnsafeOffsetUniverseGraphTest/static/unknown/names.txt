@@ -1,0 +1,16 @@
+fixture/Driver#main([Ljava/lang/String;)V
+fixture/Driver#server()Lfixture/Driver$Server;
+fixture/Driver#store(Ljava/lang/Object;Ljava/lang/Object;)V
+fixture/Driver#unknown(Ljava/lang/String;)V
+fixture/Foo#<init>()V
+fixture/Late#<init>()V
+fixture/Late#run()V
+fixture/Other#<init>()V
+fixture/Stored#<init>()V
+fixture/Stored#run()V
+java/lang/Class#forName(Ljava/lang/String;)Ljava/lang/Class;
+java/lang/Class#getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
+java/lang/Class#getDeclaredFields()[Ljava/lang/reflect/Field;
+java/lang/IllegalStateException#<init>(Ljava/lang/Throwable;)V
+java/lang/Object#<init>()V
+java/lang/Throwable#<init>()V

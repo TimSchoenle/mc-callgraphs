@@ -21,7 +21,8 @@ import org.junit.jupiter.api.io.TempDir;
  * never returns ({@code Reflection.fieldFilterMap}: here the fields {@link ClassLoader} declares, inherited by a loader
  * of the fixture that declares none) and no field of a record class (whose offsets {@code sun.misc.Unsafe}'s
  * {@code objectFieldOffset} refuses; {@code jdk.internal.misc.Unsafe}'s does not, so this part rests on the pin
- * {@link UnsafeOffsetUses}, which refuses a run with the option on a site nobody read). Every access takes its offset
+ * {@link UnsafeOffsetUses}, which refuses a run with the option on a site whose field neither a row nor the bytecode
+ * tells). Every access takes its offset
  * from a non-final field, so it is coarse. Without the option a store through such an access reaches those fields and a
  * load reads them; with it neither does, and an access on a plain object still reaches that object's own field.
  */
@@ -93,14 +94,17 @@ class UnsafeSunMiscOffsetsGraphTest {
             }
             """;
 
-    /** A fixture whose only offset site is one of {@code jdk.internal.misc.Unsafe} that no list row covers. */
+    /**
+     * A fixture whose only offset site is one of {@code jdk.internal.misc.Unsafe} that no list row covers and whose
+     * bytecode does not tell the field.
+     */
     private static final String UNREAD = """
             package fixture;
 
             import jdk.internal.misc.Unsafe;
 
             public final class Driver {
-                static Object held;
+                static java.lang.reflect.Field held;
 
                 public static void main(String[] args) {
                     offset();
@@ -108,7 +112,7 @@ class UnsafeSunMiscOffsetsGraphTest {
                 }
 
                 static long offset() {
-                    return Unsafe.getUnsafe().objectFieldOffset(Driver.class, "held");
+                    return Unsafe.getUnsafe().objectFieldOffset(held);
                 }
 
                 static Server server() { return null; }
@@ -154,7 +158,7 @@ class UnsafeSunMiscOffsetsGraphTest {
     }
 
     @Test
-    void withTheOptionAnOffsetSiteNobodyReadRefusesTheRunBeforeTheAnalysis(@TempDir final Path directory)
+    void withTheOptionAnOffsetOfAnUnknownFieldRefusesTheRunBeforeTheAnalysis(@TempDir final Path directory)
             throws IOException {
         final Path jar = VarHandleGraphTest.compile(
                 directory.resolve("fixture"),

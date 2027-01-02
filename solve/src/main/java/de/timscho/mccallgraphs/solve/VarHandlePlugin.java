@@ -6,6 +6,7 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.nio.file.Path;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -1285,7 +1286,12 @@ public final class VarHandlePlugin implements Plugin {
             final String owner = text.substring(0, split);
             final String name = text.substring(split + 1);
             final @Nullable Collection<JField> tokenFields;
-            if ("*".equals(owner)) {
+            if (UnsafeOffsetUses.EVERY_FIELD.equals(text)) {
+                tokenFields = hierarchy
+                        .allClasses()
+                        .flatMap(type -> type.getDeclaredFields().stream())
+                        .toList();
+            } else if ("*".equals(owner)) {
                 tokenFields = hierarchy
                         .allClasses()
                         .flatMap(type -> type.getDeclaredFields().stream())
@@ -1644,7 +1650,10 @@ public final class VarHandlePlugin implements Plugin {
             // A malformed row cannot reach here: CallGraphRun reads every row of the list before the analysis
             // whenever unsafe-sun-misc-offsets is set, which the universe rests on.
             try {
+                final List<Path> client =
+                        UpcallPlugin.paths(World.get().getOptions().getAppClassPath());
                 this.universe = new OffsetUniverse(UnsafeOffsetUses.namedFields(
+                        client.getFirst(),
                         UpcallPlugin.paths(World.get().getOptions().getClassPath())));
             } catch (final IOException e) {
                 diagnose(UNIVERSE_STANDS_DOWN, "the list " + UnsafeOffsetUses.LIST + " cannot be read: " + e);

@@ -200,7 +200,7 @@ class UnsafeOffsetUsesTest {
     void theFieldsColumnNamesTheFieldsOfAMethodOnce() {
         assertThat(UnsafeOffsetUses.namedFields(
                         List.of(line("a.jar", "p/A#m()J", "\tp.B#f,p.C#g,p.B#f"), line("a.jar", "p/A#n()J", ""))))
-                .containsExactly(Map.entry("p/A#m()J", List.of("p.B#f", "p.C#g")));
+                .contains(Map.entry("p/A#m()J", List.of("p.B#f", "p.C#g")));
     }
 
     /** Two releases of a library may declare other fields: only the rows of the program's own jars name any. */
@@ -261,7 +261,7 @@ class UnsafeOffsetUsesTest {
                         line("b.jar", "p/A#n()J", "\tp.B#g"),
                         line("a.jar", "p/A#o()J", "\tp.B#f"),
                         line("b.jar", "p/A#o()J", "\tp.B#f"))))
-                .containsExactly(Map.entry("p/A#o()J", List.of("p.B#f")));
+                .contains(Map.entry("p/A#o()J", List.of("p.B#f")));
     }
 
     @Test
@@ -505,25 +505,32 @@ class UnsafeOffsetUsesTest {
     }
 
     @Test
-    void aRunWithTheUniverseRefusesAnOffsetCallThatNamesItsFieldByNoConstantsAndHasNoRow() throws IOException {
+    void anOffsetCallWithoutARowThatNothingTellsTheFieldOfMayMeanEveryField() throws IOException {
         final Path unnamed = VarHandleGraphTest.compile(root.resolve("unnamed"), "fixture", """
                 package fixture;
 
                 import java.lang.reflect.Field;
 
                 final class Late {
+                    static Field stored;
+
                     static long offset(sun.misc.Unsafe unsafe, Field field) {
                         return unsafe.objectFieldOffset(field);
+                    }
+
+                    static long any(sun.misc.Unsafe unsafe) {
+                        return offset(unsafe, stored);
                     }
                 }
 
                 public final class Driver { }
                 """);
-        assertThat(UnsafeOffsetUses.refusals(unnamed, List.of(), true))
-                .singleElement()
-                .satisfies(text -> assertThat(text)
-                        .contains("fixture/Late#offset", "names its field by no constants", UNNAMED_FIELD_CALL));
+        assertThat(UnsafeOffsetUses.refusals(unnamed, List.of(), true)).isEmpty();
         assertThat(UnsafeOffsetUses.refusals(unnamed, List.of(), false)).isEmpty();
+        assertThat(UnsafeOffsetUses.namedFields(unnamed, List.of()))
+                .contains(Map.entry(
+                        "fixture/Late#offset(Lsun/misc/Unsafe;Ljava/lang/reflect/Field;)J",
+                        List.of(UnsafeOffsetUses.EVERY_FIELD)));
     }
 
     @Test
@@ -557,7 +564,8 @@ class UnsafeOffsetUsesTest {
 
     /**
      * The main list names other fields for JOML's {@code checkVector2i} in its two versions ({@code BYTES} came with the
-     * later one): the check of a program takes those of the jar it has, so it does not miss the method's fields.
+     * later one): the check of a program takes those of the jar it has. Other code in a jar with rows is refused; a jar
+     * without rows is settled by the run itself.
      */
     @Test
     void aRunTakesTheFieldsOfTheRowsOfItsOwnJarsOnly() throws IOException {
@@ -591,8 +599,10 @@ class UnsafeOffsetUsesTest {
         assertThat(UnsafeOffsetUses.refusals(client, List.of(listed), true))
                 .anySatisfy(text -> assertThat(text).contains("checkVector2i", "has no row of it in joml-1.10.8.jar"))
                 .noneMatch(text -> text.contains(unnamed));
-        assertThat(UnsafeOffsetUses.refusals(client, List.of(unlisted), true))
-                .anySatisfy(text -> assertThat(text).contains("checkVector2i", "joml-0.jar", unnamed));
+        assertThat(UnsafeOffsetUses.refusals(client, List.of(unlisted), true)).isEmpty();
+        assertThat(UnsafeOffsetUses.namedFields(client, List.of(unlisted)))
+                .contains(Map.entry(
+                        "org/joml/MemUtil$MemUtilUnsafe#checkVector2i()J", List.of(UnsafeOffsetUses.EVERY_FIELD)));
     }
 
     private static String line(final String library, final String method, final String fields) {

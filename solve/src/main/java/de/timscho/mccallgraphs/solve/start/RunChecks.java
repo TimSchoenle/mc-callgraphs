@@ -1,5 +1,7 @@
 package de.timscho.mccallgraphs.solve.start;
 
+import de.timscho.mccallgraphs.solve.RunAccess;
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -23,6 +25,8 @@ final class RunChecks {
 
     /** The check that no class is missing that belongs to a file of the release. */
     static final String MISSING = "no missing class is one of the release";
+
+    private static final String OFFSETS = "fields of memory offsets";
 
     private final Repository repository;
     private final RunFolder folder;
@@ -73,6 +77,7 @@ final class RunChecks {
         checks.messages();
         checks.rows.add(libraries(folder));
         checks.rows.add(natives(folder));
+        checks.rows.add(offsets(folder));
         checks.rows.add(missing(folder));
         checks.facts();
         checks.calls();
@@ -159,6 +164,24 @@ final class RunChecks {
                 .filter(line -> line.startsWith(OpenNatives.Reason.UNREAD.words() + "\t"))
                 .count();
         return row(NATIVES, unread == 0, "not read: " + unread + " of " + found.size() + " native methods");
+    }
+
+    /**
+     * Says for how many methods the run read from the bytecode which fields their memory offsets mean. That is no fault:
+     * where the bytecode does not tell, every field counts, so the graph is wider and nothing is missing.
+     */
+    static Row offsets(final RunFolder folder) throws IOException {
+        int settled = 0;
+        int wide = 0;
+        try (BufferedReader log = LogText.open(folder.log())) {
+            for (String line = log.readLine(); line != null; line = log.readLine()) {
+                if (line.contains(RunAccess.OFFSETS_SETTLED)) {
+                    settled++;
+                    wide += line.endsWith(": " + RunAccess.EVERY_FIELD) ? 1 : 0;
+                }
+            }
+        }
+        return row(OFFSETS, true, settled + " methods without a row, every field for " + wide + " of them");
     }
 
     /** A class that is named and was not found must belong to a library the release does not have. */

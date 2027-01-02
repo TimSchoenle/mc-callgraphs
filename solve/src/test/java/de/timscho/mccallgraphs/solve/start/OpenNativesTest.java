@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.timscho.mccallgraphs.solve.RunAccess;
 import java.io.IOException;
 import java.lang.classfile.ClassBuilder;
 import java.lang.classfile.ClassFile;
@@ -136,6 +137,21 @@ class OpenNativesTest {
                                 calling(ClassDesc.of("java.lang.Runnable").arrayType())
                                         .andThen(type -> type.withInterfaceSymbols(ClassDesc.of("java.lang.Runnable"))))
                         .values()));
+    }
+
+    @Test
+    void theCheckCountsTheOffsetsTheRunReadItself() throws IOException {
+        final RunFolder one = new RunFolder(this.folder.resolve("offsets"));
+        Files.createDirectories(one.root());
+        Files.writeString(
+                one.log(),
+                "INFO " + RunAccess.OFFSETS_SETTLED + "a#b()V: no offset\nINFO " + RunAccess.OFFSETS_SETTLED
+                        + "a#c()J: " + RunAccess.EVERY_FIELD + "\nanother line\n");
+
+        final RunChecks.Row row = RunChecks.offsets(one);
+
+        assertEquals(RunChecks.Verdict.GREEN, row.verdict());
+        assertTrue(row.said().contains("2 methods without a row, every field for 1 of them"));
     }
 
     @Test

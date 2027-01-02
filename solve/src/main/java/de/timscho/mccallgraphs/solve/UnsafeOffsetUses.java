@@ -37,9 +37,9 @@ import org.objectweb.asm.Type;
  * {@code staticFieldOffset} or {@code staticFieldBase} is a site: a call, a method handle constant (also as a bootstrap
  * method or its argument), and every string constant that starts with such a name (a lookup by name). A call of
  * {@code sun.misc.Unsafe} whose only parameter is a {@code Field} is the form the premise names and is accepted. Every
- * other site, every site of {@code jdk.internal.misc.Unsafe} included, must be on the list {@link #LIST} with its jar,
- * its method and the digest of the method's code ({@link CodeDigest}), read by hand: a program with a new or a changed
- * one is refused before the analysis starts, as {@link ForeignUpcalls} refuses an upcall nobody read. A name built at
+ * other site, every site of {@code jdk.internal.misc.Unsafe} included, is on the list {@link #LIST} with its jar,
+ * its method and the digest of the method's code ({@link CodeDigest}), read by hand, or the run finds out itself which
+ * fields it means ({@link #made}). A program with a site that is neither is refused before the analysis starts. A name built at
  * run time is not seen. A row may also name the fields its method's sites obtain offsets of ({@link #namedFields}); the
  * accepted form needs no row, but once a method's key has a row that names fields, every method of that key with a site
  * of any form must be a row with its code ({@link #namingRefusals}). For the option {@code unsafe-offset-universe},
@@ -98,12 +98,25 @@ final class UnsafeOffsetUses {
 
     private static final String NOT_COVERED = "an offset of Unsafe is not covered: ";
 
+    /** The token of every field of the analysed world. Only a run itself makes it ({@link #made}); no row has it. */
+    static final String EVERY_FIELD = "*#*";
+
+    /** The start of a line about a method the run settled itself ({@link #told}). */
+    static final String SETTLED = "offsets read from the bytecode: ";
+
+    private static final String CALL = "call ";
+
+    /** The start of the text of a string that names an offset method, in {@link #scan}. */
+    static final String BY_NAME = "string ";
+
     /** The start of the text of a site the form accepts, in {@link #scan}. */
     static final String ACCEPTED = "accepted ";
 
     /** The texts of the offset sites the derivation traces ({@link #derivedRefusals}). */
     private static final Set<String> TRACED = Set.of(
             ACCEPTED + "call sun/misc/Unsafe#objectFieldOffset(Ljava/lang/reflect/Field;)J",
+            ACCEPTED + "call sun/misc/Unsafe#staticFieldOffset(Ljava/lang/reflect/Field;)J",
+            ACCEPTED + "call sun/misc/Unsafe#staticFieldBase(Ljava/lang/reflect/Field;)Ljava/lang/Object;",
             "call jdk/internal/misc/Unsafe#objectFieldOffset(Ljava/lang/reflect/Field;)J");
 
     /** The start of the text of a reference to a method whose row names fields from its callers, in {@link #scan}. */
@@ -178,12 +191,18 @@ final class UnsafeOffsetUses {
         final Set<String> naming = namingMethods(lines);
         final Set<String> callers = callerMethods(lines);
         final Map<Row, List<String>> every = scan(client, libraries, naming, callers);
-        final Set<Row> rows = rows(lines);
-        final List<String> refusals = new ArrayList<>(refusals(unaccepted(every), rows));
+        final Set<Row> rows = new LinkedHashSet<>(rows(lines));
+        final Made made = made(client, libraries, lines);
+        rows.addAll(made.rows());
+        final List<String> refusals = new ArrayList<>(made.stops());
+        refusals.addAll(refusals(unaccepted(every), union(rows, made.stopped())));
         refusals.addAll(namingRefusals(every, rows, naming));
         refusals.addAll(callerRefusals(every, rows, callers));
         if (universe) {
-            refusals.addAll(unnamedRefusals(every, namedFields(lines).keySet()));
+            final Set<String> named = new HashSet<>(namedFields(lines).keySet());
+            named.addAll(made.fields().keySet());
+            made.stopped().forEach(row -> named.add(row.method()));
+            refusals.addAll(unnamedRefusals(every, named));
             refusals.addAll(derivedRefusals(client, libraries, lines, every));
         }
         return List.copyOf(refusals);
@@ -205,6 +224,106 @@ final class UnsafeOffsetUses {
             }
         });
         return List.copyOf(refusals);
+    }
+
+    private static Set<Row> union(final Set<Row> first, final Set<Row> second) {
+        final Set<Row> all = new LinkedHashSet<>(first);
+        all.addAll(second);
+        return all;
+    }
+
+    /**
+     * What a run finds out itself about the methods nobody has read.
+     *
+     * @param rows the methods that are settled
+     * @param fields the fields of each of them by its key, as tokens of the last column; empty for a method that
+     *     obtains no offset
+     * @param wide the keys of the methods whose offsets may be of every field
+     * @param stopped the methods that refuse the run
+     * @param stops why, one text each
+     */
+    record Made(
+            Set<Row> rows, Map<String, List<String>> fields, Set<String> wide, Set<Row> stopped, List<String> stops) {}
+
+    /**
+     * Settles every method with a site that needs a row and has none ({@link UnsafeOffsetDerivation}): a site the form
+     * does not accept, or an offset call that names its field by no constants. A method whose key has a row in another
+     * jar of the program, or with other code, is not settled here: the row names fields for its key, so it stays
+     * refused ({@link #namingRefusals}).
+     *
+     * <p>Where the bytecode does not tell the fields of an offset of {@code sun.misc.Unsafe}, every field counts
+     * ({@value #EVERY_FIELD}): the graph gets wider, and no call is missing. That does not hold for {@code
+     * jdk.internal.misc.Unsafe}, which also gives offsets of fields of records, nor for a lookup of an offset method by
+     * its name. Those refuse the run.
+     *
+     * <p>That also holds for an offset call for which no field is found, for instance in a method that no code calls: only
+     * a method that asks whether an offset method exists, and calls none, has no fields.
+     *
+     * @param client the client's jar, as the analysis reads it
+     * @param libraries the libraries' jars, as the analysis reads them
+     * @param lines the row lines that apply to the program ({@link #applying})
+     * @return what was found
+     * @throws IOException if a jar cannot be read
+     */
+    static Made made(final Path client, final List<Path> libraries, final List<String> lines) throws IOException {
+        final Set<String> rowed = new HashSet<>();
+        lines.forEach(line -> rowed.add(row(line).method()));
+        final Map<Row, List<String>> open = new LinkedHashMap<>();
+        scan(client, libraries).forEach((row, uses) -> {
+            if (!rowed.contains(row.method()) && uses.stream().anyMatch(use -> !use.startsWith(ACCEPTED))) {
+                open.put(row, uses);
+            }
+        });
+        final Made made = new Made(
+                new LinkedHashSet<>(),
+                new LinkedHashMap<>(),
+                new LinkedHashSet<>(),
+                new LinkedHashSet<>(),
+                new ArrayList<>());
+        if (!open.isEmpty()) {
+            final UnsafeOffsetDerivation derivation = new UnsafeOffsetDerivation(client, libraries);
+            open.forEach((row, uses) -> settle(derivation, row, uses, made));
+        }
+        return made;
+    }
+
+    /**
+     * The lines that say which methods a run settles itself, one each, for its log; none if every method has a row.
+     *
+     * @param client the client's jar, as the analysis reads it
+     * @param libraries the libraries' jars, as the analysis reads them
+     * @return the lines
+     * @throws IOException if a list or a jar cannot be read
+     */
+    static List<String> told(final Path client, final List<Path> libraries) throws IOException {
+        return made(client, libraries, applying(lines(), libraries)).fields().entrySet().stream()
+                .map(entry -> SETTLED + entry.getKey() + ": "
+                        + (entry.getValue().isEmpty() ? "no offset" : String.join(",", entry.getValue())))
+                .toList();
+    }
+
+    /** {@link #made} of one method. */
+    private static void settle(
+            final UnsafeOffsetDerivation derivation, final Row row, final List<String> uses, final Made made) {
+        final boolean isSunMisc = uses.stream()
+                .allMatch(use -> use.startsWith(ACCEPTED + CALL + SUN_UNSAFE + "#")
+                        || use.startsWith(UNNAMED + CALL + SUN_UNSAFE + "#"));
+        List<String> fields;
+        try {
+            fields = List.copyOf(derivation.offsetsOf(row.method(), uses));
+        } catch (final IllegalStateException stop) {
+            if (!isSunMisc) {
+                made.stopped().add(row);
+                made.stops()
+                        .add(NOT_COVERED + LIST + " has no row of " + row.method() + " in " + row.library()
+                                + ", and the bytecode does not tell its fields: " + stop.getMessage());
+                return;
+            }
+            made.wide().add(row.method());
+            fields = List.of(EVERY_FIELD);
+        }
+        made.rows().add(row);
+        made.fields().put(row.method(), fields);
     }
 
     /**
@@ -230,7 +349,7 @@ final class UnsafeOffsetUses {
     /**
      * Returns why the rows whose fields are derived from the bytecode ({@value #DERIVED}) are refused: the run derives
      * them again ({@link UnsafeOffsetDerivation}) from every such row whose method is in the jars, a root, and refuses
-     * when the derivation stops, when a root has an offset site other than an {@code objectFieldOffset(Field)} call (the
+     * when the derivation stops, when a root has an offset site the derivation does not trace (the
      * analysis takes the row's fields at every offset call of the method), when a root's fields differ from the list,
      * when the methods that take their callers differ from the rows with {@value #CALLERS} in the jars, when a helper
      * or privileged action the fields rely on has no row with the last column or a row with {@value #PIN} in the jars
@@ -593,16 +712,25 @@ final class UnsafeOffsetUses {
      * it names the same ones, so that a copy of the method in another jar, whose code was read apart, never takes the
      * fields of a row it is not.
      *
+     * @param client the client's jar, as the analysis reads it
      * @param libraries the libraries of the analysed program: the rows of other jars, whose classes may declare other
      *     fields, name nothing here
-     * @return the named fields of each method that has them, in the order of the lists
-     * @throws IOException if a list cannot be read
+     * @return the named fields of each method that has them, in the order of the lists, then those the run finds out
+     *     itself ({@link #made})
+     * @throws IOException if a list or a jar cannot be read
      */
-    static Map<String, List<String>> namedFields(final Collection<Path> libraries) throws IOException {
-        return namedFields(applying(lines(), libraries));
+    static Map<String, List<String>> namedFields(final Path client, final List<Path> libraries) throws IOException {
+        final List<String> lines = applying(lines(), libraries);
+        final Map<String, List<String>> named = new LinkedHashMap<>(namedFields(lines));
+        made(client, libraries, lines).fields().forEach((method, fields) -> {
+            if (!fields.isEmpty()) {
+                named.put(method, fields);
+            }
+        });
+        return named;
     }
 
-    /** {@link #namedFields(Collection)} of the given row lines. */
+    /** The fields that the given row lines name. */
     static Map<String, List<String>> namedFields(final List<String> lines) {
         final Map<String, @Nullable List<String>> named = new LinkedHashMap<>();
         for (final String line : lines) {
@@ -727,7 +855,7 @@ final class UnsafeOffsetUses {
         return "handle " + handle.getOwner() + "#" + handle.getName() + handle.getDesc();
     }
 
-    private static boolean isOffsetName(final String name) {
+    static boolean isOffsetName(final String name) {
         return NAMES.stream().anyMatch(name::startsWith);
     }
 
@@ -943,7 +1071,7 @@ final class UnsafeOffsetUses {
                 this.reference(handle.getOwner(), handle.getName(), handle.getDesc());
             }
             switch (value) {
-                case String text when isOffsetName(text) -> this.found.add("string " + text);
+                case String text when isOffsetName(text) -> this.found.add(BY_NAME + text);
                 case Handle handle -> {
                     if (isOffsetHandle(handle)) {
                         // The analysis follows no call through the handle, so it reads no constants there.

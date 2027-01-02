@@ -101,7 +101,8 @@ class UnsafeOffsetDerivationTest {
 
                 static long withStatic(Field other) throws Exception {
                     Field held = Holder.class.getDeclaredField("h");
-                    return unsafe.objectFieldOffset(held) + unsafe.staticFieldOffset(other);
+                    return unsafe.objectFieldOffset(held)
+                            + unsafe.getClass().getMethod("staticFieldOffset", Field.class).hashCode();
                 }
 
                 static long missing() throws Exception {
@@ -233,7 +234,7 @@ class UnsafeOffsetDerivationTest {
     void aJdkClassThatDoesNotDeclareTheNameStopsTheDerivation() throws IOException {
         assertThatThrownBy(() -> new UnsafeOffsetDerivation(others, List.of()).derive(Set.of(MISSING)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("java/lang/String declares no none in the analysed JDK");
+                .hasMessageContaining("[java/lang/String] declares no [none] in the analysed JDK");
     }
 
     @Test
@@ -250,7 +251,7 @@ class UnsafeOffsetDerivationTest {
     void aRootWithoutAFieldOffsetCallStopsTheDerivation() throws IOException {
         assertThatThrownBy(() -> new UnsafeOffsetDerivation(lwjgl, List.of()).derive(Set.of(MAIN)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("no objectFieldOffset(Field) in " + MAIN);
+                .hasMessageContaining("no offset call in " + MAIN);
     }
 
     @Test

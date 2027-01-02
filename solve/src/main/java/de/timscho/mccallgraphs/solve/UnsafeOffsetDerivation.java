@@ -26,6 +26,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.LdcInsnNode;
@@ -45,15 +46,17 @@ import pascal.taie.config.JdkImage;
 /**
  * The fields column of the rows of {@link UnsafeOffsetUses#LIST} marked {@value UnsafeOffsetUses#DERIVED}, derived from
  * the bytecode of the analysed jars and the analysed JDK ({@link AnalysedJdk}, which the run requires to be the client's
- * Java). A marked row's method is a root: for each of its {@code objectFieldOffset(Field)} calls the
- * {@code Field} argument is followed back through the bytecode (ASM {@link SourceInterpreter} for the producers,
+ * Java). A marked row's method is a root: for each of its offset calls the {@code Field}, or the class and the name, is
+ * followed back through the bytecode (ASM {@link SourceInterpreter} for the producers,
  * {@link SimpleVerifier} for the static types):
  *
  * <ul>
- *   <li>{@code Class#getDeclaredField(name)}: a class constant (or {@code Class.forName} of a constant) and a constant
- *       name give {@code owner#name}, dropped when the owner is a class of the jars that does not declare the name (the
- *       lookup throws), a stop when it is a JDK class that does not; a class that is no constant gives
- *       {@code *#name}; {@code Class#getField(name)} gives {@code *#name};
+ *   <li>{@code Class#getDeclaredField(name)}: a class constant (or {@code Class.forName} of a constant, or the field javac
+ *       keeps a class constant in) and a constant name give {@code owner#name}, nothing when the owner does not declare
+ *       the name (the lookup throws), a stop when no owner does and one is a JDK class; a name that is no constant
+ *       gives every field the owner declares; a class that is no constant gives {@code *#name}, and a stop if the name is
+ *       none either; {@code Class#getField(name)} gives {@code *#name};
+ *   <li>a static helper of the jars that returns the value: what it returns, its parameters those of this one call;
  *   <li>an element of {@code Class#getDeclaredFields()} (also returned by a static helper of its parameter) gives
  *       {@code T+#*}, T the class or, for {@code getClass()} of a value, its static type ({@code getSuperclass()} stays
  *       in T+);
@@ -73,8 +76,11 @@ final class UnsafeOffsetDerivation {
     private static final String CLASS = "java/lang/Class";
     private static final String OBJECT = "java/lang/Object";
     private static final String CLASS_FILE = ".class";
-    private static final String FIELD_OFFSET = "objectFieldOffset";
-    private static final String FIELD_OFFSET_DESCRIPTOR = "(Ljava/lang/reflect/Field;)J";
+    private static final Set<String> OF_A_FIELD = Set.of(
+            "objectFieldOffset(Ljava/lang/reflect/Field;)J",
+            "staticFieldOffset(Ljava/lang/reflect/Field;)J",
+            "staticFieldBase(Ljava/lang/reflect/Field;)Ljava/lang/Object;");
+    private static final String OF_A_NAME = "objectFieldOffset(Ljava/lang/Class;Ljava/lang/String;)J";
     private static final List<String> OWNERS = List.of("sun/misc/Unsafe", "jdk/internal/misc/Unsafe");
     private static final String GET_DECLARED_FIELD =
             CLASS + "#getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;";
@@ -82,6 +88,9 @@ final class UnsafeOffsetDerivation {
     private static final String GET_DECLARED_FIELDS = CLASS + "#getDeclaredFields()[Ljava/lang/reflect/Field;";
     private static final String GET_SUPERCLASS = CLASS + "#getSuperclass()Ljava/lang/Class;";
     private static final String FOR_NAME = CLASS + "#forName(Ljava/lang/String;)Ljava/lang/Class;";
+    private static final String FOR_NAME_OF_LOADER =
+            CLASS + "#forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;";
+    private static final String CLASS_TYPE = "Ljava/lang/Class;";
     private static final String DO_PRIVILEGED =
             "java/security/AccessController#doPrivileged(Ljava/security/PrivilegedAction;)Ljava/lang/Object;";
     private static final String INVOKE =
@@ -104,6 +113,12 @@ final class UnsafeOffsetDerivation {
     private final Set<String> watched = new LinkedHashSet<>();
     private final Set<String> active = new HashSet<>();
 
+    /** The static helpers that are being read, each with the call whose result is wanted. */
+    private final Map<String, Call> bound = new HashMap<>();
+
+    /** A call in a method, by the index of its instruction. */
+    private record Call(Code code, int index) {}
+
     /**
      * What the derivation gives.
      *
@@ -115,10 +130,40 @@ final class UnsafeOffsetDerivation {
      */
     record Derivation(Map<String, Set<String>> fields, Set<String> callers, Set<String> watched, Set<String> pinned) {}
 
-    /** The classes a {@code Class} value may be: exactly, with their subclasses (trees), or unknown. */
-    private record Classes(Set<String> exact, Set<String> trees, boolean unknown) {
+    /**
+     * The classes a {@code Class} value may be: exactly these, these with their subclasses (trees), a superclass of
+     * these (above), or unknown.
+     */
+    private record Classes(Set<String> exact, Set<String> trees, Set<String> above, boolean unknown) {
+
         private static Classes none() {
-            return new Classes(new LinkedHashSet<>(), new LinkedHashSet<>(), false);
+            return new Classes(Set.of(), Set.of(), Set.of(), false);
+        }
+
+        private static Classes notKnown() {
+            return new Classes(Set.of(), Set.of(), Set.of(), true);
+        }
+
+        private static Classes exactly(final Set<String> types) {
+            return new Classes(Set.copyOf(types), Set.of(), Set.of(), false);
+        }
+
+        private static Classes ofAll(final List<Classes> all) {
+            final Set<String> exact = new LinkedHashSet<>();
+            final Set<String> trees = new LinkedHashSet<>();
+            final Set<String> above = new LinkedHashSet<>();
+            boolean unknown = false;
+            for (final Classes one : all) {
+                exact.addAll(one.exact);
+                trees.addAll(one.trees);
+                above.addAll(one.above);
+                unknown |= one.unknown;
+            }
+            return new Classes(exact, trees, above, unknown);
+        }
+
+        private boolean isExact() {
+            return !this.unknown && this.trees.isEmpty() && this.above.isEmpty();
         }
     }
 
@@ -183,6 +228,147 @@ final class UnsafeOffsetDerivation {
             }
         }
         return new Derivation(fields, Set.copyOf(this.callers), Set.copyOf(this.watched), Set.copyOf(this.pinned));
+    }
+
+    /**
+     * The fields a method's sites may obtain offsets of, for a method nobody has read.
+     *
+     * @param key the method's key
+     * @param uses its sites, as {@link UnsafeOffsetUses#scan} gives them
+     * @return the field tokens; none if the method only asks whether an offset method exists
+     * @throws IllegalStateException if the bytecode does not tell them, with the reason
+     */
+    Set<String> offsetsOf(final String key, final List<String> uses) {
+        final Code code = this.code(key);
+        final boolean asks = uses.stream().anyMatch(use -> use.startsWith(UnsafeOffsetUses.BY_NAME));
+        if (asks) {
+            this.requireOnlyAsked(
+                    code,
+                    uses.stream()
+                            .filter(use -> use.startsWith(UnsafeOffsetUses.BY_NAME))
+                            .count());
+        }
+        if (uses.stream().anyMatch(use -> use.startsWith("handle "))) {
+            throw new IllegalStateException("a method handle of an offset method in " + key);
+        }
+        if (asks && uses.stream().allMatch(use -> use.startsWith(UnsafeOffsetUses.BY_NAME))) {
+            return Set.of();
+        }
+        final Set<String> tokens = this.derive(Set.of(key)).fields().getOrDefault(key, Set.of());
+        if (uses.stream().anyMatch(use -> use.startsWith("call jdk/internal/misc/Unsafe#"))) {
+            tokens.forEach(this::requireNoRecord);
+        }
+        return tokens;
+    }
+
+    /**
+     * Requires that each string of an offset method's name goes straight into a lookup of a method of that name whose
+     * result nothing uses: then the code only asks whether the method exists, and obtains no offset.
+     *
+     * @param names how often the code holds such a name, in any form; one that is no plain string, such as an argument
+     *     of an invokedynamic, stops the derivation
+     */
+    private void requireOnlyAsked(final Code code, final long names) {
+        final Map<AbstractInsnNode, Set<AbstractInsnNode>> users = new HashMap<>();
+        try {
+            new Analyzer<>(new UserInterpreter(users)).analyze(code.owner.name, code.method);
+        } catch (final AnalyzerException e) {
+            throw new IllegalStateException("the code of " + code.key() + " cannot be analysed: " + e, e);
+        }
+        final List<LdcInsnNode> read = offsetNames(code);
+        if (read.size() != names) {
+            throw new IllegalStateException(
+                    "the name of an offset method stands where no lookup can be read in " + code.key());
+        }
+        for (final LdcInsnNode insn : read) {
+            for (final AbstractInsnNode user : users.getOrDefault(insn, Set.of())) {
+                final String target = target(user);
+                final boolean isLookup =
+                        target.startsWith(CLASS + "#getMethod(") || target.startsWith(CLASS + "#getDeclaredMethod(");
+                if (!isLookup || users.containsKey(user)) {
+                    throw new IllegalStateException("the name " + insn.cst
+                            + " is used for more than the question whether" + " such a method exists in " + code.key());
+                }
+            }
+        }
+    }
+
+    /** The plain strings of a method that are the name of an offset method. */
+    private static List<LdcInsnNode> offsetNames(final Code code) {
+        final List<LdcInsnNode> names = new ArrayList<>();
+        for (final AbstractInsnNode insn : code.method.instructions) {
+            if (insn instanceof LdcInsnNode ldc
+                    && ldc.cst instanceof String text
+                    && UnsafeOffsetUses.isOffsetName(text)) {
+                names.add(ldc);
+            }
+        }
+        return names;
+    }
+
+    /** Notes which instructions use the value an instruction makes; one that is only popped has no user. */
+    private static final class UserInterpreter extends SourceInterpreter {
+
+        private final Map<AbstractInsnNode, Set<AbstractInsnNode>> users;
+
+        private UserInterpreter(final Map<AbstractInsnNode, Set<AbstractInsnNode>> users) {
+            super(Opcodes.ASM9);
+            this.users = users;
+        }
+
+        private void note(final AbstractInsnNode user, final List<? extends SourceValue> values) {
+            for (final SourceValue value : values) {
+                value.insns.forEach(made ->
+                        this.users.computeIfAbsent(made, key -> new HashSet<>()).add(user));
+            }
+        }
+
+        @Override
+        public SourceValue copyOperation(final AbstractInsnNode insn, final SourceValue value) {
+            this.note(insn, List.of(value));
+            return super.copyOperation(insn, value);
+        }
+
+        @Override
+        public SourceValue unaryOperation(final AbstractInsnNode insn, final SourceValue value) {
+            this.note(insn, List.of(value));
+            return super.unaryOperation(insn, value);
+        }
+
+        @Override
+        public SourceValue binaryOperation(
+                final AbstractInsnNode insn, final SourceValue value1, final SourceValue value2) {
+            this.note(insn, List.of(value1, value2));
+            return super.binaryOperation(insn, value1, value2);
+        }
+
+        @Override
+        public SourceValue ternaryOperation(
+                final AbstractInsnNode insn,
+                final SourceValue value1,
+                final SourceValue value2,
+                final SourceValue value3) {
+            this.note(insn, List.of(value1, value2, value3));
+            return super.ternaryOperation(insn, value1, value2, value3);
+        }
+
+        @Override
+        public SourceValue naryOperation(final AbstractInsnNode insn, final List<? extends SourceValue> values) {
+            this.note(insn, values);
+            return super.naryOperation(insn, values);
+        }
+    }
+
+    /** Requires a token that names no field of a record: {@code jdk.internal.misc.Unsafe} gives offsets of those, too. */
+    private void requireNoRecord(final String token) {
+        final String owner =
+                token.substring(0, token.indexOf('#')).replace("+", "").replace('.', '/');
+        if (owner.equals("*")
+                || owner.equals(OBJECT)
+                || this.withSuperclasses(owner).contains("java/lang/Record")) {
+            throw new IllegalStateException(
+                    "an offset of jdk.internal.misc.Unsafe may be of a field of a record: " + token);
+        }
     }
 
     private void load(final Path jar) throws IOException {
@@ -350,22 +536,32 @@ final class UnsafeOffsetDerivation {
         }
     }
 
-    /** The field tokens of the {@code Field} argument of every {@code objectFieldOffset(Field)} call in a root. */
+    /** The field tokens of the argument of every offset call in a root; a call without any stops the derivation. */
     private Set<String> root(final String key) {
         final Code code = this.code(key);
         final Set<String> tokens = new TreeSet<>();
         int calls = 0;
         for (int index = 0; index < code.method.instructions.size(); index++) {
             if (code.method.instructions.get(index) instanceof MethodInsnNode call
-                    && call.name.equals(FIELD_OFFSET)
-                    && call.desc.equals(FIELD_OFFSET_DESCRIPTOR)
-                    && OWNERS.contains(call.owner)) {
+                    && OWNERS.contains(call.owner)
+                    && code.sources[index] != null) {
+                final Set<String> named;
+                if (OF_A_FIELD.contains(call.name + call.desc)) {
+                    named = this.fields(code, index, 0);
+                } else if (OF_A_NAME.equals(call.name + call.desc)) {
+                    named = this.declaredField(code, index);
+                } else {
+                    continue;
+                }
+                if (named.isEmpty()) {
+                    throw new IllegalStateException("an offset call that names no field at " + index + " in " + key);
+                }
                 calls++;
-                tokens.addAll(this.fields(code, index, 0));
+                tokens.addAll(named);
             }
         }
         if (calls == 0) {
-            throw new IllegalStateException("no objectFieldOffset(Field) in " + key);
+            throw new IllegalStateException("no offset call in " + key);
         }
         return tokens;
     }
@@ -482,7 +678,8 @@ final class UnsafeOffsetDerivation {
 
     /**
      * The calls of a method in the jars, which must be static, private or a constructor and have no method handle;
-     * marks it as taking its callers and pins each caller.
+     * marks it as taking its callers and pins each caller. Of a helper that is read for one call ({@link #bound}), only
+     * that call.
      *
      * @param callee the method
      * @param callerCodes receives the code of each calling method
@@ -490,6 +687,11 @@ final class UnsafeOffsetDerivation {
      */
     private List<int[]> callSites(final Code callee, final List<Code> callerCodes) {
         final String key = callee.key();
+        final Call wanted = this.bound.get(key);
+        if (wanted != null) {
+            callerCodes.add(wanted.code());
+            return List.of(new int[] {callerCodes.size() - 1, wanted.index()});
+        }
         if ((callee.method.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) == 0
                 && !callee.method.name.equals("<init>")) {
             throw new IllegalStateException(key + " may be overridden");
@@ -633,7 +835,48 @@ final class UnsafeOffsetDerivation {
         if (insn.getOpcode() == Opcodes.AALOAD) {
             return this.elementFields(code, origin);
         }
+        if (this.isHelper(insn, "L" + FIELD + ";")) {
+            final Set<String> tokens = new TreeSet<>();
+            this.returned(code, origin, (helper, at) -> this.fields(helper, at, 0))
+                    .forEach(tokens::addAll);
+            return tokens;
+        }
         throw new IllegalStateException("a Field from " + describe(insn) + " at " + origin + " in " + code.key());
+    }
+
+    /** What a static helper of the jars returns to one call, each returned value read by the given function. */
+    private <T> List<T> returned(final Code code, final int index, final Returned<T> read) {
+        final MethodInsnNode call = (MethodInsnNode) code.method.instructions.get(index);
+        final Code helper = this.code(call.owner + "#" + call.name + call.desc);
+        if (this.bound.putIfAbsent(helper.key(), new Call(code, index)) != null) {
+            throw new IllegalStateException(helper.key() + " calls itself");
+        }
+        this.pinned.add(helper.key());
+        this.watched.add(helper.key());
+        final List<T> values = new ArrayList<>();
+        try {
+            for (int at = 0; at < helper.method.instructions.size(); at++) {
+                if (helper.method.instructions.get(at).getOpcode() == Opcodes.ARETURN && helper.types[at] != null) {
+                    values.add(read.at(helper, at));
+                }
+            }
+        } finally {
+            this.bound.remove(helper.key());
+        }
+        return values;
+    }
+
+    /** Reads the value on top of the stack before an instruction. */
+    private interface Returned<T> {
+        T at(Code code, int index);
+    }
+
+    /** Whether an instruction calls a static method of the jars with that return type. */
+    private boolean isHelper(final AbstractInsnNode insn, final String returned) {
+        return insn instanceof MethodInsnNode call
+                && call.getOpcode() == Opcodes.INVOKESTATIC
+                && call.desc.endsWith(")" + returned)
+                && this.classes.containsKey(call.owner);
     }
 
     /** The field tokens of an element an {@code AALOAD} reads from a {@code Field[]}. */
@@ -641,40 +884,59 @@ final class UnsafeOffsetDerivation {
         final Set<String> tokens = new TreeSet<>();
         for (final int array : producers(code, load, 1)) {
             for (final int arrayOrigin : this.origins(code, array)) {
+                if (arrayOrigin < 0) {
+                    throw new IllegalStateException("a Field[] from a parameter in " + code.key());
+                }
                 tokens.addAll(this.declaredFields(code, arrayOrigin));
             }
         }
         return tokens;
     }
 
+    /**
+     * The field tokens of a lookup by a class and a name. A name that is no constant may be that of every field the
+     * class declares. A lookup of a name the class does not declare throws, so it gives no offset; but if nothing is
+     * found at all and the class is one of Java, the Java that is read is not the one the code was written for.
+     */
     private Set<String> declaredField(final Code code, final int call) {
-        final Set<String> names = this.strings(code, call, 0);
+        final Names names = this.names(code, call, 0);
         final Classes owners = this.classes(code, call, 1);
+        final boolean known = !owners.unknown() && owners.trees().isEmpty();
+        if (names.unknown() != null && !known) {
+            throw new IllegalStateException(names.unknown());
+        }
         final Set<String> tokens = new TreeSet<>();
-        for (final String name : names) {
-            if (owners.unknown() || !owners.trees().isEmpty()) {
-                tokens.add("*#" + name);
-            }
-            for (final String owner : owners.exact()) {
-                if (declares(this.require(owner), name)) {
-                    tokens.add(owner.replace('/', '.') + "#" + name);
-                } else if (!this.classes.containsKey(owner)) {
-                    throw new IllegalStateException(
-                            owner + " declares no " + name + " in the analysed JDK, in " + code.key());
-                }
-                // A class of the jars that does not declare the name: getDeclaredField throws, no offset.
+        if (!known) {
+            names.constants().forEach(name -> tokens.add("*#" + name));
+        }
+        final Set<String> searched = new LinkedHashSet<>(owners.exact());
+        owners.above().forEach(owner -> searched.addAll(this.withSuperclasses(owner)));
+        searched.forEach(owner -> tokens.addAll(this.fieldsNamed(owner, names)));
+        if (tokens.isEmpty() && !this.classes.keySet().containsAll(searched)) {
+            throw new IllegalStateException(
+                    searched + " declares no " + names.constants() + " in the analysed JDK, in " + code.key());
+        }
+        return tokens;
+    }
+
+    /** The tokens of the fields a class declares under one of the names; of all it declares if a name is unknown. */
+    private Set<String> fieldsNamed(final String owner, final Names names) {
+        final Set<String> tokens = new TreeSet<>();
+        for (final FieldNode field : this.require(owner).fields) {
+            if (names.unknown() != null || names.constants().contains(field.name)) {
+                tokens.add(owner.replace('/', '.') + "#" + field.name);
             }
         }
         return tokens;
     }
 
-    private static boolean declares(final ClassNode node, final String name) {
-        for (final FieldNode field : node.fields) {
-            if (field.name.equals(name)) {
-                return true;
-            }
+    /** A class and its superclasses. */
+    private List<String> withSuperclasses(final String type) {
+        final List<String> found = new ArrayList<>();
+        for (String name = type; name != null; name = this.require(name).superName) {
+            found.add(name);
         }
-        return false;
+        return found;
     }
 
     private Set<String> declaredFields(final Code code, final int origin) {
@@ -687,10 +949,10 @@ final class UnsafeOffsetDerivation {
             }
             return trees(owners);
         }
-        if (insn instanceof MethodInsnNode call
-                && call.getOpcode() == Opcodes.INVOKESTATIC
-                && call.desc.endsWith(")[Ljava/lang/reflect/Field;")) {
-            return this.helperFields(code, origin, call);
+        if (this.isHelper(insn, "[L" + FIELD + ";")) {
+            final Set<String> tokens = new TreeSet<>();
+            this.returned(code, origin, this::arrayFields).forEach(tokens::addAll);
+            return tokens;
         }
         throw new IllegalStateException("a Field[] from " + describe(insn) + " in " + code.key());
     }
@@ -700,58 +962,22 @@ final class UnsafeOffsetDerivation {
         final Set<String> tokens = new TreeSet<>();
         owners.exact().forEach(owner -> tokens.add(owner.replace('/', '.') + "+#*"));
         owners.trees().forEach(owner -> tokens.add(owner.replace('/', '.') + "+#*"));
+        owners.above().forEach(owner -> tokens.add(owner.replace('/', '.') + "+#*"));
         return tokens;
     }
 
-    /**
-     * The fields of a static helper's returned array, for one call: each return must be {@code getDeclaredFields()}
-     * of a parameter, whose classes are those this call passes (the helper's other callers do not reach this call's
-     * result at run time). The helper is watched.
-     */
-    private Set<String> helperFields(final Code code, final int callIndex, final MethodInsnNode call) {
-        final Code helper = this.code(call.owner + "#" + call.name + call.desc);
-        this.pinned.add(helper.key());
-        this.watched.add(helper.key());
+    /** The fields of a {@code Field[]} on top of the stack before an instruction. */
+    private Set<String> arrayFields(final Code code, final int index) {
         final Set<String> tokens = new TreeSet<>();
-        for (int index = 0; index < helper.method.instructions.size(); index++) {
-            if (helper.method.instructions.get(index).getOpcode() == Opcodes.ARETURN && helper.types[index] != null) {
-                for (final int producer : producers(helper, index, 0)) {
-                    for (final int origin : this.origins(helper, producer)) {
-                        tokens.addAll(this.returnedTrees(code, callIndex, call, helper, origin));
-                    }
+        for (final int producer : producers(code, index, 0)) {
+            for (final int origin : this.origins(code, producer)) {
+                if (origin < 0) {
+                    throw new IllegalStateException("a Field[] from a parameter in " + code.key());
                 }
+                tokens.addAll(this.declaredFields(code, origin));
             }
         }
         return tokens;
-    }
-
-    /**
-     * {@link #helperFields} of one origin of a returned value: it must be {@code getDeclaredFields()} of a parameter,
-     * whose classes are those the call passes.
-     */
-    private Set<String> returnedTrees(
-            final Code code, final int callIndex, final MethodInsnNode call, final Code helper, final int origin) {
-        final AbstractInsnNode insn = helper.method.instructions.get(Math.max(origin, 0));
-        if (origin < 0
-                || !(insn instanceof MethodInsnNode lookup)
-                || !(lookup.owner + "#" + lookup.name + lookup.desc).equals(GET_DECLARED_FIELDS)) {
-            throw new IllegalStateException("a helper's Field[] from " + describe(insn) + " in " + helper.key());
-        }
-        final Classes owners = Classes.none();
-        for (final int receiver : producers(helper, origin, 0)) {
-            for (final int parameter : this.origins(helper, receiver)) {
-                if (parameter >= 0) {
-                    throw new IllegalStateException("a helper's lookup of no parameter in " + helper.key());
-                }
-                final Classes passed = this.classes(code, callIndex, argumentFromTop(call.desc, -1 - parameter));
-                if (passed.unknown()) {
-                    throw new IllegalStateException("getDeclaredFields of an unknown class in " + code.key());
-                }
-                owners.exact().addAll(passed.exact());
-                owners.trees().addAll(passed.trees());
-            }
-        }
-        return trees(owners);
     }
 
     private Set<String> privileged(final Code code, final int call) {
@@ -793,42 +1019,56 @@ final class UnsafeOffsetDerivation {
         return true;
     }
 
-    /** The constant strings a {@code String} value may be; a stop at any other. */
-    private Set<String> strings(final Code code, final int index, final int fromTop) {
-        final Set<String> strings = new TreeSet<>();
+    /**
+     * The strings a {@code String} value may be.
+     *
+     * @param constants the constant ones
+     * @param unknown where another one comes from; null if all are constants
+     */
+    private record Names(Set<String> constants, @Nullable String unknown) {}
+
+    private Names names(final Code code, final int index, final int fromTop) {
+        final Set<String> constants = new TreeSet<>();
+        @Nullable String unknown = null;
         for (final int producer : producers(code, index, fromTop)) {
             for (final int origin : this.origins(code, producer)) {
                 if (origin < 0) {
                     final List<Code> callerCodes = new ArrayList<>();
                     for (final int[] site : this.callSites(code, callerCodes)) {
-                        strings.addAll(this.strings(
-                                callerCodes.get(site[0]), site[1], argumentFromTop(code.method.desc, -1 - origin)));
+                        final Names passed = this.names(
+                                callerCodes.get(site[0]), site[1], argumentFromTop(code.method.desc, -1 - origin));
+                        constants.addAll(passed.constants());
+                        unknown = passed.unknown() == null ? unknown : passed.unknown();
                     }
                 } else if (code.method.instructions.get(origin) instanceof LdcInsnNode ldc
                         && ldc.cst instanceof String text) {
-                    strings.add(text);
+                    constants.add(text);
                 } else {
-                    throw new IllegalStateException(
-                            "a name from " + describe(code.method.instructions.get(origin)) + " in " + code.key());
+                    unknown = "a name from " + describe(code.method.instructions.get(origin)) + " in " + code.key();
                 }
             }
         }
-        return strings;
+        return new Names(constants, unknown);
+    }
+
+    /** The constant strings a {@code String} value may be; a stop at any other. */
+    private Set<String> strings(final Code code, final int index, final int fromTop) {
+        final Names names = this.names(code, index, fromTop);
+        if (names.unknown() != null) {
+            throw new IllegalStateException(names.unknown());
+        }
+        return names.constants();
     }
 
     /** The classes a {@code Class} value may be. */
     private Classes classes(final Code code, final int index, final int fromTop) {
-        final Classes found = Classes.none();
-        boolean unknown = false;
+        final List<Classes> found = new ArrayList<>();
         for (final int producer : producers(code, index, fromTop)) {
             for (final int origin : this.origins(code, producer)) {
-                final Classes one = this.classesOf(code, origin);
-                unknown |= one.unknown();
-                found.exact().addAll(one.exact());
-                found.trees().addAll(one.trees());
+                found.add(this.classesOf(code, origin));
             }
         }
-        return new Classes(found.exact(), found.trees(), unknown);
+        return Classes.ofAll(found);
     }
 
     private Classes classesOf(final Code code, final int origin) {
@@ -837,42 +1077,101 @@ final class UnsafeOffsetDerivation {
         }
         final AbstractInsnNode insn = code.method.instructions.get(origin);
         if (insn instanceof LdcInsnNode ldc && ldc.cst instanceof Type type && type.getSort() == Type.OBJECT) {
-            return new Classes(new LinkedHashSet<>(Set.of(type.getInternalName())), new LinkedHashSet<>(), false);
+            return Classes.exactly(Set.of(type.getInternalName()));
         }
-        final String target = target(insn);
+        if (this.isHelper(insn, CLASS_TYPE)) {
+            return Classes.ofAll(this.returned(code, origin, (helper, at) -> this.classes(helper, at, 0)));
+        }
+        if (insn instanceof FieldInsnNode load && load.getOpcode() == Opcodes.GETSTATIC) {
+            return this.stored(load);
+        }
+        return this.classesOfCall(code, origin, target(insn));
+    }
+
+    /** The classes that one of Java's own methods returns. */
+    private Classes classesOfCall(final Code code, final int origin, final String target) {
         if (target.endsWith("#getClass()Ljava/lang/Class;")) {
             final Set<String> types = this.types(code, origin, 0);
-            return types == null
-                    ? new Classes(new LinkedHashSet<>(), new LinkedHashSet<>(), true)
-                    : new Classes(new LinkedHashSet<>(), new LinkedHashSet<>(types), false);
+            return types == null ? Classes.notKnown() : new Classes(Set.of(), types, Set.of(), false);
         }
         if (target.equals(GET_SUPERCLASS)) {
             return this.superclasses(code, origin);
         }
         if (target.equals(FOR_NAME)) {
-            final Set<String> exact = new LinkedHashSet<>();
-            this.strings(code, origin, 0).forEach(name -> exact.add(name.replace('.', '/')));
-            return new Classes(exact, new LinkedHashSet<>(), false);
+            return this.named(code, origin, 0);
         }
-        return new Classes(new LinkedHashSet<>(), new LinkedHashSet<>(), true);
+        if (target.equals(FOR_NAME_OF_LOADER)) {
+            return this.named(code, origin, 2);
+        }
+        return Classes.notKnown();
+    }
+
+    /** The classes of constant names. */
+    private Classes named(final Code code, final int lookup, final int fromTop) {
+        final Names names = this.names(code, lookup, fromTop);
+        final Set<String> exact = new LinkedHashSet<>();
+        names.constants().forEach(name -> exact.add(name.replace('.', '/')));
+        return names.unknown() == null ? Classes.exactly(exact) : Classes.notKnown();
+    }
+
+    /**
+     * The classes a static field holds that javac made for a class constant in old class files ({@code class$...}): what
+     * the methods of its class store there. Only such a field is read, as no source can name it. Nothing but null is
+     * there before, and a lookup on null throws.
+     */
+    private Classes stored(final FieldInsnNode load) {
+        final ClassNode owner = this.node(load.owner);
+        final String field = load.owner + "#" + load.name;
+        if (owner == null
+                || !this.classes.containsKey(load.owner)
+                || owner.fields.stream()
+                        .noneMatch(one -> one.name.equals(load.name) && (one.access & Opcodes.ACC_SYNTHETIC) != 0)
+                || !this.active.add(field)) {
+            return Classes.notKnown();
+        }
+        final List<Classes> stored = new ArrayList<>();
+        try {
+            for (final Map.Entry<String, String> entry : this.classes.entrySet()) {
+                if (!entry.getValue().contains(load.name)) {
+                    continue;
+                }
+                final ClassNode node = this.require(entry.getKey());
+                for (final MethodNode method : node.methods) {
+                    this.addStored(load, node, method, stored);
+                }
+            }
+        } finally {
+            this.active.remove(field);
+        }
+        return Classes.ofAll(stored);
+    }
+
+    /** {@link #stored} in one method. */
+    private void addStored(
+            final FieldInsnNode load, final ClassNode node, final MethodNode method, final List<Classes> stored) {
+        @Nullable Code code = null;
+        for (int index = 0; index < method.instructions.size(); index++) {
+            if (method.instructions.get(index) instanceof FieldInsnNode store
+                    && store.getOpcode() == Opcodes.PUTSTATIC
+                    && store.name.equals(load.name)
+                    && store.owner.equals(load.owner)) {
+                code = code == null ? this.code(node, method) : code;
+                stored.add(this.classes(code, index, 0));
+            }
+        }
     }
 
     /** The classes a parameter of a method may be: those every call of the method in the jars passes. */
     private Classes callerClasses(final Code code, final int parameter) {
         final List<Code> callerCodes = new ArrayList<>();
-        final Classes found = Classes.none();
-        boolean unknown = false;
+        final List<Classes> found = new ArrayList<>();
         for (final int[] site : this.callSites(code, callerCodes)) {
-            final Classes one =
-                    this.classes(callerCodes.get(site[0]), site[1], argumentFromTop(code.method.desc, parameter));
-            unknown |= one.unknown();
-            found.exact().addAll(one.exact());
-            found.trees().addAll(one.trees());
+            found.add(this.classes(callerCodes.get(site[0]), site[1], argumentFromTop(code.method.desc, parameter)));
         }
-        return new Classes(found.exact(), found.trees(), unknown);
+        return Classes.ofAll(found);
     }
 
-    /** The classes {@code Class#getSuperclass()} may give at an instruction: the trees of its receiver's classes. */
+    /** The classes {@code Class#getSuperclass()} may give at an instruction: those above its receiver's classes. */
     private Classes superclasses(final Code code, final int call) {
         // A loop (type = type.getSuperclass()) meets this call again: the superclass of a class of T+ is in T+, so the
         // inner visit adds nothing.
@@ -880,11 +1179,15 @@ final class UnsafeOffsetDerivation {
         if (!this.active.add(at)) {
             return Classes.none();
         }
-        final Classes receiver = this.classes(code, call, 0);
-        this.active.remove(at);
-        final Set<String> trees = new LinkedHashSet<>(receiver.trees());
-        trees.addAll(receiver.exact());
-        return new Classes(new LinkedHashSet<>(), trees, receiver.unknown());
+        final Classes receiver;
+        try {
+            receiver = this.classes(code, call, 0);
+        } finally {
+            this.active.remove(at);
+        }
+        final Set<String> above = new LinkedHashSet<>(receiver.above());
+        above.addAll(receiver.exact());
+        return new Classes(Set.of(), receiver.trees(), above, receiver.unknown());
     }
 
     /** The static classes (no interface, no Object) a value may be an instance of a subclass of; null when unknown. */
@@ -954,7 +1257,7 @@ final class UnsafeOffsetDerivation {
             return null;
         }
         final Classes owners = this.classes(code, lookup, 2);
-        if (owners.unknown() || !owners.trees().isEmpty()) {
+        if (!owners.isExact()) {
             return null;
         }
         final Set<String> types = new LinkedHashSet<>();

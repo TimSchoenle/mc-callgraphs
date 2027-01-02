@@ -41,6 +41,7 @@ Limits on time, memory, and the number of contexts end a run that goes wrong. Th
 | **Gson** | no class that Gson could make was kept out | |
 | **Left calls** | each call of `getClass()` with types left out is marked as open | |
 | **Native methods.** Each native method that could get an object of the game without a rule is harmless by its type, named by no code, in the table of callbacks, or its source was read | no library calls back into the game unseen | that the person who read the source made no mistake |
+| **Fields of memory offsets.** Counts the methods whose offsets the run read from the bytecode itself, and for how many of them every field counts | how much wider the graph may be because of them; never red | |
 | **Losses** | each method that an older graph had and this one lacks has a known cause | that the older graph was right |
 | **Walk back** (`back`) | each object at a place has a way from where it was made, so nothing is there by mistake | |
 

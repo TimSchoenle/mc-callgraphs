@@ -161,7 +161,7 @@ them.
 ### Memory offsets are used for the field they were made for
 <a id="field-offsets-have-a-field"></a>`field-offsets-have-a-field`
 
-**Assumed:** each memory offset of a field that code outside the Java runtime gets hold of belongs to a field Java knows. The other uses of memory offsets were read one by one.
+**Assumed:** each memory offset of a field that code outside the Java runtime gets hold of belongs to a field Java knows. For every other use, and for every use that doesn't name its field directly, either somebody read the code and noted the fields in `unsafe-offset-uses.tsv`, or the run finds the fields in the bytecode itself. Where the bytecode doesn't tell, every field counts. Then the graph is wider, and nothing is missing. The unsafe class inside Java also reaches fields of records, which the analysis leaves out. So there the run is refused instead.
 
 **Why:** anything else is undefined in Java and would crash or corrupt the program.
 

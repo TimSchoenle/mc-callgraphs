@@ -1694,6 +1694,9 @@ public final class CallGraphRun {
         if (!refusals.isEmpty()) {
             throw new IllegalStateException(String.join(System.lineSeparator(), refusals));
         }
+        for (final String line : UnsafeOffsetUses.told(client, libraries)) {
+            LOG.log(System.Logger.Level.INFO, line);
+        }
     }
 
     /**

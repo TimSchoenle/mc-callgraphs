@@ -165,7 +165,8 @@ class UnsafeOffsetUniverseGraphTest {
      * {@code pinnedHelper}, whose row in the test list of read sites names the field ({@code fixture.Base#ref}) and one
      * no {@code Field} object of the program names ({@code fixture.Extra#e}, so the row's own fields are seen), or
      * {@code unreadHelper}, which has no row. The method also has a site whose constants name {@code fixture.Named#n},
-     * which the row does not name: it joins the universe beside the row's fields.
+     * which the row does not name: it joins the universe beside the row's fields. The row also names two constants of
+     * {@code fixture.Base}, as JOML's rows do; the bytecode of the site names none.
      */
     private static final String HELPER = """
             package fixture;
@@ -177,7 +178,7 @@ class UnsafeOffsetUniverseGraphTest {
 
             final class Stored implements Task { public void run() { } }
 
-            class Base { Object ref; }
+            class Base { private static final long serialVersionUID = 1L; static final int SIZE = 8; Object ref; }
 
             final class Holder extends Base { Object other; }
 
@@ -549,8 +550,10 @@ class UnsafeOffsetUniverseGraphTest {
     /** The rule without P5. */
     private static Map<String, Set<String>> alone = Map.of();
 
-    /** The refusal of P5 and the rule on the fixture whose unknown class reaches an offset site with no row. */
-    private static String unknownRefusal = "";
+    /** P5 and the rule on the fixture with an offset site that has no row and whose bytecode does not tell the field. */
+    private static Map<String, Set<String>> wide = Map.of();
+
+    private static final List<String> wideLines = new ArrayList<>();
 
     private static final List<String> universeLines = new ArrayList<>();
     private static final List<String> aloneLines = new ArrayList<>();
@@ -560,17 +563,19 @@ class UnsafeOffsetUniverseGraphTest {
 
     private static final List<String> pinnedLines = new ArrayList<>();
 
-    /** P5 and the rule on the fixture of JOML's {@code sun.misc} read site shape with its row; the refusal without. */
+    /** P5 and the rule on the fixture of JOML's {@code sun.misc} read site shape with its row, and without one. */
     private static Map<String, Set<String>> helper = Map.of();
 
     private static final List<String> helperLines = new ArrayList<>();
-    private static String unreadRefusal = "";
+    private static Map<String, Set<String>> unreadHelper = Map.of();
+    private static final List<String> unreadHelperLines = new ArrayList<>();
 
-    /** P5 and the rule on the fixture of LWJGL's offset site shape with its rows; the refusal without one. */
+    /** P5 and the rule on the fixture of LWJGL's offset site shape with its rows, and without any. */
     private static Map<String, Set<String>> lwjgl = Map.of();
 
     private static final List<String> lwjglLines = new ArrayList<>();
-    private static String unreadLwjglRefusal = "";
+    private static Map<String, Set<String>> unreadLwjgl = Map.of();
+    private static final List<String> unreadLwjglLines = new ArrayList<>();
 
     /** P5 and the rule on the fixture of netty's constant site shape, its field's name and one Foo does not declare. */
     private static Map<String, Set<String>> foreign = Map.of();
@@ -677,20 +682,24 @@ class UnsafeOffsetUniverseGraphTest {
                 "lwjgl",
                 SUN_MISC + UNIVERSE,
                 lwjglLines);
-        unreadLwjglRefusal = refusal(
+        unreadLwjgl = run(
                 VarHandleGraphTest.compile(
                         root.resolve("source-unread-lwjgl"), "fixture", LWJGL.replace("METHOD", "unreadLwjgl")),
-                "unread-lwjgl");
+                "unread-lwjgl",
+                SUN_MISC + UNIVERSE,
+                unreadLwjglLines);
         helper = run(
                 VarHandleGraphTest.compile(
                         root.resolve("source-helper"), "fixture", HELPER.replace("METHOD", "pinnedHelper")),
                 "helper",
                 SUN_MISC + UNIVERSE,
                 helperLines);
-        unreadRefusal = refusal(
+        unreadHelper = run(
                 VarHandleGraphTest.compile(
                         root.resolve("source-unread"), "fixture", HELPER.replace("METHOD", "unreadHelper")),
-                "unread");
+                "unread",
+                SUN_MISC + UNIVERSE,
+                unreadHelperLines);
         final Path joml = VarHandleGraphTest.compile(
                 root.resolve("source-pinned"),
                 "fixture",
@@ -709,17 +718,7 @@ class UnsafeOffsetUniverseGraphTest {
         sunMisc = run(plain, "sun-misc", SUN_MISC, new ArrayList<>());
         universe = run(plain, "universe", SUN_MISC + UNIVERSE, universeLines);
         alone = run(plain, "alone", UNIVERSE, aloneLines);
-        unknownRefusal = refusal(withUnknown, "unknown");
-    }
-
-    /** The text of the refusal of a run with P5 and the rule on a fixture, empty when it is not refused. */
-    private static String refusal(final Path jar, final String name) throws IOException {
-        try {
-            run(jar, name, SUN_MISC + UNIVERSE, new ArrayList<>());
-        } catch (final IllegalStateException refused) {
-            return String.valueOf(refused.getMessage());
-        }
-        return "";
+        wide = run(withUnknown, "unknown", SUN_MISC + UNIVERSE, wideLines);
     }
 
     /** The objects the argument of the offset call in {@code Driver#main} holds, as texts. */
@@ -881,9 +880,12 @@ class UnsafeOffsetUniverseGraphTest {
     }
 
     @Test
-    void anOffsetSiteThatNamesItsFieldByNoConstantsAndHasNoRowRefusesTheRun() {
-        assertThat(unknownRefusal)
-                .contains("fixture/Driver#unknown(Ljava/lang/String;)V", "names its field by no constants");
+    void anOffsetSiteWhoseBytecodeDoesNotTellTheFieldLetsEveryFieldIn() {
+        assertThat(wideLines).noneMatch(line -> line.contains(STAND_DOWN));
+        assertThat(wide.get(BAR)).containsAll(universe.get(BAR));
+        assertThat(wide.get(BAZ)).containsAll(universe.get(BAZ));
+        assertThat(wide.get(OTHER)).contains(STORED);
+        assertThat(wide.get(BACKTRACE)).contains(STORED);
     }
 
     @Test
@@ -926,8 +928,13 @@ class UnsafeOffsetUniverseGraphTest {
     }
 
     @Test
-    void aSiteOfThatShapeWithoutARowRefusesTheRun() {
-        assertThat(unreadRefusal).contains("fixture/Driver#unreadHelper()J", "names its field by no constants");
+    void withoutARowTheSameFieldsAreReadFromTheBytecode() {
+        assertThat(unreadHelperLines).noneMatch(line -> line.contains(STAND_DOWN));
+        // No Field object of the program names this field; only the row does.
+        assertThat(unreadHelper.get("fixture.Extra#e")).isEmpty();
+        final Map<String, Set<String>> ofTheRow = new TreeMap<>(helper);
+        ofTheRow.put("fixture.Extra#e", Set.of());
+        assertThat(unreadHelper).isEqualTo(ofTheRow);
     }
 
     @Test
@@ -939,8 +946,9 @@ class UnsafeOffsetUniverseGraphTest {
     }
 
     @Test
-    void anLwjglShapedSiteWithoutARowRefusesTheRun() {
-        assertThat(unreadLwjglRefusal).contains("fixture/Driver#unreadLwjglOffset(", "names its field by no constants");
+    void anLwjglShapedSiteGivesTheSameFieldsWithoutARow() {
+        assertThat(unreadLwjglLines).noneMatch(line -> line.contains(STAND_DOWN));
+        assertThat(unreadLwjgl).isEqualTo(lwjgl);
     }
 
     @Test
