@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.SortedSet;
 
 /** What the start of a full run must know of the run itself: its main class, its properties and how it reads a jar. */
@@ -81,6 +82,16 @@ public final class RunAccess {
      */
     public static Path view(final Path jar, final Path folder) throws IOException {
         return MultiReleaseJars.view(jar, JAVA, folder);
+    }
+
+    /**
+     * The methods whose callbacks the analysis has in its table, for any version of their library. A library that has such a
+     * method and no row of its own ends the analysis, so no version is needed here.
+     *
+     * @return each method by its class, name and descriptor
+     */
+    public static Set<String> registeringMethods() {
+        return UpcallPlugin.registers();
     }
 
     private static String property(final String name, final String value) {

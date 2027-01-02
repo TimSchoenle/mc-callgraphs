@@ -70,7 +70,7 @@ final class NotesCheck {
      */
     static final String GROUNDS = "grounds.tsv";
 
-    private static final Set<String> WITHOUT_ACCEPTANCE = Set.of(MEMBERS, GROUNDS);
+    private static final Set<String> WITHOUT_ACCEPTANCE = Set.of(MEMBERS, GROUNDS, OpenNatives.READ);
 
     private static final String NOBODY_EXTENDS = "nobody extends";
     private static final String NOBODY_NAMES = "nobody names";

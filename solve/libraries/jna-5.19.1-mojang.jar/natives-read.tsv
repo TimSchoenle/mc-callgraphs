@@ -1,0 +1,12 @@
+# Native methods of this jar that get any object, and where their source was read, in the version of this jar.
+# All eight call the function dispatch. Of an argument it calls Structure#getTypeInfo, Buffer#position, #array and #arrayOffset, and
+# Class#getComponentType. Those are methods of JNA and Java that no class of the game can replace, and JNA calls the first from Java, too.
+# An object of another kind would be handed on as it is, but only to a library loaded with the option allow-objects. None is.
+com/sun/jna/Native#invokeDouble(Lcom/sun/jna/Function;JI[Ljava/lang/Object;)D	native/dispatch.c: Java_com_sun_jna_Native_invokeDouble, dispatch
+com/sun/jna/Native#invokeFloat(Lcom/sun/jna/Function;JI[Ljava/lang/Object;)F	native/dispatch.c: Java_com_sun_jna_Native_invokeFloat, dispatch
+com/sun/jna/Native#invokeInt(Lcom/sun/jna/Function;JI[Ljava/lang/Object;)I	native/dispatch.c: Java_com_sun_jna_Native_invokeInt, dispatch
+com/sun/jna/Native#invokeLong(Lcom/sun/jna/Function;JI[Ljava/lang/Object;)J	native/dispatch.c: Java_com_sun_jna_Native_invokeLong, dispatch
+com/sun/jna/Native#invokeObject(Lcom/sun/jna/Function;JI[Ljava/lang/Object;)Ljava/lang/Object;	native/dispatch.c: Java_com_sun_jna_Native_invokeObject, dispatch
+com/sun/jna/Native#invokePointer(Lcom/sun/jna/Function;JI[Ljava/lang/Object;)J	native/dispatch.c: Java_com_sun_jna_Native_invokePointer, dispatch
+com/sun/jna/Native#invokeStructure(Lcom/sun/jna/Function;JI[Ljava/lang/Object;JJ)V	native/dispatch.c: Java_com_sun_jna_Native_invokeStructure, dispatch
+com/sun/jna/Native#invokeVoid(Lcom/sun/jna/Function;JI[Ljava/lang/Object;)V	native/dispatch.c: Java_com_sun_jna_Native_invokeVoid, dispatch

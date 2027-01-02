@@ -52,6 +52,11 @@ record RunFolder(Path root) {
         return this.root.resolve("field-writers.tsv");
     }
 
+    /** The native methods with a parameter no rule of the analysis covers, and why each is harmless. */
+    Path natives() {
+        return this.root.resolve("natives.tsv");
+    }
+
     Path profile() {
         return this.start().resolve("profile.properties");
     }

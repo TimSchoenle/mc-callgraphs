@@ -140,6 +140,8 @@ read by hand. <a id="upcall-bound-class"></a>One row of it is a premise of its o
 
 **Why:** this is how callbacks are written. LWJGL and JNA follow it.
 
+**Checked:** a native method may also have a parameter that is `Object`, an array, or a class that can be extended. The rule does not cover these. So the start lists every such method of the libraries. It is harmless if no class of the game is below the type of the parameter, or if no code of the release names the method. Otherwise somebody has read its source, in the version of that jar, and noted the place in `solve/libraries/<library>/natives-read.tsv`. One that is none of these makes the finished run red.
+
 **If wrong:** calls from native code into the game are missing.
 
 **What would break it:** a native library that looks up a method by its name. A new version of a library with unknown native uses ends the run until somebody has read

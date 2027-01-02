@@ -18,7 +18,10 @@ final class RunChecks {
     /** The check that somebody has read every library. */
     static final String LIBRARIES = "every library is read";
 
-    /** The check that no file of the release lacks a class or was left unread. */
+    /** The check that each native method which could get an object of the game has a reason why it is harmless. */
+    static final String NATIVES = "no native method may call back unseen";
+
+    /** The check that no class is missing that belongs to a file of the release. */
     static final String MISSING = "no missing class is one of the release";
 
     private final Repository repository;
@@ -69,6 +72,7 @@ final class RunChecks {
         checks.world();
         checks.messages();
         checks.rows.add(libraries(folder));
+        checks.rows.add(natives(folder));
         checks.rows.add(missing(folder));
         checks.facts();
         checks.calls();
@@ -146,6 +150,15 @@ final class RunChecks {
     static Row libraries(final RunFolder folder) throws IOException {
         final int unread = Table.lines(folder.unread()).size();
         return row(LIBRARIES, unread == 0, "not read: " + unread + " libraries");
+    }
+
+    /** Nobody may have left out a native method that could call a method of the game. */
+    static Row natives(final RunFolder folder) throws IOException {
+        final List<String> found = Table.lines(folder.natives());
+        final long unread = found.stream()
+                .filter(line -> line.startsWith(OpenNatives.Reason.UNREAD.words() + "\t"))
+                .count();
+        return row(NATIVES, unread == 0, "not read: " + unread + " of " + found.size() + " native methods");
     }
 
     /** A class that is named and was not found must belong to a library the release does not have. */

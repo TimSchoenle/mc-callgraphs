@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -70,7 +71,9 @@ final class SolveStart {
         }
         final SolveStart start = new SolveStart(repository, folder, files);
         final RunProfile profile = start.settings();
-        start.fieldWriters(profile, start.notes());
+        final List<LibraryNotes.Seen> libraries = start.notes();
+        start.fieldWriters(profile, libraries);
+        start.natives(libraries);
         start.writeSettings(profile);
         Table.write(folder.held(), MissingClasses.held(files));
         start.command(heap, profile);
@@ -139,6 +142,15 @@ final class SolveStart {
         }
         this.report.add("ways to write a private field of Java's annotation objects: " + ways.size()
                 + "; the rule that rests on it is " + (on && ways.isEmpty() ? "on" : "off"));
+    }
+
+    /** Native code could call any method of an object it gets. Who may get one of the game is found here, and judged after the run. */
+    private void natives(final List<LibraryNotes.Seen> libraries) throws IOException {
+        final SortedMap<String, OpenNatives.Reason> found = OpenNatives.of(
+                this.files.program(), libraries, this.folder.libraryData(), RunAccess.registeringMethods());
+        Table.write(this.folder.natives(), OpenNatives.lines(found));
+        this.report.add(
+                "native methods with a parameter no rule covers: " + found.size() + "; " + OpenNatives.said(found));
     }
 
     private List<LibraryNotes.Seen> notes() throws IOException, RefusedException {
