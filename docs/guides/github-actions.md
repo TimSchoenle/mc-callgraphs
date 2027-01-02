@@ -26,7 +26,7 @@ The files themselves may differ in their bytes. See [Solving a version yourself]
 ## How it is meant to work
 
 1. **Start.** Somebody who looks after the repository starts the workflow by hand and names the side and one or more versions. To compare settings, the name of a file in `solve/trials` can be added. A pull request can never start it.
-2. **Solve.** A fresh machine fetches the inputs, checks them, solves, runs the [checks](../reference/checks.md) and packs the graph. This job can read the repository and write nothing. It hands on the form that holds numbers only.
+2. **Solve.** A fresh machine fetches the inputs, checks them, solves, runs the [checks](../reference/checks.md) and packs the graph. This job can read the repository and write nothing. If it was given a number for a release, it hands on [the files of that release](publishing.md#what-a-graph-release-holds), otherwise nothing.
 3. **Wait.** The workflow stops. A person reads the results of the checks and approves, or does not.
 4. **Publish.** A second job, the only one with the right to write, signs the files and makes the release as in [Publishing a release](publishing.md).
 

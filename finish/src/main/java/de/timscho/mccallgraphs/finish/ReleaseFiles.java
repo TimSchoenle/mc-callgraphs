@@ -14,13 +14,10 @@ import java.util.stream.Stream;
 
 /**
  * Makes the list of files for the release of a packed run: the published files, and everything of the recipe that is
- * needed to make the graph again. The solver's jars that no public place has are put beside it, as they have to go into
- * the release.
+ * needed to make the graph again. The published files and the solver's jars that no public place has are
+ * put beside it, as they have to go into the release.
  */
 final class ReleaseFiles {
-
-    /** The folder with the solver's jars that belong into the release. */
-    static final String SOLVER = "solver";
 
     private static final int COLUMNS = 7;
     private static final int NAME = 1;
@@ -30,38 +27,42 @@ final class ReleaseFiles {
     private static final int ADDRESS = 6;
 
     private final Path folder;
+    private final Path target;
     private final GraphName graph;
     private final Map<String, String> addresses;
     private final List<List<String>> recipe;
 
     private ReleaseFiles(
             final Path folder,
+            final Path target,
             final GraphName graph,
             final Map<String, String> addresses,
             final List<List<String>> recipe) {
         this.folder = folder;
+        this.target = target;
         this.graph = graph;
         this.addresses = addresses;
         this.recipe = recipe;
     }
 
     /**
-     * Writes the list, and the jars that go with it.
+     * Writes the list, and the files that go with it.
      *
      * @param folder the folder of a packed run
      * @param graph the name its release gets
      * @param solverAddresses for each jar of the solver its address, or {@link ReleaseList#SAME_RELEASE}
-     * @return the list
+     * @param target the folder to write into
      */
-    static FileFact write(final Path folder, final GraphName graph, final Path solverAddresses) throws IOException {
+    static void write(final Path folder, final GraphName graph, final Path solverAddresses, final Path target)
+            throws IOException {
         final Map<String, String> addresses = new HashMap<>();
         for (final List<String> row : rows(solverAddresses, 2)) {
             addresses.put(row.getFirst(), row.getLast());
         }
-        return new ReleaseFiles(folder, graph, addresses, rows(folder.resolve("recipe.tsv"), COLUMNS)).write();
+        new ReleaseFiles(folder, target, graph, addresses, rows(folder.resolve("recipe.tsv"), COLUMNS)).write();
     }
 
-    private FileFact write() throws IOException {
+    private void write() throws IOException {
         this.requireFact("game", this.graph.version());
         this.requireFact("side", this.graph.side());
         if (!this.graph.side().equals("client")) {
@@ -71,9 +72,7 @@ final class ReleaseFiles {
         final List<ReleaseList.Entry> entries = new ArrayList<>(this.published());
         entries.addAll(this.inputs());
         entries.addAll(this.solver());
-        final Path list = this.folder.resolve(FinishCommand.PACK).resolve(ReleaseList.FILE);
-        Files.writeString(list, ReleaseList.write(this.graph, entries));
-        return Sums.fact(list, ReleaseList.FILE);
+        Files.writeString(this.target.resolve(ReleaseList.FILE), ReleaseList.write(this.graph, entries));
     }
 
     private void requireFact(final String name, final String value) throws IOException {
@@ -94,7 +93,7 @@ final class ReleaseFiles {
         }
         final List<ReleaseList.Entry> entries = new ArrayList<>();
         for (final Path file : files) {
-            final FileFact fact = Sums.fact(file, String.valueOf(file.getFileName()));
+            final FileFact fact = Sums.copy(file, this.target.resolve(String.valueOf(file.getFileName())));
             entries.add(new ReleaseList.Entry(
                     ReleaseList.Role.PUBLISHED, fact.file(), ReleaseList.SAME_RELEASE, fact.bytes(), fact.sha256()));
         }
@@ -134,8 +133,6 @@ final class ReleaseFiles {
                 wanted.put(row.get(NAME), row.get(BYTES) + " " + row.get(SHA_256));
             }
         }
-        final Path ours =
-                Files.createDirectories(this.folder.resolve(FinishCommand.PACK).resolve(SOLVER));
         final List<ReleaseList.Entry> entries = new ArrayList<>();
         for (final Path jar : RunCommand.read(this.folder.resolve("start").resolve("command.txt"))
                 .solver()) {
@@ -148,7 +145,7 @@ final class ReleaseFiles {
                 throw new IOException("no address is known for a jar of the solver: " + fact.file());
             }
             if (address.equals(ReleaseList.SAME_RELEASE)) {
-                Files.copy(jar, ours.resolve(fact.file()));
+                Files.copy(jar, this.target.resolve(fact.file()));
             }
             entries.add(
                     new ReleaseList.Entry(ReleaseList.Role.SOLVER, fact.file(), address, fact.bytes(), fact.sha256()));

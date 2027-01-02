@@ -72,6 +72,9 @@ jobs:
         if: runner.os == 'Linux'
         run: env --unset=LANG --unset=LC_ALL --unset=GITHUB_ACTIONS ./gradlew :packer:test --rerun --no-daemon --console=plain
 
+      - name: Plant faults into the folder of a release
+        run: .github/check-release-plants.sh
+
       # After the build, so that only a jar with the right checksum is kept; only main may write.
       - name: Keep the fork for the next run
         if: github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.fork.outputs.cache-hit != 'true'

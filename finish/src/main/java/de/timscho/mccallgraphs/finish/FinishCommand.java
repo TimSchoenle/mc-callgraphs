@@ -8,6 +8,7 @@ import de.timscho.mccallgraphs.packer.PackException;
 import de.timscho.mccallgraphs.packer.PinnedFiles;
 import de.timscho.mccallgraphs.rules.RuleAnswer;
 import de.timscho.mccallgraphs.store.GraphName;
+import de.timscho.mccallgraphs.store.ReleaseList;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
@@ -20,13 +21,13 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * The command line that packs a finished run, {@code pack <folder>}, and that lists the files of its release,
- * {@code list <folder> <name of the graph>}. Return codes: 0 good, 1 red, 2 wrong use.
+ * The command line that packs a finished run, {@code pack <folder>}, and that makes the folder of its release,
+ * {@code release <folder> <name of the graph>}. Return codes: 0 good, 1 red, 2 wrong use.
  *
  * <p>The console gets counts, checksums and verdicts only, in lines that begin with {@code public:}. Faults may name
- * parts of the game, so they go into the file {@code faults.txt} in the folder of the run. The result is the folder
- * {@code pack} there: {@code published}, {@code files.tsv} and {@code solver} may be handed on, everything else may
- * not. It exists only if all went well.
+ * parts of the game, so they go into the file {@code faults.txt} in the folder of the run. The results are the
+ * folders {@code pack} and {@code release} there, which exist only if all went well. Every file in {@code release} may
+ * be handed on, and nothing else of a run.
  */
 public final class FinishCommand {
     static final int GOOD = 0;
@@ -38,8 +39,10 @@ public final class FinishCommand {
     static final String STORED = "stored";
     static final String PUBLISHED = "published";
 
-    private static final String LIST = "list";
-    private static final int WORDS_OF_LIST = 3;
+    static final String LEAK_CHECK = "leak-check.tsv";
+    static final String RELEASE = "release";
+
+    private static final int WORDS_OF_RELEASE = 3;
 
     /** What the solver's reading of the class files needs; it is a process of its own. */
     private static final int FRONT_END_MEGABYTES = 2200;
@@ -56,9 +59,9 @@ public final class FinishCommand {
     }
 
     /**
-     * Packs one run, or lists the files of its release.
+     * Packs one run, or makes the folder of its release.
      *
-     * @param arguments the step, the folder of the run, and for a list the name of the graph
+     * @param arguments the step, the folder of the run, and for a release the name of the graph
      */
     public static void main(final String[] arguments) {
         final Path module = Path.of(System.getProperty("mccallgraphs.module", "solve"));
@@ -67,10 +70,11 @@ public final class FinishCommand {
     }
 
     int run(final List<String> words) {
-        final boolean isList = words.size() == WORDS_OF_LIST && words.getFirst().equals(LIST);
-        if (!isList && (words.size() != 2 || !words.getFirst().equals(PACK))) {
+        final boolean isRelease =
+                words.size() == WORDS_OF_RELEASE && words.getFirst().equals(RELEASE);
+        if (!isRelease && (words.size() != 2 || !words.getFirst().equals(PACK))) {
             this.console.println("usage: pack <folder of a checked run>");
-            this.console.println("       list <folder of a packed run> <name of the graph, such as client-26.3-1>");
+            this.console.println("       release <folder of a packed run> <name of the graph, such as client-26.3-1>");
             return WRONG_USE;
         }
         this.step = words.getFirst();
@@ -84,10 +88,8 @@ public final class FinishCommand {
         }
         try {
             Files.deleteIfExists(folder.resolve("faults.txt"));
-            if (isList) {
-                final FileFact list = ReleaseFiles.write(folder, GraphName.of(words.getLast()), this.solverAddresses);
-                this.say("the row for a lock file:");
-                this.say(words.getLast() + "\t" + list.bytes() + "\t" + list.sha256());
+            if (isRelease) {
+                this.release(folder, GraphName.of(words.getLast()));
             } else {
                 this.pack(folder);
             }
@@ -132,28 +134,70 @@ public final class FinishCommand {
         }
         this.say("the stored graph", files(stored));
 
-        final List<Path> libraries =
-                command.libraries().stream().map(RunCommand.Library::jar).toList();
         final Path published = unfinished.resolve(PUBLISHED);
-        NumbersForm.write(
-                stored,
-                new PinnedFiles(command.program(), libraries, command.runtime()),
-                new FrontEnd(
-                        Path.of(System.getProperty("java.home"), "bin", "java"), command.solver(), FRONT_END_MEGABYTES),
-                published,
-                work);
+        NumbersForm.write(stored, pinned(command), frontEnd(command), published, work);
         this.say("the published form", files(published));
 
-        final List<Path> pinned = new ArrayList<>(libraries);
+        final List<Path> pinned = new ArrayList<>(
+                command.libraries().stream().map(RunCommand.Library::jar).toList());
         pinned.add(command.program());
         pinned.add(command.runtime());
-        final Path report = unfinished.resolve("leak-check.tsv");
+        final Path report = unfinished.resolve(LEAK_CHECK);
         if (!LeakCheck.isClean(published, pinned, this.publicNames(command.version()), report)) {
             throw new IOException("the leak check is red");
         }
         this.say("leak check green");
         delete(work);
         Files.move(unfinished, folder.resolve(PACK));
+    }
+
+    private void release(final Path folder, final GraphName graph) throws IOException, PackException {
+        if (Files.exists(folder.resolve(RELEASE))) {
+            throw new IOException("the release is made already");
+        }
+        this.requireSameGraph(folder);
+        final Path unfinished = folder.resolve("release.unfinished");
+        delete(unfinished);
+        final List<FileFact> files = new ReleaseFolder(
+                        folder, this.module.resolveSibling(""), Files.createDirectory(unfinished))
+                .fill(graph, this.solverAddresses);
+        Files.move(unfinished, folder.resolve(RELEASE));
+        this.say("the release", files);
+        final FileFact list = files.stream()
+                .filter(file -> file.file().equals(ReleaseList.FILE))
+                .findFirst()
+                .orElseThrow();
+        this.say("the row for a lock file:");
+        this.say(graph + "\t" + list.bytes() + "\t" + list.sha256());
+    }
+
+    /** Makes the graph again, as everybody does who takes the release. It is refused if one byte of its files differs. */
+    private void requireSameGraph(final Path folder) throws IOException, PackException {
+        final RunCommand command = RunCommand.read(folder.resolve("start").resolve("command.txt"));
+        final Path again = folder.resolve("again");
+        delete(again);
+        final int files = NumbersForm.rebuild(
+                        folder.resolve(PACK).resolve(PUBLISHED),
+                        pinned(command),
+                        frontEnd(command),
+                        again.resolve(STORED),
+                        Files.createDirectories(again.resolve("work")))
+                .files()
+                .size();
+        delete(again);
+        this.say("the graph was made again from its published form: " + files + " files");
+    }
+
+    private static PinnedFiles pinned(final RunCommand command) {
+        return new PinnedFiles(
+                command.program(),
+                command.libraries().stream().map(RunCommand.Library::jar).toList(),
+                command.runtime());
+    }
+
+    private static FrontEnd frontEnd(final RunCommand command) {
+        return new FrontEnd(
+                Path.of(System.getProperty("java.home"), "bin", "java"), command.solver(), FRONT_END_MEGABYTES);
     }
 
     /** Files of this repository that name public libraries. */

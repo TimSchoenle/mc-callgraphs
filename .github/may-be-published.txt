@@ -1,0 +1,3 @@
+# The versions whose files may leave the machine of a workflow. Every other version is refused before it is solved.
+# 0.1 is the example: a small public program, not the game.
+0.1

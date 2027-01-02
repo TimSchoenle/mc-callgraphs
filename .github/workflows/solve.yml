@@ -1,4 +1,5 @@
-# Solves graphs, checks and packs them, each on a machine of its own. It publishes nothing and hands on no file.
+# Solves graphs, checks and packs them, each on a machine of its own. It publishes nothing. Only if somebody gives a number for a
+# release, it hands on the files of that release, which everybody may have: see "Check what leaves this machine".
 # Everybody can read the log of a run. So it shows only the lines meant for it: names of steps and checks, numbers, checksums.
 name: Solve
 
@@ -19,14 +20,20 @@ on:
         required: false
         default: ''
         type: string
+      number:
+        description: Number of the release, such as 1, to keep its files for a week; empty to keep none. For one client only
+        required: false
+        default: ''
+        type: string
 
-run-name: Solve ${{ inputs.side }} ${{ inputs.version }} ${{ inputs.trial }}
+run-name: Solve ${{ inputs.side }} ${{ inputs.version }} ${{ inputs.trial }} ${{ inputs.number && format('for release {0}', inputs.number) }}
 
 permissions: {}
 
 env:
   SIDE: ${{ inputs.side }}
   TRIAL: ${{ inputs.trial }}
+  NUMBER: ${{ inputs.number }}
 
 jobs:
   # What somebody typed is used only if it names files of this commit.
@@ -58,6 +65,11 @@ jobs:
           if [ -n "$TRIAL" ]; then
             [[ "$TRIAL" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::not a name of a trial"; exit 1; }
             [ -f "solve/trials/$TRIAL.tsv" ] || { echo "::error::solve/trials has no such file"; exit 1; }
+          fi
+          if [ -n "$NUMBER" ]; then
+            [[ "$NUMBER" =~ ^[1-9][0-9]{0,5}$ ]] || { echo "::error::not a number of a release"; exit 1; }
+            [[ "$SIDE" = client && -z "$TRIAL" && "${#versions[@]}" -eq 1 ]] || { echo "::error::a release is of one client, and not of a trial"; exit 1; }
+            grep --quiet --line-regexp --fixed-strings -- "$VERSIONS" .github/may-be-published.txt || { echo "::error::this version may not be published yet, see .github/may-be-published.txt"; exit 1; }
           fi
           echo "versions=[\"${VERSIONS//,/\",\"}\"]" >> "$GITHUB_OUTPUT"
 
@@ -135,7 +147,7 @@ jobs:
       - name: Check the graph
         run: .github/solve-step.sh check "$VERSION" "$SIDE" "$RUNNER_TEMP/graph" ${TRIAL:+--trial "$TRIAL"}
 
-      # It shows that the package can be made and is clean. The package stays on the machine and is lost with it.
+      # It shows that the package can be made and is clean. Without a number for a release it stays on the machine and is lost with it.
       # The graph of a trial is only compared, never packed.
       - name: Pack the graph
         if: ${{ inputs.trial == '' }}
@@ -155,6 +167,28 @@ jobs:
           fi
           [ "$code" -eq 0 ] || exit "$code"
           echo "same=true" >> "$GITHUB_OUTPUT"
+
+      # Makes the graph again from the package first, as everybody does who takes the release.
+      - name: Make the folder of the release
+        if: ${{ inputs.number != '' }}
+        run: .github/solve-step.sh release "$RUNNER_TEMP/graph" "$SIDE-$VERSION-$NUMBER"
+
+      # Everybody who is signed in to GitHub can fetch what a workflow hands on. So a second program, with a list of names of its
+      # own, decides what goes: it stops if the folder holds anything else, and the upload gets these names and never a folder.
+      - name: Check what leaves this machine
+        id: leaves
+        if: ${{ inputs.number != '' }}
+        run: .github/check-release.sh "$RUNNER_TEMP/graph/release"
+
+      - name: Hand on the files of the release
+        if: ${{ inputs.number != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.side }}-${{ matrix.version }}-${{ inputs.number }}
+          path: ${{ steps.leaves.outputs.files }}
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0 # they are packed already
 
       - name: Show the memory and the disk
         if: always()

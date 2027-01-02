@@ -13,6 +13,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -301,5 +302,33 @@ class FinishCommandTest {
         assertThat(Objects.requireNonNull(
                         run.resolve(FinishCommand.PACK).toFile().list()))
                 .hasSize(4);
+    }
+
+    /** The run has no whole recipe, so there is no release of it. What comes before the recipe is asked here. */
+    @Test
+    @Order(5)
+    void aReleaseIsMadeOnlyOfAGraphThatCanBeMadeAgain() throws IOException {
+        assertThat(this.release()).isEqualTo(FinishCommand.RED);
+        assertThat(this.lines())
+                .contains("public: release: the graph was made again from its published form: 18 files");
+        assertThat(run.resolve("faults.txt")).content().contains("recipe.tsv has a row of another form");
+
+        this.console.reset();
+        final Path published = run.resolve(FinishCommand.PACK).resolve(FinishCommand.PUBLISHED);
+        Files.copy(
+                published.resolve("fields.txt.xz"),
+                published.resolve("classes.txt.xz"),
+                StandardCopyOption.REPLACE_EXISTING);
+        assertThat(this.release()).isEqualTo(FinishCommand.RED);
+        assertThat(this.lines()).noneMatch(line -> line.contains("made again"));
+        assertThat(run.resolve(FinishCommand.RELEASE)).doesNotExist();
+    }
+
+    private int release() throws IOException {
+        return new FinishCommand(
+                        MODULE,
+                        Files.writeString(run.resolve("addresses.tsv"), ""),
+                        new PrintStream(this.console, true, StandardCharsets.UTF_8))
+                .run(List.of("release", run.toString(), "client-0.1-1"));
     }
 }

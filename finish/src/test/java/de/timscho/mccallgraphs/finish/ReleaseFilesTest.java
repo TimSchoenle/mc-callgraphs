@@ -3,7 +3,6 @@ package de.timscho.mccallgraphs.finish;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-import de.timscho.mccallgraphs.packer.FileFact;
 import de.timscho.mccallgraphs.store.GraphName;
 import java.io.File;
 import java.io.IOException;
@@ -30,9 +29,11 @@ class ReleaseFilesTest {
     private Path addresses;
     private Path ours;
     private Path published;
+    private Path target;
 
     @BeforeEach
     void aPackedRun() throws IOException {
+        this.target = Files.createDirectory(this.folder.resolve("target"));
         this.published = Files.createDirectories(this.folder.resolve("pack").resolve("published"));
         Files.writeString(this.published.resolve("contents.tsv"), "format\t1\n");
         Files.writeString(this.published.resolve("merged-arrays.txt.xz"), "numbers");
@@ -76,11 +77,10 @@ class ReleaseFilesTest {
                 .toList();
         this.recipe(version, "client");
 
-        final FileFact fact = this.write(version);
+        this.write(version);
 
-        final Path list = this.folder.resolve("pack").resolve("files.tsv");
+        final Path list = this.target.resolve("files.tsv");
         final List<String> rows = Files.readAllLines(list);
-        assertThat(fact).isEqualTo(Sums.fact(list, "files.tsv"));
         assertThat(rows)
                 .startsWith("form\t1", "graph\tclient-" + version + "-1")
                 .contains("published\tmerged-arrays.txt.xz\t-\t7\t"
@@ -97,7 +97,8 @@ class ReleaseFilesTest {
         assertThat(rows.stream().filter(row -> row.startsWith("solver\t")).map(row -> row.split("\t", -1)[1]))
                 .as("the order of the class path")
                 .containsExactly("solve-0.1.0.jar", "asm-9.8.jar");
-        assertThat(this.folder.resolve("pack").resolve("solver"))
+        assertThat(this.target.resolve("merged-arrays.txt.xz")).hasContent("numbers");
+        assertThat(this.target)
                 .as("only what lies nowhere else goes into the release")
                 .isDirectoryContaining(one -> one.endsWith("solve-0.1.0.jar"))
                 .isDirectoryNotContaining(one -> one.endsWith("asm-9.8.jar"));
@@ -113,7 +114,8 @@ class ReleaseFilesTest {
     void refusesTheGraphOfAServer() throws IOException {
         this.recipe("0.1", "server");
         assertThatExceptionOfType(IOException.class)
-                .isThrownBy(() -> ReleaseFiles.write(this.folder, new GraphName("server", "0.1", 1), this.addresses))
+                .isThrownBy(() ->
+                        ReleaseFiles.write(this.folder, new GraphName("server", "0.1", 1), this.addresses, this.target))
                 .withMessageContaining("only the graph of a client");
     }
 
@@ -135,11 +137,11 @@ class ReleaseFilesTest {
         assertThatExceptionOfType(IOException.class)
                 .isThrownBy(() -> this.write(version))
                 .withMessageContaining(why);
-        assertThat(this.folder.resolve("pack").resolve("files.tsv")).doesNotExist();
+        assertThat(this.target.resolve("files.tsv")).doesNotExist();
     }
 
-    private FileFact write(final String version) throws IOException {
-        return ReleaseFiles.write(this.folder, new GraphName("client", version, 1), this.addresses);
+    private void write(final String version) throws IOException {
+        ReleaseFiles.write(this.folder, new GraphName("client", version, 1), this.addresses, this.target);
     }
 
     /** The rows a run of this version writes that matter here. */

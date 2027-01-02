@@ -216,7 +216,7 @@ a row with five columns: role, name, address, bytes, SHA-256. The address `-` me
 A reader refuses a name that is not a plain one, a file named twice, and a list that misses a file. `lib/jrt-fs.jar` of the runtime is not in the list: its code runs on your computer, so it is always
 copied from the Java that runs there.
 
-The program in `finish` writes the list: `list <folder of a packed run> <name of the release>`. It works for clients only, as the program of a server lies in a jar with other jars.
+The program in `finish` writes the list with the other files of a release: `release <folder of a packed run> <name of the release>`. It works for clients only, as the program of a server lies in a jar with other jars.
 
 ## The recipe
 
@@ -226,7 +226,7 @@ A row has seven columns: part, name, value, bytes, SHA-1, SHA-256, address. What
 
 | Part | Says |
 |---|---|
-| `RECIPE` | `side`, `game`, `number`: the three parts of the release's name; `graph format`: the form of the graph's files; `form`: the version of the recipe's own form (`1`); `heap`. The number and the graph format are there once a release is made |
+| `RECIPE` | `side` and `game`; `form`: the version of the recipe's own form (`1`); `heap`. The name of the release stands in the list of files, as the recipe is that of the run |
 | `INPUT` | each file the run read: Mojang's version file, the game, its libraries, the files of the Java runtime; with address, size, SHA-1 and SHA-256 |
 | `JAVA` | the exact Java that ran the solver, with address and checksum |
 | `SOURCE` | the commits of this repository and of our fork of Tai-e, with their addresses |

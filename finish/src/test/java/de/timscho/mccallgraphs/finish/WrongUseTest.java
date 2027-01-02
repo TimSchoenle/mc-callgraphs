@@ -22,7 +22,7 @@ class WrongUseTest {
     void saysHowItIsUsed() {
         assertThat(this.run("pack")).isEqualTo(FinishCommand.WRONG_USE);
         assertThat(this.run("solve", "run")).isEqualTo(FinishCommand.WRONG_USE);
-        assertThat(this.run("list", "run")).isEqualTo(FinishCommand.WRONG_USE);
+        assertThat(this.run("release", "run")).isEqualTo(FinishCommand.WRONG_USE);
         assertThat(this.console.toString(StandardCharsets.UTF_8)).startsWith("usage: pack <folder");
     }
 

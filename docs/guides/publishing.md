@@ -2,7 +2,7 @@
 
 For those who look after this repository.
 
-> **Planned.** Nothing on this page works yet. What GitHub, Sigstore, Maven Central and the Gradle Plugin Portal offer was read in their documents on 1 January 2027.
+> **Planned.** Of this page only the first job works: `solve.yml` makes and hands on the files of a release if it is given a number. Nothing is published yet. What GitHub, Sigstore, Maven Central and the Gradle Plugin Portal offer was read in their documents on 1 January 2027.
 
 ## The rule
 
@@ -29,6 +29,7 @@ Everything needed to check the graph and to make it again:
 | jars of the solver | those that lie nowhere else: our own, and that of our fork |
 | `recipe-files.zip` | our lists, notes and settings that went into the solve. The recipe names the checksum of each |
 | `SHA256SUMS` | the checksum of every file above |
+| `COPYING`, `COPYING.LESSER`, `LICENSE-DATA`, `THIRD-PARTY-NOTICES.md` | the licences |
 | `attestation.sigstore.json` | the signature for every file above |
 
 A release without a whole recipe is not published.
@@ -43,9 +44,15 @@ Some files of a run hold names of the game or paths of the machine. They may not
 | `leftovers.tsv` in the work folder | the words that had no number |
 | `rest.txt`, `front-end-*.log`, `front-end-*.arguments` and `front-end-*.options` in the work folder | names of methods, messages of the solver, paths |
 
-So the workflow keeps three rules:
+What a workflow hands on can be fetched by everybody who is signed in to GitHub, long before a release is published. So two programs that share no code decide about each file:
 
-- It uploads files **by a list of their names**, never a folder.
+- The step `release` makes a folder with the files of the release alone. It takes the graph only if the leak check is green for exactly these bytes, and the recipe and the files it names only if **every word of them
+  stands in this repository already**. Before that it makes the graph again from its published form.
+- `.github/check-release.sh` has a fixed list of names. It stops if a file is missing, if there is one more, or if one does not fit its checksum.
+
+And the workflow keeps three rules:
+
+- It uploads files **by the list of their names** that this script gives, never a folder.
 - The work folder lies outside the folder that is published, and is deleted before the first upload.
 - The release step deletes `<report>.private.tsv` before the first upload, whether it is there or not.
 
