@@ -72,8 +72,14 @@ jobs:
         if: runner.os == 'Linux'
         run: env --unset=LANG --unset=LC_ALL --unset=GITHUB_ACTIONS ./gradlew :packer:test --rerun --no-daemon --console=plain
 
+      # Releases are made on Linux only, and only there a link is a link.
       - name: Plant faults into the folder of a release
+        if: runner.os == 'Linux'
         run: .github/check-release-plants.sh
+
+      - name: Break each condition of a release
+        if: runner.os == 'Linux'
+        run: .github/may-publish-plants.sh
 
       # After the build, so that only a jar with the right checksum is kept; only main may write.
       - name: Keep the fork for the next run

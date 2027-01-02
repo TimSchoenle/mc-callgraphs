@@ -2,11 +2,11 @@
 
 For those who look after this repository.
 
-> **Planned.** Of this page only the first job works: `solve.yml` makes and hands on the files of a release if it is given a number. Nothing is published yet. What GitHub, Sigstore, Maven Central and the Gradle Plugin Portal offer was read in their documents on 1 January 2027.
+> **Not used yet.** `solve.yml` can publish a graph, but it has not done so. `tool.yml` and the list of all graphs are planned. What GitHub, Sigstore, Maven Central and the Gradle Plugin Portal offer was read in their documents on 1 and 2 January 2027.
 
 ## The rule
 
-**Every release is made by a workflow.** A person starts it and approves it. Nobody uploads a file by hand.
+**Every release is made by a workflow.** A person starts it. From then on nobody is asked: if every condition holds, the release goes out, otherwise it does not. Nobody uploads a file by hand.
 
 **Nothing published is ever replaced.** A mistake gets a new version.
 
@@ -58,20 +58,35 @@ And the workflow keeps three rules:
 
 ## How a release is made
 
-The workflow has two jobs. The first one does the work and may only read. The second one may write, and runs no code of this repository.
+Start `solve.yml` from `main` with one version and the next free number. Without a number nothing is published. The workflow has three jobs, and GitHub starts each only if the one before it ended well:
 
-1. **First job:** solve or build, check, and hand on the files with their checksums.
-2. **Wait.** A person looks at the checks and approves. GitHub enforces this stop.
-3. **Second job:** compare the files with the checksums of the first job.
-4. Upload them as a **draft**.
-5. Download the draft and compare every file.
-6. **Sign** every file, check the signatures, and add them to the draft.
-7. **Publish** the draft.
-8. Ask GitHub whether the release is really locked.
+1. **Solve:** solve, check, pack, and hand on the files with their checksums. It may only read.
+2. **Conditions:** the script `.github/may-publish.sh` asks for every condition. It may only read.
+3. **Publish:** the only job that may write. It runs no code of this repository or of the release. It
+   1. refuses a name that a release or a draft already has;
+   2. compares the files with the checksums of the first job;
+   3. **signs** every file;
+   4. uploads them as a **draft**, downloads the draft again, compares every file and checks the signatures;
+   5. **publishes** the draft;
+   6. asks GitHub whether the release is really locked.
+
+### The conditions
+
+They stand in one place, at the top of `.github/may-publish.sh`. What was not checked counts as red: a check that did not run, a step that was left out, an answer that GitHub did not give.
+
+- The workflow was started by hand from `main`, for one client, without a trial.
+- `.github/may-be-published.txt` names the version. For now that is the example `0.1` alone, which is marked as a test.
+- Every step of the first job ended well, and every [check](../reference/checks.md) of the graph is green. The graph is the [accepted one](../reference/checks.md#the-accepted-graph), part by part. So a version without an accepted graph is not published.
+- The recipe and the list of files are of this commit, version, side and name.
+- The folder holds exactly the files of a release, and they are those of the first job.
+- The build and the long checks of this commit are green.
+- No release and no tag has this name.
+
+`.github/may-publish-plants.sh` breaks each of them once. It runs with every build.
 
 After that, a job of its own makes the [list of all graphs](finding-a-graph.md) anew. It may write to GitHub Pages and to nothing else. If it fails, the release stands and the old list stays.
 
-If a step before 7 fails, only a draft is left, which visitors do not see. Delete it and start again.
+If the last job fails before it publishes, a draft may be left, which visitors do not see. Delete it and start again.
 
 ## What protects a release
 
@@ -80,29 +95,29 @@ If a step before 7 fails, only a draft is left, which visitors do not see. Delet
 | Checksums | find a damaged or changed file | prove who made the list |
 | Signature (artifact attestation) | proves which workflow, which commit and which repository made the file. GitHub's action makes it with a certificate that lives for a short time, so there is no key to steal. The signature stands in a public log | prove that the content is right |
 | Locked release (release immutability) | the files and the tag cannot be changed. GitHub adds a signed statement of its own about the tag, the commit and the files | stop somebody from deleting the release. Its tag can then never be used again |
-| Approval | nobody publishes by mistake | |
+| The conditions | nothing goes out that was not checked | notice what no check looks for |
 
 The title and the notes of a locked release can still be edited.
 
 ## Before the first release
 
-- [ ] Switch on **release immutability**: *Settings*, section *Releases*. It only counts for releases published after that.
-- [ ] Make the **environment `release`** with a person who approves, for the branch `main` only.
+- [x] **Release immutability** is on: *Settings*, section *Releases*. It only counts for releases published while it is on. The workflow cannot ask for this setting beforehand, only whether the release got locked.
+- [ ] The jar of the fork holds no [classes of others](../../THIRD-PARTY-NOTICES.md#code-of-others-inside-the-jar-of-the-fork). Until then the first job refuses to make the files of a release.
 - [ ] Switch on **GitHub Pages** with *GitHub Actions* as its source: *Settings*, section *Pages*.
 
-## Before you approve
+## Before you start it
 
-- [ ] Every [check](../reference/checks.md) is green. A check that did not run is named in the notes.
+Nobody asks you afterwards, so look first:
+
 - [ ] The [premises](../reference/premises.md) and [limits](../reference/known-limits.md) fit this graph.
-- [ ] The full graph was rebuilt from the numbers and is the same, byte for byte.
-- [ ] **No names and no texts:** the check that looks for names, texts and code of the game is green for exactly the files of this release.
+- [ ] The build and the long checks of this commit are green. They take longer than a small solve, and the release is refused while they run.
 
 ## The notes
 
-The workflow itself writes the link to its run, the commit and the checksum of `SHA256SUMS`. Complete them after the release is published:
+The workflow itself writes the link to its run, the commit, the row for a lock file and the checksum of `SHA256SUMS`. Complete them after the release is published:
 
 - what changed since the last graph of this version, with the number of methods gained and lost;
-- checks that did not run, and limits that are new.
+- limits that are new.
 
 ## The tool and the Gradle plugin in other places
 

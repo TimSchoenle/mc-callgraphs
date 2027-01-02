@@ -1,5 +1,5 @@
-# Solves graphs, checks and packs them, each on a machine of its own. It publishes nothing. Only if somebody gives a number for a
-# release, it hands on the files of that release, which everybody may have: see "Check what leaves this machine".
+# Solves graphs, checks and packs them, each on a machine of its own. Only if somebody gives a number for a release, it hands on the
+# files of that release and publishes them, without asking anybody. All conditions for that stand in .github/may-publish.sh.
 # Everybody can read the log of a run. So it shows only the lines meant for it: names of steps and checks, numbers, checksums.
 name: Solve
 
@@ -21,7 +21,7 @@ on:
         default: ''
         type: string
       number:
-        description: Number of the release, such as 1, to keep its files for a week; empty to keep none. For one client only
+        description: Number of the release, such as 1. It is then PUBLISHED if everything is green, and can never be changed. Empty to publish nothing
         required: false
         default: ''
         type: string
@@ -85,6 +85,13 @@ jobs:
       cancel-in-progress: false
     env:
       VERSION: ${{ matrix.version }}
+    outputs: # of the only version, if there is a number for a release
+      sums: ${{ steps.leaves.outputs.sums }}
+      same: ${{ steps.accepted.outputs.same }}
+      steps: >-
+        {"inputs":"${{ steps.inputs.outcome }}","solve":"${{ steps.solve.outcome }}","check":"${{ steps.check.outcome }}",
+        "pack":"${{ steps.pack.outcome }}","accepted":"${{ steps.accepted.outcome }}","release":"${{ steps.release.outcome }}","leaves":"${{ steps.leaves.outcome }}",
+        "handed":"${{ steps.handed.outcome }}"}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     permissions:
@@ -138,6 +145,7 @@ jobs:
         run: ./gradlew :solve:solver :finish:finish --no-daemon --console=plain
 
       - name: Fetch and check the inputs
+        id: inputs
         run: .github/solve-step.sh inputs $VERSION $SIDE $RUNNER_TEMP/graph
 
       - name: Solve
@@ -145,11 +153,13 @@ jobs:
         run: .github/solve-step.sh solve "$VERSION" "$SIDE" "$RUNNER_TEMP/graph" --heap 12g ${TRIAL:+--trial "$TRIAL"}
 
       - name: Check the graph
+        id: check
         run: .github/solve-step.sh check "$VERSION" "$SIDE" "$RUNNER_TEMP/graph" ${TRIAL:+--trial "$TRIAL"}
 
       # It shows that the package can be made and is clean. Without a number for a release it stays on the machine and is lost with it.
       # The graph of a trial is only compared, never packed.
       - name: Pack the graph
+        id: pack
         if: ${{ inputs.trial == '' }}
         run: .github/solve-step.sh pack $RUNNER_TEMP/graph
 
@@ -170,6 +180,7 @@ jobs:
 
       # Makes the graph again from the package first, as everybody does who takes the release.
       - name: Make the folder of the release
+        id: release
         if: ${{ inputs.number != '' }}
         run: .github/solve-step.sh release "$RUNNER_TEMP/graph" "$SIDE-$VERSION-$NUMBER"
 
@@ -181,6 +192,7 @@ jobs:
         run: .github/check-release.sh "$RUNNER_TEMP/graph/release"
 
       - name: Hand on the files of the release
+        id: handed
         if: ${{ inputs.number != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -197,3 +209,128 @@ jobs:
           [ ! -f "$RUNNER_TEMP/graph/memory.tsv" ] || grep -E '^[0-9][0-9.:[:space:]-]*$' "$RUNNER_TEMP/graph/memory.tsv" | awk 'NR % 10 == 1'
           free -m
           df -m "$RUNNER_TEMP"
+
+  conditions:
+    name: Ask whether it may be published
+    needs: solve
+    if: ${{ inputs.number != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # how the other workflows of this commit ended
+    env:
+      VERSION: ${{ inputs.version }}
+      STEPS: ${{ needs.solve.outputs.steps }}
+      SAME: ${{ needs.solve.outputs.same }}
+      SUMS: ${{ needs.solve.outputs.sums }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the files of the first job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.side }}-${{ inputs.version }}-${{ inputs.number }}
+          path: release
+
+      - name: Ask for every condition
+        run: .github/may-publish.sh release
+
+  # The only job that may write. It has no files of this repository and runs no program of ours or of the release: it compares,
+  # signs and uploads. If a job before it is red or was left out, GitHub does not start it.
+  publish:
+    name: Publish ${{ inputs.side }}-${{ inputs.version }}-${{ inputs.number }}
+    needs: [solve, conditions]
+    if: ${{ success() && inputs.number != '' && github.ref == 'refs/heads/main' }}
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # the release
+      id-token: write # the certificate for the signature, which lives for a short time
+      attestations: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NAME: ${{ inputs.side }}-${{ inputs.version }}-${{ inputs.number }}
+      VERSION: ${{ inputs.version }}
+      SUMS: ${{ needs.solve.outputs.sums }}
+    steps:
+      # Only this job sees drafts.
+      - name: Refuse a name that was used before
+        run: |
+          used=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq --slurp --arg name "$NAME" '[.[][] | select(.tag_name == $name)] | length')
+          [ "$used" = 0 ] || { echo "::error::there is a release or a draft of this name"; exit 1; }
+
+      - name: Fetch the files of the first job
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.side }}-${{ inputs.version }}-${{ inputs.number }}
+          path: release
+
+      # may-publish-plants.sh takes this comparison out of here and plants faults for it.
+      - name: Compare them with the checksums of the first job
+        run: |
+          cat > "$RUNNER_TEMP/compare.sh" <<'END_OF_COMPARE'
+          set -euo pipefail
+          export LC_ALL=C
+          shopt -s dotglob nullglob
+          cd "$1"
+          [[ "$SUMS" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::the first job gave no checksum"; exit 1; }
+          echo "$SUMS  SHA256SUMS" | sha256sum --check --strict --status || { echo "::error::SHA256SUMS is not that of the first job"; exit 1; }
+          [ "$(printf '%s\n' * | sort)" = "$({ cut --characters=67- SHA256SUMS; echo SHA256SUMS; } | sort)" ] || { echo "::error::there are other files than SHA256SUMS names"; exit 1; }
+          sha256sum --check --strict --status SHA256SUMS || { echo "::error::a file does not fit its checksum"; exit 1; }
+          echo "all files are those of the first job"
+          END_OF_COMPARE
+          bash "$RUNNER_TEMP/compare.sh" release
+
+      - name: Sign every file
+        id: sign
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/*
+
+      - name: Write the notes
+        run: |
+          {
+            [ "$VERSION" != 0.1 ] || printf '**This is a test.** The graph is of a small example program, not of the game.\n\n'
+            echo "Made by [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) from the commit $GITHUB_SHA."
+            printf '\nThe row for a lock file:\n\n```\n%s\t%s\t%s\n```\n' "$NAME" "$(stat --format=%s release/files.tsv)" "$(sha256sum < release/files.tsv | cut --characters=-64)"
+            printf '\nSHA-256 of `SHA256SUMS`: `%s`\n' "$SUMS"
+          } > "$RUNNER_TEMP/notes.md"
+
+      - name: Upload them as a draft
+        env:
+          BUNDLE: ${{ steps.sign.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" "$RUNNER_TEMP/attestation.sigstore.json"
+          [ "$VERSION" != 0.1 ] || test=(--prerelease)
+          gh release create "$NAME" --draft --target "$GITHUB_SHA" --title "$NAME" --latest=false "${test[@]}" --notes-file "$RUNNER_TEMP/notes.md" \
+            release/* "$RUNNER_TEMP/attestation.sigstore.json"
+
+      - name: Fetch the draft and compare it
+        run: |
+          gh release download "$NAME" --dir "$RUNNER_TEMP/draft"
+          cmp "$RUNNER_TEMP/draft/attestation.sigstore.json" "$RUNNER_TEMP/attestation.sigstore.json"
+          rm "$RUNNER_TEMP/draft/attestation.sigstore.json"
+          bash "$RUNNER_TEMP/compare.sh" "$RUNNER_TEMP/draft"
+          for file in "$RUNNER_TEMP"/draft/*; do
+            gh attestation verify "$file" --repo "$GH_REPO" --bundle "$RUNNER_TEMP/attestation.sigstore.json" --source-digest "$GITHUB_SHA" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/solve.yml" --source-ref refs/heads/main --deny-self-hosted-runners > /dev/null
+          done
+
+      - name: Publish it
+        run: gh release edit "$NAME" --draft=false
+
+      - name: Ask whether it is locked
+        run: |
+          [ "$(gh api "repos/$GH_REPO/releases/tags/$NAME" --jq .immutable)" = true ] || { echo "::error::the release is public but not locked"; exit 1; }
