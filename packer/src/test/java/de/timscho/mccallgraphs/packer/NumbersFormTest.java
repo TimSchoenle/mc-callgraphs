@@ -63,6 +63,9 @@ class NumbersFormTest {
             out.closeEntry();
         }
         this.names = JarNames.read(this.jar);
+        final Path reader = Path.of("lib", "jrt-fs.jar");
+        Files.createDirectory(this.folder.resolve("lib"));
+        Files.copy(Path.of(System.getProperty("java.home")).resolve(reader), this.folder.resolve(reader));
         this.files = new PinnedFiles(this.jar, List.of(), this.folder);
         this.frontEnd = new FrontEnd(
                 Path.of(System.getProperty("java.home"), "bin", "java"),
@@ -391,6 +394,25 @@ class NumbersFormTest {
                     .withMessageContaining("longer than any")
                     .satisfies(e -> assertThat(e.code()).isEqualTo(PackException.Code.CONTENT_DIFFERS));
         }
+    }
+
+    /** The front end would run its code. */
+    @Test
+    void refusesAReaderOfTheRuntimeThatIsNotItsOwn() throws IOException {
+        final Path reader = this.folder.resolve("lib").resolve("jrt-fs.jar");
+        final byte[] changed = Files.readAllBytes(reader);
+        changed[changed.length / 2] ^= 1;
+        Files.write(reader, changed);
+        this.requireWrongReader();
+        Files.delete(reader);
+        this.requireWrongReader();
+    }
+
+    private void requireWrongReader() {
+        assertThatExceptionOfType(PackException.class)
+                .isThrownBy(() -> this.bodies.writeRest(this.stored, this.work.resolve("rest.txt")))
+                .satisfies(e -> assertThat(e.code()).isEqualTo(PackException.Code.WRONG_PIN));
+        assertThat(this.work.resolve("front-end-rest.log")).doesNotExist();
     }
 
     /** A Linux without a language has no such names. On GitHub every system has them, so nothing is left out there. */

@@ -22,6 +22,8 @@ final class BodyStep {
     /** As every program of a run: the zone of the computer must not be able to change a result. */
     private static final String ZONE = "-Duser.timezone=UTC";
 
+    private static final Path READER = Path.of("lib", "jrt-fs.jar");
+
     private final PinnedFiles files;
     private final FrontEnd frontEnd;
     private final Path work;
@@ -43,6 +45,7 @@ final class BodyStep {
     }
 
     private void run(final String step, final Path stored, final Path rest) throws IOException, PackException {
+        this.requireReader();
         final List<String> rows = new ArrayList<>(List.of(
                 step,
                 stored.toString(),
@@ -72,6 +75,22 @@ final class BodyStep {
             throw new PackException(
                     PackException.Code.FRONT_END_FAILED,
                     "step " + step + " ended with the code " + code + ", its output is in the folder for the work");
+        }
+    }
+
+    /**
+     * The front end runs the code of the reader that lies beside the runtime's classes, so only the one of the Java it
+     * runs on may lie there.
+     */
+    private void requireReader() throws IOException, PackException {
+        final Path program = this.frontEnd.java();
+        final Path java = Files.exists(program) ? program.toRealPath() : program.toAbsolutePath();
+        final Path own = java.resolveSibling("..").resolve(READER).normalize();
+        final Path beside = this.files.runtime().resolve(READER);
+        if (!Files.isRegularFile(own) || !Files.isRegularFile(beside) || Files.mismatch(own, beside) >= 0) {
+            throw new PackException(
+                    PackException.Code.WRONG_PIN,
+                    "lib/jrt-fs.jar of the runtime is not the one of the Java that runs the solver");
         }
     }
 

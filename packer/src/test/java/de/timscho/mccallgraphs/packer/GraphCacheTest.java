@@ -10,6 +10,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.FileTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -89,6 +92,72 @@ class GraphCacheTest {
         assertThat(this.graph()).isEqualTo(graph);
         assertThat(this.timesMade()).isEqualTo(1);
         assertThat(GraphCache.isWhole(graph)).isFalse();
+    }
+
+    @Test
+    void deletesAGraphOnlyIfItIsBroken() throws IOException, PackException {
+        final GraphCache cache = new GraphCache(this.root);
+        final Path graph = this.graph();
+        assertThat(cache.deleteIfBroken(graph)).isFalse();
+        assertThat(graph).isDirectory();
+
+        final Path file = graph.resolve("starts.txt.gz");
+        final byte[] bytes = Files.readAllBytes(file);
+        bytes[bytes.length / 2] ^= 1;
+        Files.write(file, bytes);
+        assertThat(cache.deleteIfBroken(graph)).isTrue();
+        assertThat(graph).doesNotExist();
+        assertThat(cache.deleteIfBroken(graph)).isFalse();
+
+        assertThat(GraphCache.isWhole(this.graph())).isTrue();
+        assertThat(this.timesMade()).isEqualTo(2);
+        this.requireNothingBeside(1);
+    }
+
+    @Test
+    void deletesNothingOutsideTheCache() throws IOException, PackException {
+        final Path outside = Files.createDirectory(this.folder.resolve("1-" + "0".repeat(64)));
+        final GraphCache cache = new GraphCache(this.root);
+        this.graph();
+        for (final Path one :
+                List.of(outside, this.root, this.root.resolve("..").resolve("published"))) {
+            assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> cache.deleteIfBroken(one));
+            assertThat(one).isDirectory();
+        }
+    }
+
+    @Test
+    void deletesOldFormsThatNobodyUsedForAMonth() throws IOException, PackException {
+        final FileTime old = FileTime.from(Instant.now().minus(Duration.ofDays(31)));
+        final Path unused = this.entry("1-" + "a".repeat(64), old);
+        final Path used = this.entry("1-" + "b".repeat(64), FileTime.from(Instant.now()));
+        final Path newer = this.entry("3-" + "c".repeat(64), old);
+        final Path other = this.entry("somebody's own", old);
+
+        this.graph();
+
+        assertThat(unused).doesNotExist();
+        assertThat(List.of(used, newer, other))
+                .allSatisfy(one -> assertThat(one).isDirectory());
+    }
+
+    /** A graph that is there is not made, so only its use can say that it is still wanted. */
+    @Test
+    void aGraphThatIsOpenedCountsAsUsed() throws IOException, PackException {
+        final Path lock = this.root.resolve(this.graph().getFileName() + ".lock");
+        final FileTime old = FileTime.from(Instant.now().minus(Duration.ofDays(31)));
+        Files.setLastModifiedTime(lock, old);
+
+        this.graph();
+
+        assertThat(Files.getLastModifiedTime(lock)).isGreaterThan(old);
+    }
+
+    private Path entry(final String name, final FileTime used) throws IOException {
+        final Path graph = Files.createDirectories(this.root.resolve(name));
+        Files.writeString(graph.resolve("starts.txt.gz"), "");
+        Files.setLastModifiedTime(Files.writeString(this.root.resolve(name + ".lock"), ""), used);
+        return graph;
     }
 
     @Test
