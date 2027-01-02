@@ -1,0 +1,10 @@
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main#pooled()V
+fixture/Main$MyThread#<init>(Ljava/lang/Runnable;)V
+fixture/Main$MyThread#used()V
+java/io/PrintStream#print(Ljava/lang/String;)V
+java/lang/Thread#<init>(Ljava/lang/Runnable;)V
+java/lang/Thread#currentThread()Ljava/lang/Thread;
+java/util/concurrent/Executors#newFixedThreadPool(ILjava/util/concurrent/ThreadFactory;)Ljava/util/concurrent/ExecutorService;
+java/util/concurrent/ThreadPoolExecutor#execute(Ljava/lang/Runnable;)V
+java/util/concurrent/ThreadPoolExecutor#shutdown()V

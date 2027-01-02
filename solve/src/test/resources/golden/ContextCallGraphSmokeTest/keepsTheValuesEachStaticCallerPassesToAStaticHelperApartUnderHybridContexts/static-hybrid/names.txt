@@ -1,0 +1,8 @@
+fixture/Main#first(Lfixture/Main$Box;)V
+fixture/Main#left()Lfixture/Main$Box;
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main#make(Lfixture/Main$Box;Ljava/util/function/Consumer;)Lfixture/Main$Box;
+fixture/Main#right()Lfixture/Main$Box;
+fixture/Main#second(Lfixture/Main$Box;)V
+fixture/Main$Box#<init>()V
+java/lang/Object#<init>()V

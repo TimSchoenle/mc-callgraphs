@@ -1,0 +1,8 @@
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main$InsideTask#<init>()V
+fixture/Main$InsideTask#get()Ljava/lang/Object;
+fixture/Main$OutsideTask#<init>()V
+fixture/Main$Tasks#<init>()V
+java/lang/Iterable#forEach(Ljava/util/function/Consumer;)V
+java/lang/Object#<init>()V
+java/util/Objects#requireNonNullElseGet(Ljava/lang/Object;Ljava/util/function/Supplier;)Ljava/lang/Object;

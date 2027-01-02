@@ -1,0 +1,13 @@
+fixture/Main#fakeRead()V
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main#playerRead()V
+fixture/Main#remoteRead()V
+fixture/Main#serverRead()V
+fixture/Main$Entity#load()V
+fixture/Main$FakePlayer#readAdditional()V
+fixture/Main$Level#<init>()V
+fixture/Main$Level#getServer()Lfixture/Main$Server;
+fixture/Main$Player#readAdditional()V
+fixture/Main$RemotePlayer#readAdditional()V
+fixture/Main$ServerPlayer#readAdditional()V
+java/lang/Object#<init>()V

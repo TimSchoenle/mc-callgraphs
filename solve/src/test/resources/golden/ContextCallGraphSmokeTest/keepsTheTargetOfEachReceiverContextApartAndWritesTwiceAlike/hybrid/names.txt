@@ -1,0 +1,10 @@
+fixture/Main#circles()I
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main#squares()I
+fixture/Main$Circle#<init>()V
+fixture/Main$Circle#area()I
+fixture/Main$Holder#<init>(Lfixture/Main$Shape;)V
+fixture/Main$Holder#measure()I
+fixture/Main$Square#<init>()V
+fixture/Main$Square#area()I
+java/lang/Object#<init>()V

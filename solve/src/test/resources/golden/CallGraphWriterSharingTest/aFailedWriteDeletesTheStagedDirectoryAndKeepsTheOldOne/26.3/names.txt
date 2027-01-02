@@ -1,0 +1,5 @@
+java/util/List#forEach(Ljava/util/function/Consumer;)V
+p/A#run()V
+p/B#go()V
+p/C#go()V
+p/D#go()V

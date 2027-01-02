@@ -1,0 +1,4 @@
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main$Level#<init>()V
+fixture/Main$Level#getServer()Lfixture/Main$Server;
+java/lang/Object#<init>()V

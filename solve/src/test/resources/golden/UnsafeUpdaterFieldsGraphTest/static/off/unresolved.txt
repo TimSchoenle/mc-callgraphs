@@ -1,0 +1,6 @@
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Driver#<clinit>()V	18	passage	java/util/concurrent/atomic/AtomicReferenceFieldUpdater#newUpdater(Ljava/lang/Class;Ljava/lang/Class;Ljava/lang/String;)Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;
+fixture/Driver#<clinit>()V	6	passage	java/util/concurrent/atomic/AtomicReferenceFieldUpdater#newUpdater(Ljava/lang/Class;Ljava/lang/Class;Ljava/lang/String;)Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;
+fixture/Driver#get(Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;Ljava/lang/Object;)Ljava/lang/Object;	2	passage	java/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl#get(Ljava/lang/Object;)Ljava/lang/Object;
+fixture/Driver#set(Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;Ljava/lang/Object;Ljava/lang/Object;)V	3	passage	java/util/concurrent/atomic/AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl#set(Ljava/lang/Object;Ljava/lang/Object;)V

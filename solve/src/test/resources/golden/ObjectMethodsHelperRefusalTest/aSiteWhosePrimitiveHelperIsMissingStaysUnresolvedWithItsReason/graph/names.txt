@@ -1,0 +1,11 @@
+fixture/Dot#<init>()V
+fixture/Driver#keep(Ljava/lang/String;)V
+fixture/Driver#main([Ljava/lang/String;)V
+fixture/Pair#<init>(Lfixture/Shape;I)V
+fixture/Pair#equals(Ljava/lang/Object;)Z
+fixture/Pair#hashCode()I
+java/lang/Integer#hashCode(I)I
+java/lang/Object#<init>()V
+java/lang/Object#hashCode()I
+java/lang/Record#<init>()V
+java/lang/StringBuilder#toString()Ljava/lang/String;

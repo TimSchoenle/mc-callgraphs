@@ -1,0 +1,21 @@
+format 6
+reached-methods 20894
+callers 41
+contexts 32
+sites 95
+edges 95
+passage-edges 368
+passage-sets 1
+unresolved indy 7
+unresolved dispatch 0
+unresolved empty 4
+unresolved native 1
+unresolved phantom 2
+unresolved passage 28
+unresolved varhandle 0
+unresolved upcall 0
+unresolved reflect 0
+indy-bootstrap java/lang/invoke/LambdaMetafactory#altMetafactory 7
+false-instanceof 0
+main-reached 39
+no-server-dropped 0

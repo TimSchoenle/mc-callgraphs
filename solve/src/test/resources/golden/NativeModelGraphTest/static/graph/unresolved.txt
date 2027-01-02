@@ -1,0 +1,4 @@
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Driver#main([Ljava/lang/String;)V	11	passage	java/lang/Thread#<init>(Ljava/lang/Runnable;)V
+fixture/Driver#main([Ljava/lang/String;)V	14	passage	java/lang/Thread#start()V

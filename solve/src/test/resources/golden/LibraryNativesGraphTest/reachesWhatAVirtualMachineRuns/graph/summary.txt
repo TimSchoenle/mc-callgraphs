@@ -1,0 +1,20 @@
+format 6
+reached-methods 37514
+callers 33
+contexts 17
+sites 152
+edges 260
+passage-edges 1
+passage-sets 1
+unresolved indy 0
+unresolved dispatch 1
+unresolved empty 1
+unresolved native 1
+unresolved phantom 2
+unresolved passage 140
+unresolved varhandle 0
+unresolved upcall 0
+unresolved reflect 0
+false-instanceof 0
+main-reached 26
+no-server-dropped 0

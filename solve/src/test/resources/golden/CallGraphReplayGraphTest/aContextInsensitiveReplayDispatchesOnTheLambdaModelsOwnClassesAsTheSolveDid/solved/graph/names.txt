@@ -1,0 +1,5 @@
+fixture/Main#keep(I)V
+fixture/Main#lambda$main$5e47c043$1([Ljava/lang/String;)I
+fixture/Main#lambda$main$a7aa36fb$1([Ljava/lang/String;)V
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main$Shape#twice()I

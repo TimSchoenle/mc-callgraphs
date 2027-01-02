@@ -1,0 +1,5 @@
+[]
+[new fixture.Main$Box at fixture/Main#pick(I)Lfixture/Main$Box;[10]]
+[new fixture.Main$Box at fixture/Main#pick(I)Lfixture/Main$Box;[4]]
+[new fixture.Main$Box at fixture/Main#pick(I)Lfixture/Main$Box;[7]]
+[site fixture/Main#main([Ljava/lang/String;)V[3]]

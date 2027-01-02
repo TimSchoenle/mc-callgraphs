@@ -1,0 +1,6 @@
+fixture/Driver#main([Ljava/lang/String;)V
+java/lang/Class#getAnnotation(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;
+java/lang/Class#getDeclaredMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
+java/lang/Object#<init>()V
+java/lang/Object#hashCode()I
+java/lang/reflect/Method#getParameterAnnotations()[[Ljava/lang/annotation/Annotation;

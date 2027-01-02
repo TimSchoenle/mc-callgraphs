@@ -1,0 +1,16 @@
+fixture/Driver#main([Ljava/lang/String;)V
+fixture/Driver#server()Lfixture/Driver$Server;
+fixture/Driver#statics(Ljava/lang/String;)V
+fixture/Driver#store(Ljava/lang/Object;Ljava/lang/Object;)V
+fixture/Foo#<init>()V
+fixture/Holder#<init>()V
+fixture/Other#<init>()V
+fixture/Stored#<init>()V
+java/lang/Class#getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
+java/lang/Class#getMethod(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;
+java/lang/Object#<init>()V
+java/lang/reflect/Method#invoke(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;
+sun/misc/Unsafe#getUnsafe()Lsun/misc/Unsafe;
+sun/misc/Unsafe#objectFieldOffset(Ljava/lang/reflect/Field;)J
+sun/misc/Unsafe#putObject(Ljava/lang/Object;JLjava/lang/Object;)V
+sun/misc/Unsafe#staticFieldBase(Ljava/lang/reflect/Field;)Ljava/lang/Object;

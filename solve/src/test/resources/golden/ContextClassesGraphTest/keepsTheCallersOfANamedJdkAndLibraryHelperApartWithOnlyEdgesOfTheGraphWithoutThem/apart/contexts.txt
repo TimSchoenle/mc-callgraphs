@@ -1,0 +1,5 @@
+[]
+[site fixture/Main#left()V[2]]
+[site fixture/Main#left()V[7]]
+[site fixture/Main#right()V[2]]
+[site fixture/Main#right()V[7]]

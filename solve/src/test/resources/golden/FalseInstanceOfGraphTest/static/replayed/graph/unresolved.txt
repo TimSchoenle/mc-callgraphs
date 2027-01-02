@@ -1,0 +1,6 @@
+-	-	phantom	fixture/Gone
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Child#<init>()V	1	passage	fixture/Gone#<init>()V
+fixture/Driver#fail(I)V	9	passage	java/lang/IllegalStateException#<init>()V
+fixture/Driver#phantomAncestor()V	0	passage	java/lang/ref/Finalizer#register(Ljava/lang/Object;)V

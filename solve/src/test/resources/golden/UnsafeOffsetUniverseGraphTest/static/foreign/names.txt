@@ -1,0 +1,8 @@
+fixture/Driver#main([Ljava/lang/String;)V
+fixture/Driver#server()Lfixture/Driver$Server;
+fixture/Driver#store(Ljava/lang/Object;Ljava/lang/Object;)V
+fixture/Foo#<init>()V
+fixture/Other#<init>()V
+fixture/Stored#<init>()V
+java/lang/Class#getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
+java/lang/Object#<init>()V

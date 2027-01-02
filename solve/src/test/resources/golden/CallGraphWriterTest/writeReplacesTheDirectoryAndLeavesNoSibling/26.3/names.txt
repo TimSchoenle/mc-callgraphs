@@ -1,0 +1,4 @@
+java/lang/Object#hashCode()I
+p/A#run()V
+p/B#go()V
+p/C#go()V

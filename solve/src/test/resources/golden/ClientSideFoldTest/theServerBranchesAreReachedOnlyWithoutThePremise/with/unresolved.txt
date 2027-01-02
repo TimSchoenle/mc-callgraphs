@@ -1,0 +1,7 @@
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Main$Base#<init>()V	1	passage	java/lang/Object#<init>()V
+fixture/Main$Level#<init>(Z)V	1	passage	java/lang/Object#<init>()V
+fixture/Main$Other#<init>()V	1	passage	java/lang/Object#<init>()V
+fixture/Main$Region#<init>()V	1	passage	java/lang/Object#<init>()V
+fixture/Main$Untested#<init>()V	1	passage	java/lang/Object#<init>()V

@@ -1,0 +1,9 @@
+fixture/Box#<init>()V
+fixture/Driver#keep([Ljava/lang/reflect/Field;Ljava/lang/reflect/Field;[Ljava/lang/reflect/Method;)V
+fixture/Driver#main([Ljava/lang/String;)V
+java/lang/Class#getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
+java/lang/Class#getDeclaredFields()[Ljava/lang/reflect/Field;
+java/lang/Class#getDeclaredMethods()[Ljava/lang/reflect/Method;
+java/lang/Object#<init>()V
+java/lang/Object#getClass()Ljava/lang/Class;
+java/lang/reflect/Field#set(Ljava/lang/Object;Ljava/lang/Object;)V

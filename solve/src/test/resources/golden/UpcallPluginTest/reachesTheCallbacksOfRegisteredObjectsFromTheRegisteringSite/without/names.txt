@@ -1,0 +1,9 @@
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main#register(Lfixture/Main$Listener;)V
+fixture/Main#viaLambda()V
+fixture/Main#viaNothing()V
+fixture/Main$Idle#<init>()V
+fixture/Main$Printer#<init>()V
+fixture/Main$Sink#<init>()V
+java/lang/Object#<init>()V
+org/lwjgl/system/jni/JNINativeInterface#NewGlobalRef(Ljava/lang/Object;)J

@@ -1,0 +1,5 @@
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main$Sink#<init>()V
+fixture/Main$Sink#callback(JJ)V
+java/lang/Object#<init>()V
+lib/Lib#register(Ljava/lang/Object;)V

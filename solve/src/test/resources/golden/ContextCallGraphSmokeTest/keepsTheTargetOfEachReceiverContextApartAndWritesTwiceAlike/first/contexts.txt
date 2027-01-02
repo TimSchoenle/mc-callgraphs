@@ -1,0 +1,5 @@
+[]
+[new fixture.Main$Circle at fixture/Main#circles()I[1]]
+[new fixture.Main$Holder at fixture/Main#circles()I[0]]
+[new fixture.Main$Holder at fixture/Main#squares()I[0]]
+[new fixture.Main$Square at fixture/Main#squares()I[1]]

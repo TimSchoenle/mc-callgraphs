@@ -1,0 +1,4 @@
+[]
+[creation fixture/Base#<clinit>()V[1] in []]
+[merged fixture.Main$Fatal {new fixture.Main$Fatal at fixture/Base#<clinit>()V[14]}]
+[merged fixture.Main$Marker {new fixture.Main$Marker at fixture/Base#<clinit>()V[7]}]

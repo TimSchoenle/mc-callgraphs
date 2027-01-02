@@ -1,0 +1,8 @@
+fixture/Driver#guarded(Lfixture/Level;)V	17
+fixture/Driver#guarded(Lfixture/Level;)V	20
+fixture/Driver#negated(Lfixture/Level;)V	13
+fixture/Driver#switched(Lfixture/Level;I)V	17
+fixture/Driver#switched(Lfixture/Level;I)V	20
+fixture/Driver#trapped(Lfixture/Level;I)V	17
+fixture/Driver#trapped(Lfixture/Level;I)V	20
+fixture/Probe#probe()V	9

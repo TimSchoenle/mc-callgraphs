@@ -1,0 +1,3 @@
+[]
+[new fixture.Box at fixture/Main#main([Ljava/lang/String;)V[0]]
+[new fixture.Box at fixture/Main#main([Ljava/lang/String;)V[6]]

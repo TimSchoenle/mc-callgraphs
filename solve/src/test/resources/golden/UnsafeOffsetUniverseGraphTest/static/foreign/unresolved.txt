@@ -1,0 +1,7 @@
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Driver#main([Ljava/lang/String;)V	17	passage	java/lang/Class#getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
+fixture/Driver#main([Ljava/lang/String;)V	20	empty	sun/misc/Unsafe#objectFieldOffset
+fixture/Driver#main([Ljava/lang/String;)V	4	passage	java/lang/Class#getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
+fixture/Driver#store(Ljava/lang/Object;Ljava/lang/Object;)V	8	empty	sun/misc/Unsafe#putObject
+fixture/Driver#store(Ljava/lang/Object;Ljava/lang/Object;)V	8	varhandle	sun/misc/Unsafe#putObject

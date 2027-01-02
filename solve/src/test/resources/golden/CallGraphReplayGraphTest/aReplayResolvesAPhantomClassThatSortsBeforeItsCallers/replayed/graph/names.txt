@@ -1,0 +1,3 @@
+fixture/Gone#value()I
+fixture/Main#keep(I)V
+fixture/Main#main([Ljava/lang/String;)V

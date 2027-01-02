@@ -1,0 +1,17 @@
+format 6
+reached-methods 9
+callers 1
+sites 6
+edges 6
+passage-edges 0
+passage-sets 0
+unresolved indy 0
+unresolved dispatch 0
+unresolved empty 0
+unresolved native 1
+unresolved phantom 2
+unresolved passage 6
+unresolved varhandle 0
+unresolved upcall 0
+unresolved reflect 0
+main-reached 1

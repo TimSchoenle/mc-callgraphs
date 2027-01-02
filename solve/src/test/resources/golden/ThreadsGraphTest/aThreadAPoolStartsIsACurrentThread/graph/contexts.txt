@@ -1,0 +1,3 @@
+[]
+[creation fixture/Main#main([Ljava/lang/String;)V[3] in []]
+[mock LambdaConstructedObj fixture.Main$MyThread at fixture/Main#main([Ljava/lang/String;)V fixture/Main#main([Ljava/lang/String;)V[1]]

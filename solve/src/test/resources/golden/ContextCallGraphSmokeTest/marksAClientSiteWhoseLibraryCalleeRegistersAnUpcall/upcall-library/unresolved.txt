@@ -1,0 +1,3 @@
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Main#main([Ljava/lang/String;)V	7	passage	lib/Lib#register(Ljava/lang/Object;)V

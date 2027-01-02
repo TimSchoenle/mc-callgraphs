@@ -1,0 +1,7 @@
+[]
+[site fixture/Main#left(Ljava/lang/String;)V[2]]
+[site fixture/Main#left(Ljava/lang/String;)V[4]]
+[site fixture/Main#left(Ljava/lang/String;)V[7]]
+[site fixture/Main#right(Ljava/lang/String;)V[2]]
+[site fixture/Main#right(Ljava/lang/String;)V[4]]
+[site fixture/Main#right(Ljava/lang/String;)V[7]]

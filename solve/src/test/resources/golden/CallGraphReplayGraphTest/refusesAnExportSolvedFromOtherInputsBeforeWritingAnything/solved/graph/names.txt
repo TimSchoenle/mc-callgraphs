@@ -1,0 +1,13 @@
+fixture/Main#keep(I)V
+fixture/Main#keep(Ljava/lang/String;)V
+fixture/Main#lambda$main$0([Ljava/lang/String;)V
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main$Circle#<init>()V
+fixture/Main$Circle#area()I
+fixture/Main$Registry#<clinit>()V
+fixture/Main$Shape#name()Ljava/lang/String;
+fixture/Main$Square#<init>()V
+fixture/Main$Square#area()I
+java/lang/Object#<init>()V
+java/lang/StringBuilder#append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+java/lang/StringBuilder#toString()Ljava/lang/String;

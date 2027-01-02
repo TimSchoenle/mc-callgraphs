@@ -1,0 +1,6 @@
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Driver#class$(Ljava/lang/String;)Ljava/lang/Class;	1	passage	java/lang/Class#forName(Ljava/lang/String;)Ljava/lang/Class;
+fixture/Driver#pinnedOffset()J	26	empty	jdk/internal/misc/Unsafe#objectFieldOffset
+fixture/Driver#store(Ljava/lang/Object;Ljava/lang/Object;)V	8	empty	sun/misc/Unsafe#putObject
+fixture/Driver#store(Ljava/lang/Object;Ljava/lang/Object;)V	8	varhandle	sun/misc/Unsafe#putObject

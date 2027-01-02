@@ -1,0 +1,16 @@
+fixture/Box#<init>()V
+fixture/Driver#lambda$main$0()V
+fixture/Driver#main([Ljava/lang/String;)V
+fixture/Driver#rotate()V
+fixture/Driver#server()Lfixture/Driver$Server;
+fixture/Driver#store()V
+fixture/Driver#unsafeArray()V
+fixture/Driver#unsafeStore()V
+fixture/Driver#walk()V
+fixture/Marks#same()V
+fixture/Marks#tagged()V
+fixture/Other#<init>()V
+fixture/Plain#<init>()V
+java/lang/Object#<init>()V
+java/lang/StackWalker#getInstance(Ljava/lang/StackWalker$Option;)Ljava/lang/StackWalker;
+java/lang/StackWalker#walk(Ljava/util/function/Function;)Ljava/lang/Object;

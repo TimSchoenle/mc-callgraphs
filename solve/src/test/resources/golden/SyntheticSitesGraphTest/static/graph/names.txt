@@ -1,0 +1,15 @@
+fixture/Driver#either(ZLjava/lang/String;)Ljava/lang/String;
+fixture/Driver#keep(Ljava/lang/String;)V
+fixture/Driver#kind(Ljava/lang/Object;)I
+fixture/Driver#main([Ljava/lang/String;)V
+fixture/Driver#twice(Ljava/lang/String;)Ljava/lang/String;
+fixture/Held#<init>()V
+fixture/Plain#<init>()V
+java/lang/Object#<init>()V
+java/lang/Object#hashCode()I
+java/lang/String#valueOf(Ljava/lang/Object;)Ljava/lang/String;
+java/lang/StringBuilder#append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+java/lang/StringBuilder#toString()Ljava/lang/String;
+java/lang/ref/Finalizer#register(Ljava/lang/Object;)V
+java/util/Objects#requireNonNull(Ljava/lang/Object;)Ljava/lang/Object;
+library/Helper#name(Ljava/lang/Object;)Ljava/lang/String;

@@ -1,0 +1,13 @@
+fixture/Main#leftHook()V
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main#rightHook()V
+fixture/Main$LeftHooks#<init>()V
+fixture/Main$LeftHooks#hook()V
+fixture/Main$Pair#<init>(Llib/Hooks;Llib/Hooks;)V
+fixture/Main$Pair#hashCode()I
+fixture/Main$RightHooks#<init>()V
+fixture/Main$RightHooks#hook()V
+java/lang/Record#<init>()V
+java/lang/System#exit(I)V
+lib/Hooks#<init>()V
+lib/Hooks#hashCode()I

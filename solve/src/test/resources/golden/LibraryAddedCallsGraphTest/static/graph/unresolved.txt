@@ -1,0 +1,5 @@
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Main#concatPath()Ljava/lang/String;	7	passage	lib/Concat#text(Ljava/lang/Object;)Ljava/lang/String;
+fixture/Main#hashPath()I	7	passage	lib/Lib#hash(Ljava/lang/Object;)I
+fixture/Main#textPath()Ljava/lang/String;	7	passage	lib/Lib#text(Ljava/lang/Object;)Ljava/lang/String;

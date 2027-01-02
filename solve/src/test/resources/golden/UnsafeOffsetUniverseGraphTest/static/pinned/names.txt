@@ -1,0 +1,9 @@
+fixture/Driver#class$(Ljava/lang/String;)Ljava/lang/Class;
+fixture/Driver#main([Ljava/lang/String;)V
+fixture/Driver#pinnedOffset()J
+fixture/Driver#server()Lfixture/Driver$Server;
+fixture/Driver#store(Ljava/lang/Object;Ljava/lang/Object;)V
+fixture/Holder#<init>()V
+fixture/Stored#<init>()V
+java/lang/Class#forName(Ljava/lang/String;)Ljava/lang/Class;
+java/lang/Object#<init>()V

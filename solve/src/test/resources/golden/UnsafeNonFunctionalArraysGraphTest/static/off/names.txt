@@ -1,0 +1,9 @@
+fixture/Driver#element([Ljava/lang/Object;)V
+fixture/Driver#main([Ljava/lang/String;)V
+fixture/Driver#runEmpty(Ljava/lang/Object;)V
+fixture/Driver#runFull(Ljava/lang/Object;)V
+fixture/Driver#server()Lfixture/Driver$Server;
+fixture/Driver#store(Ljava/lang/Object;Ljava/lang/Object;)V
+fixture/Stored#<init>()V
+fixture/Stored#run()V
+java/lang/Object#<init>()V

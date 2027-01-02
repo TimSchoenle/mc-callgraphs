@@ -1,0 +1,3 @@
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Main$Cell#<init>()V	1	passage	java/lang/Object#<init>()V

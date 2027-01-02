@@ -1,0 +1,4 @@
+[]
+[creation fixture/Main#main([Ljava/lang/String;)V[1] in []]
+[site fixture/Main#main([Ljava/lang/String;)V[0]]
+[site fixture/Main#main([Ljava/lang/String;)V[3]]

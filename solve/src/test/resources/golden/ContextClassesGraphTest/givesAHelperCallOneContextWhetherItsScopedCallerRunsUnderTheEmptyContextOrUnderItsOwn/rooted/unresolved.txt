@@ -1,0 +1,4 @@
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Main#left()V	7	passage	java/util/Objects#requireNonNull(Ljava/lang/Object;)Ljava/lang/Object;
+fixture/Main#right()V	7	passage	java/util/Objects#requireNonNull(Ljava/lang/Object;)Ljava/lang/Object;

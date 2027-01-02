@@ -1,0 +1,4 @@
+-	-	phantom	fixture/Gone
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Main#main([Ljava/lang/String;)V	0	passage	fixture/Gone#value()I

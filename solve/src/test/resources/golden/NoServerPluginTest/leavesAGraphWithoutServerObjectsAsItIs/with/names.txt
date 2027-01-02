@@ -1,0 +1,7 @@
+fixture/Main#draw()V
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main$Level#<init>()V
+fixture/Main$Level#getServer()Lfixture/Main$Server;
+fixture/Main$Screen#<init>()V
+fixture/Main$Screen#render()V
+java/lang/Object#<init>()V

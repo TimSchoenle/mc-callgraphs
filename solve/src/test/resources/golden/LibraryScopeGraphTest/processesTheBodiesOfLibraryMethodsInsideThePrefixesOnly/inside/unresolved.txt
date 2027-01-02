@@ -1,0 +1,7 @@
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Main#main([Ljava/lang/String;)V	26	passage	java/lang/Iterable#forEach(Ljava/util/function/Consumer;)V
+fixture/Main#main([Ljava/lang/String;)V	8	passage	java/util/Objects#requireNonNullElseGet(Ljava/lang/Object;Ljava/util/function/Supplier;)Ljava/lang/Object;
+fixture/Main$InsideTask#<init>()V	1	passage	java/lang/Object#<init>()V
+fixture/Main$OutsideTask#<init>()V	1	passage	java/lang/Object#<init>()V
+fixture/Main$Tasks#<init>()V	1	passage	java/lang/Object#<init>()V

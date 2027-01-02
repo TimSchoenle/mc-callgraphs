@@ -1,0 +1,4 @@
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_F
+-	-	phantom	java/lang/invoke/BoundMethodHandle$Species_J
+fixture/Main#main([Ljava/lang/String;)V	1	indy	java/lang/invoke/LambdaMetafactory#altMetafactory
+fixture/Main#main([Ljava/lang/String;)V	23	indy	java/lang/invoke/LambdaMetafactory#altMetafactory

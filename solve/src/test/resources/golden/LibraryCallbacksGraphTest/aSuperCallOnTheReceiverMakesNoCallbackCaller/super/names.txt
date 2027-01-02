@@ -1,0 +1,8 @@
+fixture/Main#hooks(Llib/Hooked;)V
+fixture/Main#lambda$runs$0()V
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main#runs(Llib/Hooked;)V
+fixture/Main$Mine#<init>()V
+lib/Hooked#<init>()V
+lib/Hooked#call(Ljava/lang/Runnable;)V
+lib/Hooked#hook()V

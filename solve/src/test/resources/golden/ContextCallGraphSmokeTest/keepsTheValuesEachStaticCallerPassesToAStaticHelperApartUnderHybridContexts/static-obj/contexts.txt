@@ -1,0 +1,3 @@
+[]
+[new fixture.Main$Box at fixture/Main#left()Lfixture/Main$Box;[0]]
+[new fixture.Main$Box at fixture/Main#right()Lfixture/Main$Box;[0]]

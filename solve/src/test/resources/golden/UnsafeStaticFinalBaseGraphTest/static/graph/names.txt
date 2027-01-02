@@ -1,0 +1,15 @@
+fixture/Driver#fixed()V
+fixture/Driver#load()V
+fixture/Driver#main([Ljava/lang/String;)V
+fixture/Driver#only()V
+fixture/Driver#server()Lfixture/Driver$Server;
+fixture/Driver#slot()V
+fixture/Driver#store()V
+fixture/Holder#<clinit>()V
+fixture/Kept#<init>()V
+fixture/Kept#run()V
+fixture/Single#<clinit>()V
+fixture/Stored#<init>()V
+fixture/Stored#run()V
+java/lang/Class#getDeclaredField(Ljava/lang/String;)Ljava/lang/reflect/Field;
+java/lang/Object#<init>()V

@@ -1,0 +1,4 @@
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main$Cell#<init>()V
+fixture/Main$Cell#touch()V
+java/lang/Object#<init>()V

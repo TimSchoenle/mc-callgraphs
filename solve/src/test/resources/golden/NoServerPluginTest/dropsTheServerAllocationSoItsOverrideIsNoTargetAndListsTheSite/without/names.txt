@@ -1,0 +1,8 @@
+fixture/Main#integratedTick()V
+fixture/Main#main([Ljava/lang/String;)V
+fixture/Main$Integrated#<init>()V
+fixture/Main$Integrated#tick()V
+fixture/Main$Level#<init>()V
+fixture/Main$Level#getServer()Lfixture/Main$Server;
+fixture/Main$Server#<init>()V
+java/lang/Object#<init>()V

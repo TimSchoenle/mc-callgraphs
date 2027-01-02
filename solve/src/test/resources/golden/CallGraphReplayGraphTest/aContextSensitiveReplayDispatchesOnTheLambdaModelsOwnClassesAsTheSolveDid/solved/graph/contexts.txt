@@ -1,0 +1,2 @@
+[]
+[mock LambdaObj pascal.taie.lambda.Lambda$fixture_002eMain_0024Shape_002cjava_002eio_002eSerializable_002c_003barea_003bMethodType_003a_0020int_0020_0028_0029 at fixture/Main#main([Ljava/lang/String;)V fixture/Main#main([Ljava/lang/String;)V[0]]
