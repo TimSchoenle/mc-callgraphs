@@ -20,6 +20,7 @@ To know that a check can fail at all, we plant faults. A copy of the graph gets 
 | **Build.** The solver's files are those that were accepted, by content | no half-finished solver was used | that the solver is right |
 | **Options.** Each option is the accepted one. An unknown option ends the start | the graph was made as documented | that the options are a good choice |
 | **Messages.** Each message the solver can print has been judged by a person. One that means "a rule switched itself off" ends the run | no rule stands down in silence | that the rule is right |
+| **Beginning.** The step `begin` lets the analysis read all settings, lists and notes of a version, and ends it once it works on the calls. Run it for every version before you push a change to the solver or to one of these files | the solver takes everything it is told | that the solve ends well, or that the graph is right |
 
 ## While it runs
 

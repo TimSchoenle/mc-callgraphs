@@ -65,14 +65,17 @@ final class SolveProcess {
             end(process);
         }
         if (!progress.hasBegun()) {
-            throw new RefusedException(
-                    Fault.Kind.ANALYSIS,
-                    "the analysis ended with code " + process.exitValue()
-                            + " before it worked on the calls, see run.log");
+            throw this.brokenOff("begin", process.exitValue());
         }
         final long seconds = Duration.ofNanos(System.nanoTime() - start).toSeconds();
-        this.console.say("begin: the analysis has read everything it is told, ended after " + seconds + " s, process "
-                + most + " MB");
+        final String memory = most == 0 ? "" : ", process " + most + " MB"; // measured on Linux only
+        this.console.say("begin: the analysis has read everything it is told, ended after " + seconds + " s" + memory);
+    }
+
+    /** Says in public what may be said of the cause, as nobody can read the log of a run on GitHub. */
+    private RefusedException brokenOff(final String step, final int code) throws IOException {
+        this.console.say(step + ": the analysis ended with code " + code + ", " + BreakOff.in(this.folder.log()));
+        return new RefusedException(Fault.Kind.ANALYSIS, "the analysis ended with code " + code + ", see run.log");
     }
 
     private Process launch() throws IOException, RefusedException {
@@ -104,8 +107,7 @@ final class SolveProcess {
             end(process);
         }
         if (process.exitValue() != 0) {
-            throw new RefusedException(
-                    Fault.Kind.ANALYSIS, "the analysis ended with code " + process.exitValue() + ", see run.log");
+            throw this.brokenOff("solve", process.exitValue());
         }
         final boolean isFolded = Files.size(this.folder.start().resolve("client-side-getter.txt")) > 0;
         final int folded = RunAccess.writeFoldedCalls(

@@ -71,7 +71,9 @@ class SolveProcessTest {
                 assertThrows(RefusedException.class, process::begin).faults().getFirst();
 
         assertEquals(Fault.Kind.ANALYSIS, fault.kind());
-        assertEquals("", this.said.toString(StandardCharsets.UTF_8));
+        assertEquals(
+                "public: begin: the analysis ended with code 1, no exception in its log",
+                this.said.toString(StandardCharsets.UTF_8).strip());
     }
 
     /** Also a good code is no proof that it read everything. */
