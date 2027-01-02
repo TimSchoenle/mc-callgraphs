@@ -77,6 +77,7 @@ They are empty for now. The code follows.
 | `packer` | from a finished graph to a release and back |
 | `rules` | the rules that read a finished graph |
 | `finish` | the step that packs a run: rules, stored graph, published form, leak check |
+| `store` | getting a released graph: the lock file, the downloads, the graphs kept on this computer |
 | `reader` | the library that opens a graph and answers questions |
 | `gradle-plugin` | the plugin for Gradle |
 | `cli` | the tool for the command line |
