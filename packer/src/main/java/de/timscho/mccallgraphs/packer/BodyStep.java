@@ -81,7 +81,10 @@ final class BodyStep {
         try {
             Files.writeString(file, options, ofSystem);
         } catch (final CharacterCodingException e) {
-            throw new IOException("a folder of the solver has a name that this system cannot give to java", e);
+            throw new IOException(
+                    "a folder of the solver has a name that this system cannot give to java; on Linux start it with a"
+                            + " language that has all letters, such as LC_ALL=C.UTF-8",
+                    e);
         }
     }
 

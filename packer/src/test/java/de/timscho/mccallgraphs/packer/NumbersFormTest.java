@@ -16,6 +16,7 @@ import java.lang.constant.ConstantDescs;
 import java.lang.constant.MethodTypeDesc;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
@@ -24,6 +25,7 @@ import java.util.jar.JarOutputStream;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -391,10 +393,23 @@ class NumbersFormTest {
         }
     }
 
+    /** A Linux without a language has no such names. On GitHub every system has them, so nothing is left out there. */
+    private Path withALetterOutsideEnglish() {
+        try {
+            return this.folder.resolve("gr" + (char) 0xfc + "n");
+        } catch (final InvalidPathException e) {
+            assertThat(System.getenv("GITHUB_ACTIONS"))
+                    .as("this test must not be left out on GitHub: " + e.getReason())
+                    .isNull();
+            return Assumptions.abort("without a language, such as LC_ALL=C.UTF-8, this system has no name with such a"
+                    + " letter: " + e.getReason());
+        }
+    }
+
     /** On Windows java reads its file of options in another encoding than the one Java writes by default. */
     @Test
     void findsASolverInAFolderWithALetterOutsideEnglish() throws IOException, PackException {
-        final Path solver = Files.createDirectory(this.folder.resolve("gr" + (char) 0xfc + "n"));
+        final Path solver = Files.createDirectory(this.withALetterOutsideEnglish());
         final Path type = solver.resolve("de/timscho/mccallgraphs/solve/BodyFiles.class");
         Files.createDirectories(type.getParent());
         try (InputStream in =
