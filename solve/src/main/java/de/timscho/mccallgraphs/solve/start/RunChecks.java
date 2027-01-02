@@ -1,0 +1,146 @@
+package de.timscho.mccallgraphs.solve.start;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Stream;
+
+/** The checks of a finished run that need nothing but its own files. */
+final class RunChecks {
+
+    /** The lines the example expects; no version of the game has this file. */
+    static final String KNOWN_STOPS = "known-stops.tsv";
+
+    private final Repository repository;
+    private final RunFolder folder;
+    private final List<Row> rows = new ArrayList<>();
+
+    private RunChecks(final Repository repository, final RunFolder folder) {
+        this.repository = repository;
+        this.folder = folder;
+    }
+
+    /** What a check found. */
+    enum Verdict {
+        GREEN,
+        RED,
+        NOT_RUN
+    }
+
+    /**
+     * One check.
+     *
+     * @param name what is checked
+     * @param verdict what was found
+     * @param said counts and checksums, no name of the game
+     */
+    record Row(String name, Verdict verdict, String said) {
+
+        @Override
+        public String toString() {
+            return this.name + "\t" + this.verdict + "\t" + this.said;
+        }
+    }
+
+    /**
+     * Runs all checks and writes them down.
+     *
+     * @throws RefusedException if there is no run that ended well
+     */
+    static List<Row> run(final Repository repository, final RunFolder folder) throws IOException, RefusedException {
+        if (!Files.exists(folder.ended())) {
+            throw new RefusedException("there is no run that ended well");
+        }
+        final RunChecks checks = new RunChecks(repository, folder);
+        checks.world();
+        checks.messages();
+        checks.facts();
+        checks.calls();
+        Files.write(folder.checks(), checks.rows.stream().map(Row::toString).toList());
+        return List.copyOf(checks.rows);
+    }
+
+    private void world() throws IOException, RefusedException {
+        final Optional<String> wanted = this.repository.world();
+        final Progress progress = new Progress(this.folder.log());
+        progress.update();
+        final String said = progress.world().orElse("nothing about the classes that were read");
+        if (wanted.isEmpty()) {
+            this.rows.add(new Row("classes read", Verdict.NOT_RUN, said));
+        } else {
+            this.add("classes read", progress.world().equals(wanted), said);
+        }
+    }
+
+    private void messages() throws IOException, RefusedException {
+        final Messages.Found found = Messages.read(this.repository.messages()).in(this.folder.log());
+        final List<String> known = new ArrayList<>();
+        for (final List<String> row : this.repository.rows("known-doubts.tsv", 4)) {
+            known.add(row.get(2));
+        }
+        final List<String> unknown = found.doubts().stream()
+                .filter(line -> known.stream().noneMatch(line::contains))
+                .toList();
+        this.stops(found.stops());
+        this.add(
+                "no new doubt",
+                unknown.isEmpty(),
+                unknown.size() + " new, " + (found.doubts().size() - unknown.size()) + " known");
+        Files.write(
+                this.folder.root().resolve("messages.txt"),
+                Stream.concat(
+                                found.stops().stream().map(line -> "off\t" + line),
+                                unknown.stream().map(line -> "doubt\t" + line))
+                        .toList());
+    }
+
+    /**
+     * No option may have switched itself off. Only the example names the lines it expects, as it has none of the libraries
+     * these options are about; then exactly these lines must be there.
+     */
+    private void stops(final List<String> found) throws IOException, RefusedException {
+        final List<String> expected = this.repository.rows(KNOWN_STOPS, 3).stream()
+                .map(row -> row.get(1))
+                .toList();
+        final Set<String> differing = differing(found, expected);
+        this.add(
+                "nothing switched itself off",
+                differing.isEmpty(),
+                differing.size() + " lines beside the " + expected.size() + " expected ones");
+    }
+
+    /** The lines that only one of the two has; an expected one that is not there is marked. */
+    static Set<String> differing(final List<String> found, final List<String> expected) {
+        final Set<String> differing = new TreeSet<>(found);
+        for (final String line : expected) {
+            if (!differing.remove(line)) {
+                differing.add("missing: " + line);
+            }
+        }
+        return differing;
+    }
+
+    /** The result must be as the run left it. */
+    private void facts() throws IOException, RefusedException {
+        final List<String> faults = ResultFiles.faults(this.folder);
+        this.add("result as the run left it", faults.isEmpty(), faults.size() + " files differ");
+    }
+
+    private void calls() throws IOException, RefusedException {
+        final String held = GraphCalls.checksum(this.folder.graph());
+        final Optional<String> wanted = this.repository.calls();
+        if (wanted.isEmpty()) {
+            this.rows.add(new Row("same calls as the accepted graph", Verdict.NOT_RUN, held));
+        } else {
+            this.add("same calls as the accepted graph", held.equals(wanted.get()), held);
+        }
+    }
+
+    private void add(final String name, final boolean green, final String said) {
+        this.rows.add(new Row(name, green ? Verdict.GREEN : Verdict.RED, said));
+    }
+}

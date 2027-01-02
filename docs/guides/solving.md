@@ -5,7 +5,7 @@ You do not have to do this to use a graph. Do it if you want to check our work, 
 Releases are made by a [workflow on GitHub](github-actions.md). This page is for solving on your own computer. Both run the same program. To repeat a published graph, see
 [Making a published graph again](reproducing.md).
 
-> **Planned.** The code for solving is not in this repository yet, so there are no commands here. The numbers were measured on 1 January 2027 and will be replaced by those
+> The numbers were measured on 1 January 2027 and will be replaced by those
 > of the first releases.
 
 ## What you need
@@ -40,6 +40,23 @@ The libraries depend on the operating system. Our graphs use those for Windows.
 
 Nothing is taken from a launcher's folder. A mod loader could have changed files there.
 
+## The commands
+
+From the folder of this repository, with exactly the Java that `solve/solver-java.tsv` names:
+
+```sh
+./gradlew taie                 # once: builds our fork of Tai-e from its commit
+./gradlew :solve:solver        # puts the solver and its java.args into solve/build/solver
+java @solve/build/solver/java.args solve 26.3 client ../graph-26.3 --heap 12g
+java @solve/build/solver/java.args check 26.3 client ../graph-26.3
+```
+
+The step `inputs` only fetches the files. `start` also checks everything a run is told, without running it.
+
+The version `0.1` is an example: a small public program with the settings of a game. It shows in a few minutes that everything works on your computer.
+
+Return codes: 0 good, 1 red, 2 wrong use, 3 not enough room on the disk. What was red stands in `faults.txt` in the folder of the run.
+
 ## The steps
 
 1. **Fetch** the inputs and check them.
@@ -62,4 +79,12 @@ This is on purpose. A run that goes on with a broken rule gives a graph that loo
 
 ## Is my graph the same as yours?
 
-Two runs with the same key must have the same calls. Some files can still differ in their bytes, as the order of the work is not always the same. So compare the calls, not the checksums of the files.
+Two runs with the same key must have the same calls. Some files can still differ in their bytes, as the order of the work is not always the same. So compare the calls, not the checksums of the files:
+
+```sh
+java @solve/build/solver/java.args compare ../one ../other
+```
+
+If the other graph is on another computer, `sums ../one` writes one line per file: its name, the size of its unpacked content and the SHA-256 of that content. The name of the run, which some files begin
+with, is left out. Lines that differ show which files to look at. Three files always differ or may differ: `raw2/facts.txt` holds checksums of packed files, `graph/key.pending` names the solver, and
+the numbers in `raw2/flows.txt.gz` depend on the order of the work.

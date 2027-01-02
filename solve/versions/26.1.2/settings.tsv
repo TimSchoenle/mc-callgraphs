@@ -1,0 +1,2 @@
+# side	action	key	value	reason
+both	set	gson-entry-jars	{client}|{lib:com.mojang:authlib}|{lib:com.mojang:datafixerupper}	datafixerupper calls gson too, only the methods of its tree of JSON values. With gson 2.13.2, which only this version has, five of them count as ways into reading objects; without this jar as an entry gson-read-closure stands down

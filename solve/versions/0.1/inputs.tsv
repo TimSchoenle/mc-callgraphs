@@ -1,0 +1,4 @@
+# role	name	address	size	SHA-1	SHA-256
+client	client	https://libraries.minecraft.net/org/ow2/asm/asm-all/5.0.3/asm-all-5.0.3.jar	241639	4333508b8dd8ee72aa4e39afa713b3a74579b773	09d44e6adddaab9fd89ea3164c439f71c755769fa8d3a940352ab3d2003b98ff
+runtime	lib/modules	https://piston-data.mojang.com/v1/objects/5375ff109647a72e09d3bff331d444d3ffdf7ae9/modules	66229063	5375ff109647a72e09d3bff331d444d3ffdf7ae9	aa2d9454fc2ae4a82ff0711cf247d8ecfc582da9208d686664d05ef1f9e57560
+runtime	release	https://piston-data.mojang.com/v1/objects/ebddf1f664e0b76921fae624e977eefe89a87c77/release	1064	ebddf1f664e0b76921fae624e977eefe89a87c77	6ec6066bc2652bb72043350437f8072143b181a8a871438ca7d1c0804e34666e

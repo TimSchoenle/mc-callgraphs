@@ -1,0 +1,2 @@
+# side	kind	text	check
+client	provider-site	<javax.swing.TransferHandler: boolean importData(javax.swing.JComponent,java.awt.datatransfer.Transferable)>[18@L858]	

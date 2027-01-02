@@ -1,0 +1,13 @@
+net/minecraft/client/player/
+net/minecraft/core/AxisCycle
+net/minecraft/core/BlockPos
+net/minecraft/core/Direction
+net/minecraft/core/Vec3i
+net/minecraft/util/Mth
+net/minecraft/world/entity/
+net/minecraft/world/level/BlockCollisions
+net/minecraft/world/level/BlockGetter
+net/minecraft/world/level/CollisionGetter
+net/minecraft/world/level/EntityGetter
+net/minecraft/world/level/block/
+net/minecraft/world/phys/

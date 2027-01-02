@@ -1,0 +1,96 @@
+package de.timscho.mccallgraphs.solve.start;
+
+import java.nio.file.Path;
+
+/**
+ * The places in the folder of one run.
+ *
+ * @param root the folder
+ */
+record RunFolder(Path root) {
+
+    RunFolder {
+        root = root.toAbsolutePath().normalize();
+    }
+
+    Path inputs() {
+        return this.root.resolve("inputs");
+    }
+
+    /** The settings of this run: what the analysis is told. */
+    Path start() {
+        return this.root.resolve("start");
+    }
+
+    Path libraryData() {
+        return this.start().resolve("library-data");
+    }
+
+    Path profile() {
+        return this.start().resolve("profile.properties");
+    }
+
+    /** The file with the command of the analysis. */
+    Path command() {
+        return this.start().resolve("command.txt");
+    }
+
+    /** Copies of the libraries as the analysis reads them. */
+    Path views() {
+        return this.start().resolve("views");
+    }
+
+    /** The part of the recipe that is known before the run. */
+    Path plan() {
+        return this.root.resolve("plan.tsv");
+    }
+
+    Path recipe() {
+        return this.root.resolve("recipe.tsv");
+    }
+
+    /** The files of ours that the recipe names, in one file. */
+    Path recipeFiles() {
+        return this.root.resolve("recipe-files.zip");
+    }
+
+    /** What the checks before the start said. */
+    Path report() {
+        return this.root.resolve("start.txt");
+    }
+
+    Path log() {
+        return this.root.resolve("run.log");
+    }
+
+    Path collections() {
+        return this.root.resolve("gc.log");
+    }
+
+    Path memory() {
+        return this.root.resolve("memory.tsv");
+    }
+
+    Path graph() {
+        return this.root.resolve("graph");
+    }
+
+    /** The file that exists once the analysis has ended well. */
+    Path ended() {
+        return this.root.resolve("ended.txt");
+    }
+
+    /** The list of the files the run wrote. */
+    Path result() {
+        return this.root.resolve("result.tsv");
+    }
+
+    Path checks() {
+        return this.root.resolve("checks.tsv");
+    }
+
+    /** What made the last step end red. */
+    Path faults() {
+        return this.root.resolve("faults.txt");
+    }
+}

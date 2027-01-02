@@ -1,0 +1,22 @@
+# The options of the common settings that are about libraries the example does not have. Each switches itself off and says so; the check wants exactly these lines.
+# side	message	reason
+client	INFO: unsafe-updater-fields stands down: no class java.util.concurrent.atomic.AtomicReferenceFieldUpdater$AtomicReferenceFieldUpdaterImpl	the example has no such library or class
+client	Reflection logging access: off, no class sun.management.ManagementFactoryHelper$LoggingMXBeanAccess	the example has no such library or class
+client	Reflection openers site members: jdk.internal.event.JFRTracing#void enable(java.lang.Class) not applied, the class is not in the world	the example has no such library or class
+client	Reflection openers site members: jdk.jfr.internal.EventControl#jdk.jfr.SettingControl instantiateSettingControl(java.lang.Class) not applied, the class is not in the world	the example has no such library or class
+client	Reflection relay targets: Guava TypeVariableInvocationHandler#invoke off, no class com.google.common.reflect.Types$TypeVariableInvocationHandler	the example has no such library or class
+client	Reflection relay targets: JNA DefaultCallbackProxy#invokeCallback off, no class com.sun.jna.CallbackReference$DefaultCallbackProxy, com.sun.jna.CallbackReference or com.sun.jna.Callback	the example has no such library or class
+client	Reflection relay targets: jopt Reflection#invoke off, no class joptsimple.internal.Reflection or joptsimple.internal.MethodInvokingValueConverter	the example has no such library or class
+client	gson-bound-fields-instance-only stands down (option off for this solve): SD-ACCEPT: no jar with library data is not accepted for gson-bound-fields-instance-only (no line "#! accepted gson-bound-fields-instance-only <premise>")	the example has no such library or class
+client	gson-kept-types-given gives nothing: gson-read-closure is off or stood down	the example has no such library or class
+client	gson-read-closure stand-down reason 1: SD-ACCEPT: no jar with library data is not accepted for gson-read-closure (no line "#! accepted gson-read-closure <premise>")	the example has no such library or class
+client	gson-read-closure stands down (option off for this solve): 1 reason(s)	the example has no such library or class
+client	gson-read-targets-kept stands down (option off for this solve): SD-ACCEPT: no jar with library data is not accepted for gson-read-targets-kept (no line "#! accepted gson-read-targets-kept <premise>")	the example has no such library or class
+client	gson-reflect-guards stands down (option off for this solve): SD-ACCEPT: no jar with library data is not accepted for gson-reflect-guards (no line "#! accepted gson-reflect-guards <premise>")	the example has no such library or class
+client	gson-reflect-guards-2 stands down (option off for this solve): SD-ACCEPT: no jar with library data is not accepted for gson-reflect-guards-2 (no line "#! accepted gson-reflect-guards-2 <premise>")	the example has no such library or class
+client	gson-write-accessor-record stands down (option off for this solve): SD-ACCEPT: no jar with library data is not accepted for gson-write-accessor-record (no line "#! accepted gson-write-accessor-record <premise>")	the example has no such library or class
+client	guard-equalsbuilder-recursive stands down (option off for this solve): SD1: the IR shape differs from commons-lang3 3.20.0: org.apache.commons.lang3.builder.EqualsBuilder is not on the class path	the example has no such library or class
+client	guava-invokable-no-reflective stands down (option off for this solve): SD-PIN: com.google.common.reflect.Invokable is missing	the example has no such library or class
+client	premise-invokable-no-unsafe stands down: no class com.google.common.reflect.Invokable$MethodInvokable	the example has no such library or class
+client	premise-relay-holders-own-new stands down: no holder class [com.sun.jna.CallbackReference$DefaultCallbackProxy, joptsimple.internal.MethodInvokingValueConverter, com.google.common.reflect.Types$TypeVariableInvocationHandler] in the world	the example has no such library or class
+client	reflection-rmi-dispatch-interface-methods: sun.management.ManagementFactoryHelper$LoggingMXBeanAccess is not in the world, no call to guard	the example has no such library or class

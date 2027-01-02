@@ -191,20 +191,21 @@ A reader that does not know the number after `format` must refuse the release. T
 
 ## The recipe
 
-> **Planned.** The names of the rows are not fixed yet.
-
 `recipe.tsv` stands in every release. It says all that is needed to [make the graph again](../guides/reproducing.md). One fact per row, split by tabs, in UTF-8. No path of a computer stands in it.
+
+A row has seven columns: part, name, value, bytes, SHA-1, SHA-256, address. What a row does not have is a `-`. Lines that start with `#` are comments.
 
 | Part | Says |
 |---|---|
-| Release | `side`, `game`, `number`: the three parts of the release's name; `format`: the form of the graph's files |
-| Game | Mojang's version file with address and checksum |
-| Inputs | for each game file, library and file of the Java runtime: address, size, SHA-1 if Mojang names one, SHA-256 |
-| Solver | address and commit of our fork of Tai-e, the commit of this repository, each library of the solver with its checksum |
-| Java | the exact Java that ran the solver, with address and checksum |
-| Settings | every option, also those left at their default, and the entry methods |
-| Own files | each file in `recipe-files.zip` with its SHA-256 |
-| Result | number of methods and calls, the checksum over all sorted calls, and each check with green, red or not run |
-| Machine | time, threads and memory. Only this part may differ when the graph is made again |
+| `RECIPE` | `side`, `game`, `number`: the three parts of the release's name; `graph format`: the form of the graph's files; `form`: the version of the recipe's own form (`1`); `heap`. The number and the graph format are there once a release is made |
+| `INPUT` | each file the run read: Mojang's version file, the game, its libraries, the files of the Java runtime; with address, size, SHA-1 and SHA-256 |
+| `JAVA` | the exact Java that ran the solver, with address and checksum |
+| `SOURCE` | the commits of this repository and of our fork of Tai-e, with their addresses |
+| `SOLVER` | each jar of the solver with its checksum |
+| `OPTION` | every option that was set. The others have the value the commit of the fork gives them |
+| `FILE` | each file in `recipe-files.zip` with its SHA-256: settings, lists, library notes, premises |
+| `COMMAND` | each argument of the command, in its order |
+| `RESULT` | the checksum over all sorted calls, the counts, and each check with `GREEN` or `NOT_RUN` |
+| `MACHINE` | time, threads and memory. Only this part may differ when the graph is made again |
 
 An empty field is a fault, and then there is no release.

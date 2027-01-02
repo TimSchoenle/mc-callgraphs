@@ -1,0 +1,198 @@
+package de.timscho.mccallgraphs.solve.start;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+/**
+ * Compares every checksum in the library notes with the files a run reads.
+ *
+ * <p>An option that rests on a note switches itself off for the whole run when the checksum does not fit, and the graph
+ * gets wider without anybody noticing. So each misfit is a fault before the start: another checksum, a class without a
+ * line, a missing file, a missing acceptance, and a kind of note this check does not know.
+ */
+final class NotesCheck {
+
+    /** The notes a library must have beside the one about the whole jar, by the name of its jar without the version. */
+    private static final Map<String, Set<String>> KINDS = Map.of(
+            "gson", Set.of("gson.pins"),
+            "guava", Set.of("guava-reflect.pins", "relay-holders.pins"),
+            "jna", Set.of("relay-holders.pins"),
+            "jopt-simple", Set.of("relay-holders.pins"),
+            "icu4j", Set.of("relay-urlhandler.pins"));
+
+    /** The options that rest on a kind of note; each must be accepted in every file of that kind. */
+    private static final Map<String, Set<String>> OPTIONS = Map.of(
+            LibraryNotes.WHOLE,
+            Set.of("reflection-client-jars"),
+            "gson.pins",
+            Set.of(
+                    "gson-read-closure",
+                    "gson-bound-fields-instance-only",
+                    "gson-read-targets-kept",
+                    "gson-reflect-guards",
+                    "gson-reflect-guards-2",
+                    "gson-write-accessor-record"),
+            "guava-reflect.pins",
+            Set.of("guava-invokable-no-reflective"),
+            "relay-holders.pins",
+            Set.of("premise-relay-holders-own-new"),
+            "relay-urlhandler.pins",
+            Set.of("reflection-relay-urlhandler"));
+
+    /** The kinds that speak for whole packages: a class of these packages without a line is unknown to them. */
+    private static final Set<String> WHOLE_PACKAGES = Set.of("gson.pins", "guava-reflect.pins");
+
+    private static final Pattern CHECKSUM = Pattern.compile("[0-9a-f]{64}");
+    private static final Pattern VERSION = Pattern.compile("-\\d.*");
+
+    private final List<String> faults = new ArrayList<>();
+    private int right;
+
+    private NotesCheck() {}
+
+    /**
+     * Compares.
+     *
+     * @param notes the folder of the notes
+     * @param libraries the libraries of the run
+     * @param modules the file with the classes of the Java runtime
+     * @return the number of checksums that are right
+     * @throws RefusedException if anything does not fit
+     */
+    static int check(final Path notes, final List<LibraryNotes.Seen> libraries, final Path modules)
+            throws IOException, RefusedException {
+        final NotesCheck check = new NotesCheck();
+        check.kinds(notes);
+        for (final LibraryNotes.Seen seen : libraries) {
+            if (!seen.classes().isEmpty()) {
+                check.library(notes.resolve(seen.library().file()), seen);
+            }
+        }
+        check.runtime(notes.resolve("jdk").resolve(LibraryNotes.WHOLE), Digests.of(modules));
+        if (!check.faults.isEmpty()) {
+            throw new RefusedException(check.faults);
+        }
+        return check.right;
+    }
+
+    /** Every file with checksums must be of a kind this check knows, for that library. */
+    private void kinds(final Path notes) throws IOException {
+        try (Stream<Path> walk = Files.walk(notes)) {
+            for (final Path file : walk.filter(Files::isRegularFile).toList()) {
+                final String kind = String.valueOf(file.getFileName());
+                if (!kind.endsWith(".pin") && !kind.endsWith(".pins")) {
+                    continue;
+                }
+                final Path folder = file.getParent();
+                final String library = folder == null ? "" : stem(String.valueOf(folder.getFileName()));
+                final boolean known = kind.equals(LibraryNotes.WHOLE)
+                        || KINDS.getOrDefault(library, Set.of()).contains(kind);
+                if (!known) {
+                    this.faults.add(library + ": a kind of note this check does not know: " + kind);
+                    continue;
+                }
+                for (final String option : accepted(file)) {
+                    if (!OPTIONS.getOrDefault(kind, Set.of()).contains(option)) {
+                        this.faults.add(library + " " + kind + ": accepted for " + option + ", which is unknown here");
+                    }
+                }
+            }
+        }
+    }
+
+    private void library(final Path folder, final LibraryNotes.Seen seen) throws IOException {
+        final String file = seen.library().file();
+        this.compare(folder.resolve(LibraryNotes.WHOLE), file, Map.of("", seen.checksum()));
+        for (final String kind : KINDS.getOrDefault(stem(file), Set.of())) {
+            this.compare(folder.resolve(kind), file, seen.classes());
+        }
+    }
+
+    private void compare(final Path file, final String library, final Map<String, String> held) throws IOException {
+        final String kind = String.valueOf(file.getFileName());
+        final String what = library + " " + kind + ": ";
+        if (!Files.isRegularFile(file)) {
+            this.faults.add(what + "no such file");
+            return;
+        }
+        this.acceptances(file, kind, what);
+        final Map<String, String> noted = new HashMap<>();
+        for (final String line : Table.lines(file)) {
+            final int space = line.indexOf(' ');
+            noted.put(
+                    space < 0 ? "" : line.substring(0, space).replace('.', '/'),
+                    line.substring(space + 1).strip());
+        }
+        if (noted.isEmpty()) {
+            this.faults.add(what + "no checksum in it");
+        }
+        final Set<String> packages = new TreeSet<>();
+        for (final Map.Entry<String, String> one : noted.entrySet()) {
+            packages.add(packageOf(one.getKey()));
+            if (one.getValue().equals(held.get(one.getKey()))) {
+                this.right++;
+            } else {
+                this.faults.add(what + one.getKey() + " noted " + one.getValue() + ", read " + held.get(one.getKey()));
+            }
+        }
+        if (WHOLE_PACKAGES.contains(kind)) {
+            held.keySet().stream()
+                    .filter(name -> !noted.containsKey(name) && packages.contains(packageOf(name)))
+                    .forEach(name -> this.faults.add(what + "no line for " + name));
+        }
+    }
+
+    /** The runtime's file may hold the checksums of several runtimes; the one that is read must be among them. */
+    private void runtime(final Path file, final String held) throws IOException {
+        final String what = "the Java runtime: ";
+        if (!Files.isRegularFile(file)) {
+            this.faults.add(what + "no such file");
+            return;
+        }
+        this.acceptances(file, LibraryNotes.WHOLE, what);
+        final List<String> noted = Table.lines(file).stream().map(String::strip).toList();
+        noted.stream()
+                .filter(one -> !CHECKSUM.matcher(one).matches())
+                .forEach(one -> this.faults.add(what + "no checksum: " + one));
+        if (noted.contains(held)) {
+            this.right++;
+        } else {
+            this.faults.add(what + "noted " + noted + ", read " + held);
+        }
+    }
+
+    private void acceptances(final Path file, final String kind, final String what) throws IOException {
+        final Set<String> missing = new TreeSet<>(OPTIONS.getOrDefault(kind, Set.of()));
+        missing.removeAll(accepted(file));
+        missing.forEach(option -> this.faults.add(what + "not accepted for " + option));
+    }
+
+    private static Set<String> accepted(final Path file) throws IOException {
+        final Set<String> found = new TreeSet<>();
+        for (final String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+            if (line.startsWith(LibraryNotes.ACCEPTED)) {
+                found.add(List.of(line.substring(LibraryNotes.ACCEPTED.length()).split(" ", -1))
+                        .getFirst());
+            }
+        }
+        return found;
+    }
+
+    private static String stem(final String jar) {
+        return VERSION.matcher(jar).replaceFirst("");
+    }
+
+    private static String packageOf(final String name) {
+        return name.substring(0, Math.max(0, name.lastIndexOf('/')));
+    }
+}

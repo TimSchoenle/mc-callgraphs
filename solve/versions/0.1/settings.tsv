@@ -1,0 +1,14 @@
+# The example: a small public program instead of a game, with the settings of a client as far as they fit. It shows in a few minutes that the whole way works on a machine.
+# side	action	key	value	reason
+client	main	main	org.objectweb.asm.util.Textifier	the program of the example
+client	drop-plugin	de.timscho.mccallgraphs.solve.NoServerPlugin	-	the example has no server
+client	empty	client-side-getter.txt	-	the example has no sides
+client	empty	server-getter.txt	-	the example has no server
+client	drop-option	instance-of-fold	-	the fold needs the server's getter
+client	set	gson-entry-jars	{client}	the example has one jar only
+client	drop-option	reflection-caller-class	-	the example has no call it could apply to, and the solver refuses an option without effect
+client	drop-option	owner-classes	-	the example has no such object, and the solver refuses an option without effect
+client	drop-option	receiver-classes	-	the example has no such object, and the solver refuses an option without effect
+client	drop-option	owner-containers	-	the example has no such object, and the solver refuses an option without effect
+client	drop-option	owner-factories	-	the example has no such object, and the solver refuses an option without effect
+client	drop-option	maker-result-types	-	the example has no method that makes containers for it, and the solver refuses an option without effect
