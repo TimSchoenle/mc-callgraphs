@@ -65,14 +65,18 @@ final class SolverJars {
     }
 
     private static Path jarOf(final Class<?> type) throws RefusedException {
+        final Path jar = placeOf(type);
+        if (!Files.isRegularFile(jar)) {
+            throw new RefusedException(Fault.Kind.SOLVER, "the solver must run from its jars and not from a folder");
+        }
+        return jar;
+    }
+
+    /** The jar a class comes from; in a test it is a folder. */
+    static Path placeOf(final Class<?> type) throws RefusedException {
         final CodeSource source = type.getProtectionDomain().getCodeSource();
         try {
-            final Path jar = Path.of(source.getLocation().toURI());
-            if (!Files.isRegularFile(jar)) {
-                throw new RefusedException(
-                        Fault.Kind.SOLVER, "the solver must run from its jars and not from a folder");
-            }
-            return jar;
+            return Path.of(source.getLocation().toURI());
         } catch (final URISyntaxException e) {
             throw new RefusedException(Fault.Kind.SOLVER, "the place of the solver is no path: " + e.getMessage());
         }

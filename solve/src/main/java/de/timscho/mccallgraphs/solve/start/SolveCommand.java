@@ -26,11 +26,13 @@ public final class SolveCommand {
 
     private static final int WORDS = 4;
     private static final Set<String> STEPS = Set.of("inputs", "start", "solve", "check");
+    private static final Set<String> STEPS_ON_A_RESULT = Set.of("sums", "digest");
     private static final String USAGE = """
             usage: inputs|start|solve|check <version> <client|server> <folder> [--heap 12g] [--minutes 330]
                    reproduce <recipe> <folder> [--minutes 330]
                    compare <folder> <folder>
-                   sums <folder>""";
+                   sums <folder>
+                   digest <folder>""";
 
     private final Path module;
     private final PublicLog console;
@@ -99,9 +101,9 @@ public final class SolveCommand {
             final RunFolder one = new RunFolder(Path.of(words.get(1)));
             return this.guarded(step, one, () -> this.compare(one, new RunFolder(Path.of(words.get(2)))));
         }
-        if (step.equals("sums") && words.size() == 2) {
+        if (STEPS_ON_A_RESULT.contains(step) && words.size() == 2) {
             final RunFolder folder = new RunFolder(Path.of(words.get(1)));
-            return this.guarded(step, folder, () -> this.sums(folder));
+            return this.guarded(step, folder, () -> this.stepOnAResult(step, folder));
         }
         if (step.equals("reproduce") && words.size() >= WORDS - 1) {
             final RunFolder folder = new RunFolder(Path.of(words.get(2)));
@@ -135,6 +137,11 @@ public final class SolveCommand {
         return true;
     }
 
+    private boolean stepOnAResult(final String step, final RunFolder folder)
+            throws IOException, InterruptedException, RefusedException {
+        return step.equals("sums") ? this.sums(folder) : this.digest(folder);
+    }
+
     private boolean reproduce(final Path file, final RunFolder folder, final List<String> rest)
             throws IOException, InterruptedException, RefusedException, NoRoomException {
         final Options options = Options.of(rest);
@@ -164,6 +171,12 @@ public final class SolveCommand {
     /** Says what each file of a result holds, as a checksum that is the same on every machine. */
     private boolean sums(final RunFolder folder) throws IOException, RefusedException {
         ResultSums.of(folder).forEach(line -> this.console.say("sums: " + line));
+        return true;
+    }
+
+    /** Says the digest of the flows, whose file depends on the order of the work and so has no checksum to compare. */
+    private boolean digest(final RunFolder folder) throws IOException, InterruptedException, RefusedException {
+        this.console.say("digest: " + DigestStep.run(folder));
         return true;
     }
 

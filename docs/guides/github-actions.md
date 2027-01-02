@@ -18,7 +18,7 @@ The workflow first solves the **26.3 client**, for which we then have an accepte
 made there until it is explained.
 
 For this, the workflow writes the size and the SHA-256 of every file of the result into its log, and nothing else of the result leaves the machine. The same command, `sums`, gives the lines for the accepted
-graph.
+graph. The file of the flows differs between two equal results, so the workflow also writes a [digest](../reference/checks.md#the-digest-of-the-flows) of it.
 
 The files themselves may differ in their bytes. See [Solving a version yourself](solving.md#is-my-graph-the-same-as-yours).
 

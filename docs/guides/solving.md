@@ -90,3 +90,12 @@ java @solve/build/solver/java.args compare ../one ../other
 If the other graph is on another computer, `sums ../one` writes one line per file: its name, the size of its unpacked content and the SHA-256 of that content. The name of the run, which some files begin
 with, is left out. Lines that differ show which files to look at. Three files always differ or may differ: `raw2/facts.txt` holds checksums of packed files, `graph/key.pending` names the solver, and
 the numbers in `raw2/flows.txt.gz` depend on the order of the work.
+
+For the flows there is a digest that does not depend on that order:
+
+```sh
+java @solve/build/solver/java.args digest ../one
+```
+
+Equal results give equal digests. It needs up to 5 GB of memory and some minutes, so run it after the solve has ended. If two digests differ, compare the two files `digest.txt` in the folders of the
+runs: they have a line for each kind of row. See [Checks](../reference/checks.md#the-digest-of-the-flows).

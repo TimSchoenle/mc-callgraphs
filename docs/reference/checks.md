@@ -43,6 +43,26 @@ Limits on time, memory, and the number of contexts end a run that goes wrong. Th
 **The walk back has not been run** on the two full graphs of 1 January 2027, 26.2 and 26.3. It takes hours and a lot of memory. So for these graphs we know that nothing demanded is
 missing, as far as the checks go. We do not know that nothing is there too much.
 
+## The digest of the flows
+
+The file `raw2/flows.txt.gz` says which flow was made by which rule. Where a call has several targets, the solver puts a helper between them, a *call hub*. Which targets share a hub depends on the
+order of the work, and so do the numbers of sets, lists and hubs. So two equal results have different files. The step `digest` makes one SHA-256 that is equal for both:
+
+1. Each number is replaced by a hash of what it stands for.
+2. The rows of a kind are counted and their hashes are added up, so their order has no influence.
+3. Rows at hubs are not added up. Instead, the step checks that they follow from the call edges, the code and the objects each variable holds, and that none is missing.
+4. A hub of a call that a rule added, and that stands in no method body, is opened: each source goes to each target.
+5. The number of rows of each kind must be the one the file itself gives.
+
+If one of these checks fails, the step ends red.
+
+It shows that two results have the same flows. It does not show that the flows are right, and it does not say where two results differ, only in which kind of row. Three things it cannot tell:
+
+- A call that lets only some objects through may meet a target alone in one run and with others in the next. Then the digests differ, although the result is the same. This did not happen between the two
+  solves of 26.3 that were compared.
+- The file also gives a sum for each kind of row. Only the number of rows is compared with it, not the sum.
+- If a target gives its argument back and has no other row for its result, a second missing row at the same call can go unseen.
+
 ## Listed, but not checked
 
 The checks name these places and do not judge them. Counts are of 26.2 and 26.3.

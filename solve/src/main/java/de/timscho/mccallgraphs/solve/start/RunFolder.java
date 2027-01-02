@@ -89,6 +89,11 @@ record RunFolder(Path root) {
         return this.root.resolve("checks.tsv");
     }
 
+    /** What the digest of the flows is made of, a line for each kind of row. */
+    Path digest() {
+        return this.root.resolve("digest.txt");
+    }
+
     /** What made the last step end red. */
     Path faults() {
         return this.root.resolve("faults.txt");

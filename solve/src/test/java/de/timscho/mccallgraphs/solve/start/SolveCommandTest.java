@@ -4,12 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.timscho.mccallgraphs.solve.digest.SmallSolve;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.TimeZone;
 import org.junit.jupiter.api.Test;
@@ -94,6 +96,38 @@ class SolveCommandTest {
         assertEquals(SolveCommand.GOOD, this.run("compare", one.toString(), same.toString()));
         assertEquals(SolveCommand.RED, this.run("compare", one.toString(), other.toString()));
         assertTrue(this.said().contains("different files 7.txt"));
+    }
+
+    /** Everybody can read the console: the kinds of rows name plug-ins, so they stay in a file. */
+    @Test
+    void theDigestIsAllTheConsoleSaysAboutTheFlows() throws IOException, InterruptedException {
+        final Path run = this.folder.resolve("run");
+        SmallSolve.write(Files.createDirectories(run.resolve("raw2")), SmallSolve.whole(SmallSolve.rows()));
+        assertEquals(SolveCommand.GOOD, this.run("digest", run.toString()));
+        final List<String> made = Files.readAllLines(run.resolve("digest.txt"));
+        assertTrue(made.size() > 1);
+        assertEquals(
+                List.of("public: digest: " + made.getLast().substring("DIGEST ".length()), "public: digest: GREEN"),
+                this.said().lines().toList());
+    }
+
+    @Test
+    void aFaultInTheFlowsEndsRed() throws IOException, InterruptedException {
+        final Path run = this.folder.resolve("run");
+        final List<String> rows = new ArrayList<>(SmallSolve.rows());
+        assertTrue(rows.remove("flow HUB_RELAY - PARAMETER_PASSING x:0 v:2:0:0 -"));
+        SmallSolve.write(Files.createDirectories(run.resolve("raw2")), SmallSolve.whole(rows));
+        assertEquals(SolveCommand.RED, this.run("digest", run.toString()));
+        assertTrue(Files.readString(run.resolve("faults.txt")).contains("a target without its row"));
+    }
+
+    @Test
+    void flowsThatCannotBeReadEndRed() throws IOException, InterruptedException {
+        final Path run = this.folder.resolve("run");
+        final List<String> written = SmallSolve.whole(SmallSolve.rows());
+        SmallSolve.write(Files.createDirectories(run.resolve("raw2")), written.subList(0, written.size() - 1));
+        assertEquals(SolveCommand.RED, this.run("digest", run.toString()));
+        assertTrue(Files.readString(run.resolve("faults.txt")).contains("see digest.txt"));
     }
 
     private Path graph(final String name, final String content) throws IOException {
