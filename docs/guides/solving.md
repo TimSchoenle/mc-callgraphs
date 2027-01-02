@@ -126,5 +126,5 @@ For the flows there is a digest that does not depend on that order:
 java @solve/build/solver/java.args digest ../one
 ```
 
-Equal results give equal digests. It needs up to 5 GB of memory and some minutes, so run it after the solve has ended. If two digests differ, compare the two files `digest.txt` in the folders of the
-runs: they have a line for each kind of row. See [Checks](../reference/checks.md#the-digest-of-the-flows).
+Equal results give equal digests. It needs up to 5 GB of memory and some minutes, so run it after the solve has ended. If two digests differ, compare the lines `digest of a kind` the step
+prints: there is one for each kind of row, with the number of rows and their sum. See [Checks](../reference/checks.md#the-digest-of-the-flows).

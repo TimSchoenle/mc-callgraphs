@@ -21,15 +21,26 @@ final class DigestStep {
 
     private static final Pattern DIGEST = Pattern.compile("[0-9a-f]{64}");
 
+    /** The name of a rule, of a plug-in and of a kind of flow, a count and a sum. No name of the game fits in between. */
+    private static final Pattern KIND = Pattern.compile("[A-Za-z0-9_$/-]+ [0-9]+ [0-9a-f]{32}");
+
+    /**
+     * What may be told.
+     *
+     * @param kinds one line for each kind of row: its name, the number of rows and their sum
+     * @param digest the digest of all rows
+     */
+    record Made(List<String> kinds, String digest) {}
+
     private DigestStep() {}
 
     /**
      * Makes the digest.
      *
-     * @return the digest
+     * @return the digest and what it is made of
      * @throws RefusedException if the process found a fault in the flows or ended badly
      */
-    static String run(final RunFolder folder) throws IOException, InterruptedException, RefusedException {
+    static Made run(final RunFolder folder) throws IOException, InterruptedException, RefusedException {
         final Process process = new ProcessBuilder(List.of(
                         Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                         UtcZone.ARGUMENT,
@@ -62,6 +73,11 @@ final class DigestStep {
         if (!faults.isEmpty()) {
             throw new RefusedException(faults);
         }
-        return digest;
+        return new Made(kinds(lines), digest);
+    }
+
+    /** The lines that name a kind of row. */
+    static List<String> kinds(final List<String> lines) {
+        return lines.stream().filter(line -> KIND.matcher(line).matches()).toList();
     }
 }

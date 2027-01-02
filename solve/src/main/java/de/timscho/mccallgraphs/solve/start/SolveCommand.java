@@ -210,7 +210,9 @@ public final class SolveCommand {
 
     /** Says the digest of the flows, whose file depends on the order of the work and so has no checksum to compare. */
     private boolean digest(final RunFolder folder) throws IOException, InterruptedException, RefusedException {
-        this.console.say("digest: " + DigestStep.run(folder));
+        final DigestStep.Made made = DigestStep.run(folder);
+        made.kinds().forEach(line -> this.console.say("digest of a kind: " + line));
+        this.console.say("digest: " + made.digest());
         return true;
     }
 

@@ -98,17 +98,19 @@ class SolveCommandTest {
         assertTrue(this.said().contains("different files 7.txt"));
     }
 
-    /** Everybody can read the console: the kinds of rows name plug-ins, so they stay in a file. */
+    /** Everybody can read the console: it says each kind of row with its count and sum, and the digest, but no row. */
     @Test
-    void theDigestIsAllTheConsoleSaysAboutTheFlows() throws IOException, InterruptedException {
+    void theKindsAndTheDigestAreAllTheConsoleSaysAboutTheFlows() throws IOException, InterruptedException {
         final Path run = this.folder.resolve("run");
         SmallSolve.write(Files.createDirectories(run.resolve("raw2")), SmallSolve.whole(SmallSolve.rows()));
         assertEquals(SolveCommand.GOOD, this.run("digest", run.toString()));
         final List<String> made = Files.readAllLines(run.resolve("digest.txt"));
         assertTrue(made.size() > 1);
-        assertEquals(
-                List.of("public: digest: " + made.getLast().substring("DIGEST ".length()), "public: digest: GREEN"),
-                this.said().lines().toList());
+        final List<String> wanted = new ArrayList<>();
+        made.subList(0, made.size() - 1).forEach(line -> wanted.add("public: digest of a kind: " + line));
+        wanted.add("public: digest: " + made.getLast().substring("DIGEST ".length()));
+        wanted.add("public: digest: GREEN");
+        assertEquals(wanted, this.said().lines().toList());
     }
 
     @Test
