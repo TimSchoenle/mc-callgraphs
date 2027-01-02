@@ -116,6 +116,12 @@ Two runs with the same key must have the same calls. Some files can still differ
 java @solve/build/solver/java.args compare ../one ../other
 ```
 
+If this repository has an accepted graph of the version, the step `accepted` compares yours with it and says which parts differ. See [Checks](../reference/checks.md#the-accepted-graph).
+
+```sh
+java @solve/build/solver/java.args accepted <version> client ../one
+```
+
 If the other graph is on another computer, `sums ../one` writes one line per file: its name, the size of its unpacked content and the SHA-256 of that content. The name of the run, which some files begin
 with, is left out. Lines that differ show which files to look at. Three files always differ or may differ: `raw2/facts.txt` holds checksums of packed files, `graph/key.pending` names the solver, and
 the numbers in `raw2/flows.txt.gz` depend on the order of the work.

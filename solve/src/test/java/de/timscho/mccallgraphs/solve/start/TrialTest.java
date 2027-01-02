@@ -72,8 +72,8 @@ class TrialTest {
     /** What the accepted graph has does not hold for a graph with other settings. */
     @Test
     void aTrialIsNotComparedWithTheAcceptedGraph() throws IOException, RefusedException {
-        assertTrue(usual().calls().isPresent());
-        assertEquals(Optional.empty(), usual().with("no-container-lists").calls());
+        assertFalse(AcceptedGraph.stored(usual()).isEmpty());
+        assertTrue(AcceptedGraph.stored(usual().with("no-container-lists")).isEmpty());
         assertEquals(Optional.empty(), usual().with("no-container-lists").world());
     }
 

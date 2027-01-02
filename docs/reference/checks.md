@@ -33,6 +33,7 @@ Limits on time, memory, and the number of contexts end a run that goes wrong. Th
 | **Libraries.** Somebody has read every library of the run | what a library does by reflection or in native code has been looked at | that the reader was right |
 | **Missing classes.** A class that the code names and the solver did not find is in no file of the release and not in Java, and neither is its package | no file is broken, and none was left unread. The list is made new in every run (`missing-classes.tsv`); the log shows its length and checksum | that the game never asks for such a class from elsewhere, such as from a mod |
 | **Files** (`facts`) | every file is whole, belongs to the same run and fits the others; the stored statements are those of the class files | that the calls are right |
+| **Accepted graph** (the step `accepted`) | every part of the result has the checksum a person accepted for this version | that the accepted graph is right |
 | **Calls** (`applied`) | each reached call has the targets that the objects in its receiver demand, and each target gets its arguments | that the objects themselves are right |
 | **Flows** (`flows`) | every object is at each place the statements carry it to. In 26.3, 225,378,386 rows were asked, and all of them were answered | that no object is there which does not belong there |
 | **Refused constructors** | where the Java runtime would refuse to make an object, the refusal is right. 35,403 constructors at 39 calls in 26.3 | |
@@ -47,6 +48,22 @@ Limits on time, memory, and the number of contexts end a run that goes wrong. Th
 
 **The walk back has not been run** on the two full graphs of 1 January 2027, 26.2 and 26.3. It takes hours and a lot of memory. So for these graphs we know that nothing demanded is
 missing, as far as the checks go. We do not know that nothing is there too much.
+
+## The accepted graph
+
+For a version whose graph a person has accepted, `solve/versions/<version>/accepted.tsv` holds the checksums of that graph: one for each file of the result, one for all calls, one for each kind
+of flow, and the digest of all flows. They are numbers only. The step `accepted` compares a finished run with them, names each part that differs, and is red then.
+
+| It ends with | Meaning |
+|---|---|
+| code 0 | every part is as accepted |
+| code 1, `accepted: differs: <part>` | the run made another graph |
+| code 4, `accepted: NOT RUN` | nobody has accepted a graph of this version, or the run was a trial. **Nothing was compared, so this is not green** |
+
+Three files only have to be there, as they differ between two equal results: `graph/key.pending`, `raw2/facts.txt` and `raw2/flows.txt.gz`. The digest stands for the last one.
+
+**To accept another graph,** compare both graphs first and explain every difference. Then put the `accepted.tsv` that the step writes into the folder of the run in place of the old
+one, in a commit of its own that says which comparison was accepted and by whom. Never change it together with the code that changed the graph.
 
 ## The digest of the flows
 

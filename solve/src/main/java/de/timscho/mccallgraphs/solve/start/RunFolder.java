@@ -130,6 +130,11 @@ record RunFolder(Path root) {
         return this.root.resolve("digest.txt");
     }
 
+    /** Size and checksum of each part of this result, in the form of the version's own file. */
+    Path accepted() {
+        return this.root.resolve(AcceptedGraph.FILE);
+    }
+
     /** What made the last step end red. */
     Path faults() {
         return this.root.resolve("faults.txt");

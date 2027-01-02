@@ -141,15 +141,20 @@ jobs:
         if: ${{ inputs.trial == '' }}
         run: .github/solve-step.sh pack $RUNNER_TEMP/graph
 
-      # To compare this result with one made elsewhere. Also after a red check: then it helps to find the cause.
-      - name: Show a checksum of each file of the result
+      # It shows a checksum of each part and is red if one is not the accepted one. Also after a red check: then it helps to
+      # find the cause. A version or a trial without an accepted graph is not compared, and its job does not say "same".
+      - name: Compare the graph with the accepted one
+        id: accepted
         if: ${{ !cancelled() && steps.solve.outcome == 'success' }}
-        run: .github/solve-step.sh sums $RUNNER_TEMP/graph
-
-      # The file of the flows differs between two equal results, so it gets a digest that does not.
-      - name: Show the digest of the flows
-        if: ${{ !cancelled() && steps.solve.outcome == 'success' }}
-        run: .github/solve-step.sh digest $RUNNER_TEMP/graph
+        run: |
+          code=0
+          .github/solve-step.sh accepted "$VERSION" "$SIDE" "$RUNNER_TEMP/graph" ${TRIAL:+--trial "$TRIAL"} || code=$?
+          if [ "$code" -eq 4 ]; then
+            echo "::warning::there is no accepted graph of this version, so nothing was compared"
+            exit 0
+          fi
+          [ "$code" -eq 0 ] || exit "$code"
+          echo "same=true" >> "$GITHUB_OUTPUT"
 
       - name: Show the memory and the disk
         if: always()

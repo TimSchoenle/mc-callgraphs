@@ -199,7 +199,7 @@ final class RunChecks {
 
     private void calls() throws IOException, RefusedException {
         final String held = GraphCalls.checksum(this.folder.graph());
-        final Optional<String> wanted = this.repository.calls();
+        final Optional<String> wanted = AcceptedGraph.calls(this.repository);
         if (wanted.isEmpty()) {
             this.rows.add(new Row("same calls as the accepted graph", Verdict.NOT_RUN, held));
         } else {

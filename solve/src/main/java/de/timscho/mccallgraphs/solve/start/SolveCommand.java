@@ -14,7 +14,8 @@ import java.util.OptionalInt;
 import java.util.Set;
 
 /**
- * The command line of a full run. Return codes: 0 good, 1 red, 2 wrong use, 3 not enough room on the disk.
+ * The command line of a full run. Return codes: 0 good, 1 red, 2 wrong use, 3 not enough room on the disk,
+ * 4 no accepted graph to compare with.
  *
  * <p>The console gets counts, checksums and verdicts only. Faults may name parts of the game, so they go into the file
  * {@code faults.txt} in the folder of the run.
@@ -25,13 +26,14 @@ public final class SolveCommand {
     static final int RED = 1;
     static final int WRONG_USE = 2;
     static final int NO_ROOM = 3;
+    static final int NOTHING_ACCEPTED = 4;
 
     private static final int WORDS = 4;
-    private static final Set<String> STEPS = Set.of("inputs", "start", "begin", "solve", "check");
+    private static final Set<String> STEPS = Set.of("inputs", "start", "begin", "solve", "check", "accepted");
     private static final Set<String> STEPS_ON_A_RESULT = Set.of("sums", "digest");
     private static final String USAGE = """
             usage: files <version> <folder>
-                   inputs|start|begin|solve|check <version> <client|server> <folder> [--heap 12g] [--minutes 330] [--trial <name>]
+                   inputs|start|begin|solve|check|accepted <version> <client|server> <folder> [--heap 12g] [--minutes 330] [--trial <name>]
                    reproduce <recipe> <folder> [--minutes 330]
                    compare <folder> <folder>
                    sums <folder>
@@ -92,7 +94,8 @@ public final class SolveCommand {
     /** What a command does in the folder of its run. */
     @FunctionalInterface
     private interface Work {
-        boolean isGood() throws IOException, InterruptedException, RefusedException, NoRoomException;
+        boolean isGood()
+                throws IOException, InterruptedException, RefusedException, NoRoomException, NothingAcceptedException;
     }
 
     /**
@@ -138,7 +141,7 @@ public final class SolveCommand {
     }
 
     private boolean step(final List<String> words, final RunFolder folder)
-            throws IOException, InterruptedException, RefusedException, NoRoomException {
+            throws IOException, InterruptedException, RefusedException, NoRoomException, NothingAcceptedException {
         final Options options = Options.of(words.subList(WORDS, words.size()));
         final Repository usual = Repository.of(this.module, words.get(1), Side.of(words.get(2)));
         final Repository repository =
@@ -154,6 +157,9 @@ public final class SolveCommand {
             case "solve" -> {
                 steps.start();
                 steps.solve();
+            }
+            case "accepted" -> {
+                return steps.accepted();
             }
             default -> {
                 return steps.check();
@@ -231,6 +237,9 @@ public final class SolveCommand {
         } catch (final NoRoomException e) {
             this.console.say(step + ": RED, " + e.getMessage());
             return NO_ROOM;
+        } catch (final NothingAcceptedException e) {
+            this.console.say(step + ": NOT RUN, " + e.getMessage());
+            return NOTHING_ACCEPTED;
         } catch (final RefusedException e) {
             return this.red(step, folder, e.faults());
         } catch (final FetchException e) {

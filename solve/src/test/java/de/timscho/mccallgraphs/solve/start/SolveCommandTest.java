@@ -132,6 +132,76 @@ class SolveCommandTest {
         assertTrue(Files.readString(run.resolve("faults.txt")).contains("see digest.txt"));
     }
 
+    /** A whole small result, and the version it is a result of. */
+    private Path result() throws IOException {
+        Files.createDirectories(this.folder.resolve("solve/versions/1.0"));
+        final Path run = this.graph("run", "a");
+        SmallSolve.write(Files.createDirectories(run.resolve("raw2")), SmallSolve.whole(SmallSolve.rows()));
+        Files.writeString(Files.createDirectories(run.resolve("merged")).resolve("merged-arrays.txt"), "merged");
+        return run;
+    }
+
+    private int accepted(final Path run) throws InterruptedException {
+        return this.run("accepted", "1.0", "client", run.toString());
+    }
+
+    @Test
+    void aVersionWithoutAnAcceptedGraphIsNeitherGreenNorRed() throws IOException, InterruptedException {
+        assertEquals(SolveCommand.NOTHING_ACCEPTED, this.accepted(this.result()));
+        assertEquals(
+                "public: accepted: NOT RUN, nobody has accepted a graph of this version, so nothing was compared",
+                this.said().lines().toList().getLast());
+    }
+
+    /** What a run writes can be stored as it is, and then the same result is green. */
+    @Test
+    void eachChangedPartOfTheResultIsNamed() throws IOException, InterruptedException {
+        final Path run = this.result();
+        this.accepted(run);
+        final Path stored = this.folder.resolve("solve/versions/1.0/accepted.tsv");
+        Files.copy(run.resolve("accepted.tsv"), stored);
+        assertEquals(SolveCommand.GOOD, this.accepted(run));
+
+        Files.writeString(run.resolve("merged/merged-arrays.txt"), "other");
+        Files.writeString(run.resolve("graph/7.txt"), "b");
+        Files.writeString(run.resolve("graph/more.txt"), "");
+        final List<String> rows = new ArrayList<>(SmallSolve.rows());
+        assertTrue(rows.remove("put CLONE - a:8 1"));
+        SmallSolve.write(run.resolve("raw2"), SmallSolve.whole(rows));
+        this.out.reset();
+        assertEquals(SolveCommand.RED, this.accepted(run));
+        assertEquals(
+                List.of(
+                        "calls",
+                        "flows",
+                        "flows:put/CLONE/-",
+                        "graph/7.txt",
+                        "graph/more.txt",
+                        "merged/merged-arrays.txt"),
+                this.said()
+                        .lines()
+                        .filter(line -> line.startsWith("public: accepted: differs: "))
+                        .map(line -> line.substring("public: accepted: differs: ".length(), line.indexOf('\t')))
+                        .toList());
+    }
+
+    /** The numbers in this file follow the order of the work, so another content is no fault; its absence is one. */
+    @Test
+    void theFileOfTheFlowsOnlyHasToBeThere() throws IOException, InterruptedException {
+        final Path run = this.result();
+        this.accepted(run);
+        assertTrue(Files.readAllLines(run.resolve("accepted.tsv")).contains("client\traw2/flows.txt.gz\t-\t-"));
+    }
+
+    @Test
+    void twoRowsForOnePartAreRefused() throws IOException, InterruptedException {
+        final Path run = this.result();
+        Files.writeString(
+                this.folder.resolve("solve/versions/1.0/accepted.tsv"), "client\tcalls\t-\ta\nclient\tcalls\t-\tb\n");
+        assertEquals(SolveCommand.RED, this.accepted(run));
+        assertTrue(Files.readString(run.resolve("faults.txt")).contains("two rows for calls"));
+    }
+
     private Path graph(final String name, final String content) throws IOException {
         final Path graph = Files.createDirectories(this.folder.resolve(name).resolve("graph"));
         for (final String file : List.of("names", "contexts", "passages")) {

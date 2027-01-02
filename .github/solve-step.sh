@@ -15,7 +15,8 @@ solver=$!
 tail --pid="$solver" --lines=+1 --follow "$log" 2> /dev/null | grep --line-buffered '^public: '
 wait "$solver"
 code=$?
-if [ "$code" -ne 0 ]; then
+# Code 4 is no fault: the version has no accepted graph to compare with. The workflow says so.
+if [ "$code" -ne 0 ] && [ "$code" -ne 4 ]; then
   echo "::error::step $1 ended with code $code, $(grep --count --invert-match '^public: ' "$log") lines of its log are not shown"
 fi
 exit "$code"

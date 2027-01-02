@@ -187,14 +187,6 @@ record Repository(Path module, String version, Side side, Optional<String> trial
         return Optional.empty();
     }
 
-    /** The checksum of the accepted graph's calls, if there is an accepted graph for this side. */
-    Optional<String> calls() throws IOException, RefusedException {
-        final List<List<String>> rows = this.rows("calls.tsv", 2);
-        return this.trial.isPresent() || rows.isEmpty()
-                ? Optional.empty()
-                : Optional.of(rows.getFirst().get(1));
-    }
-
     /** The rows of this side in an optional file of the version; the side is the first column. */
     List<List<String>> rows(final String name, final int columns) throws IOException, RefusedException {
         final Path file = this.file(name);

@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -101,6 +102,35 @@ final class Steps {
             RecipeWriter.finish(this.repository, this.folder, GraphCalls.checksum(this.folder.graph()), rows);
         }
         return green;
+    }
+
+    /**
+     * Compares a finished run with the checksums a person accepted. The console gets each checksum, so that the log of a
+     * run elsewhere can be compared as well.
+     *
+     * @return whether nothing differs
+     * @throws NothingAcceptedException if the version has no accepted checksums
+     */
+    boolean accepted() throws IOException, InterruptedException, RefusedException, NothingAcceptedException {
+        final List<String> sums = ResultSums.of(this.folder);
+        sums.forEach(line -> this.console.say("sums: " + line));
+        final DigestStep.Made flows = DigestStep.run(this.folder);
+        flows.kinds().forEach(line -> this.console.say("digest of a kind: " + line));
+        this.console.say("digest: " + flows.digest());
+        final List<List<String>> rows =
+                AcceptedGraph.rows(this.repository.side(), GraphCalls.checksum(this.folder.graph()), sums, flows);
+        Table.write(
+                this.folder.accepted(),
+                rows.stream().map(row -> String.join("\t", row)).toList());
+
+        final Map<String, String> stored = AcceptedGraph.stored(this.repository);
+        if (stored.isEmpty()) {
+            throw new NothingAcceptedException();
+        }
+        final List<String> differences = AcceptedGraph.differences(stored, AcceptedGraph.parts(rows));
+        differences.forEach(line -> this.console.say("accepted: differs: " + line));
+        this.console.say("accepted: " + differences.size() + " parts differ, " + stored.size() + " were accepted");
+        return differences.isEmpty();
     }
 
     /**
