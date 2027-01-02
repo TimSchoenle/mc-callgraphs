@@ -34,6 +34,7 @@ include(
     ":packer",
     ":solve",
     ":checks",
+    ":rules",
     ":gradle-plugin",
     ":cli",
 )
