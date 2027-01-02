@@ -113,7 +113,7 @@ final class SolveStart {
         }
         final List<String> written = LibraryNotes.complete(this.folder.libraryData(), seen);
         final Path modules = this.files.runtime().resolve("lib").resolve("modules");
-        final int right = NotesCheck.check(this.folder.libraryData(), seen, modules);
+        final int right = NotesCheck.check(this.folder.libraryData(), seen, modules, this.files.program());
         final long classless =
                 seen.stream().filter(one -> one.classes().isEmpty()).count();
         this.report.add("libraries: " + seen.size() + ", without a class " + classless

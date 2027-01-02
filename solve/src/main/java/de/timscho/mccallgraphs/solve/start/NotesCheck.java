@@ -1,6 +1,10 @@
 package de.timscho.mccallgraphs.solve.start;
 
 import java.io.IOException;
+import java.lang.classfile.ClassModel;
+import java.lang.classfile.constantpool.ClassEntry;
+import java.lang.classfile.constantpool.PoolEntry;
+import java.lang.classfile.constantpool.Utf8Entry;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,7 +22,8 @@ import java.util.stream.Stream;
  *
  * <p>An option that rests on a note switches itself off for the whole run when the checksum does not fit, and the graph
  * gets wider without anybody noticing. So each misfit is a fault before the start: another checksum, a class without a
- * line, a missing file, a missing acceptance, and a kind of note this check does not know.
+ * line, a missing file, a missing acceptance, and a kind of note this check does not know. A note may also say what its
+ * reading rests on: that no class of the program extends or names a certain class.
  */
 final class NotesCheck {
 
@@ -52,6 +57,9 @@ final class NotesCheck {
     /** The kinds that speak for whole packages: a class of these packages without a line is unknown to them. */
     private static final Set<String> WHOLE_PACKAGES = Set.of("gson.pins", "guava-reflect.pins");
 
+    private static final String NOBODY_EXTENDS = "#! nobody-extends ";
+    private static final String NOBODY_NAMES = "#! nobody-names ";
+
     private static final Pattern CHECKSUM = Pattern.compile("[0-9a-f]{64}");
     private static final Pattern VERSION = Pattern.compile("-\\d.*");
 
@@ -66,10 +74,11 @@ final class NotesCheck {
      * @param notes the folder of the notes
      * @param libraries the libraries of the run
      * @param modules the file with the classes of the Java runtime
+     * @param program the program of the game
      * @return the number of checksums that are right
      * @throws RefusedException if anything does not fit
      */
-    static int check(final Path notes, final List<LibraryNotes.Seen> libraries, final Path modules)
+    static int check(final Path notes, final List<LibraryNotes.Seen> libraries, final Path modules, final Path program)
             throws IOException, RefusedException {
         final NotesCheck check = new NotesCheck();
         check.kinds(notes);
@@ -78,6 +87,7 @@ final class NotesCheck {
                 check.library(notes.resolve(seen.library().file()), seen);
             }
         }
+        check.grounds(notes, libraries, program);
         check.runtime(notes.resolve("jdk").resolve(LibraryNotes.WHOLE), Digests.of(modules));
         if (!check.faults.isEmpty()) {
             throw new RefusedException(check.faults);
@@ -108,6 +118,47 @@ final class NotesCheck {
                                 library + " " + kind + ": accepted for " + option + ", which is unknown here");
                     }
                 }
+            }
+        }
+    }
+
+    /** What the notes of this run's libraries say about the program must be true of it. */
+    private void grounds(final Path notes, final List<LibraryNotes.Seen> libraries, final Path program)
+            throws IOException {
+        final Set<String> unextended = new TreeSet<>();
+        final Set<String> unnamed = new TreeSet<>();
+        for (final LibraryNotes.Seen seen : libraries) {
+            final Path file = notes.resolve(seen.library().file()).resolve(LibraryNotes.WHOLE);
+            if (!Files.isRegularFile(file)) {
+                continue;
+            }
+            for (final String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
+                if (line.startsWith(NOBODY_EXTENDS)) {
+                    unextended.add(line.substring(NOBODY_EXTENDS.length()).strip());
+                } else if (line.startsWith(NOBODY_NAMES)) {
+                    unnamed.add(line.substring(NOBODY_NAMES.length()).strip());
+                }
+            }
+        }
+        if (unextended.isEmpty() && unnamed.isEmpty()) {
+            return;
+        }
+        for (final ClassModel type : ProgramClasses.of(program)) {
+            this.grounds(type, unextended, unnamed);
+        }
+    }
+
+    private void grounds(final ClassModel type, final Set<String> unextended, final Set<String> unnamed) {
+        final String name = type.thisClass().asInternalName();
+        type.superclass()
+                .map(ClassEntry::asInternalName)
+                .filter(unextended::contains)
+                .ifPresent(above -> this.fault(Fault.Kind.NOTE_GROUND, name + " extends " + above));
+        for (final PoolEntry entry : type.constantPool()) {
+            if (entry instanceof final Utf8Entry text) {
+                unnamed.stream()
+                        .filter(text.stringValue()::contains)
+                        .forEach(one -> this.fault(Fault.Kind.NOTE_GROUND, name + " names " + one));
             }
         }
     }

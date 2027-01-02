@@ -28,6 +28,7 @@ record Fault(Kind kind, String text) {
         NOTE_MISSING("a library has no note or no line in it"),
         NOTE_CHECKSUM("a library has another checksum than noted"),
         NOTE_ACCEPTANCE("a note about a library is not accepted"),
+        NOTE_GROUND("the program does something a note about a library rules out"),
         SOLVER("the solver or its Java is not the right one"),
         RECIPE("something differs from the recipe"),
         ANALYSIS("the analysis ended badly"),
