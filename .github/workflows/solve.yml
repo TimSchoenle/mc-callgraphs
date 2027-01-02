@@ -1,4 +1,4 @@
-# Solves one graph and checks it. It publishes nothing and hands on no file.
+# Solves one graph, checks it and packs it. It publishes nothing and hands on no file.
 # Everybody can read the log of a run. So it shows only the lines meant for it: names of steps and checks, numbers, checksums.
 name: Solve
 
@@ -29,7 +29,7 @@ env:
 
 jobs:
   solve:
-    name: Solve and check
+    name: Solve, check and pack
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 360
@@ -85,8 +85,8 @@ jobs:
           TAIE_JAVA: ${{ steps.fork-java.outputs.path }}
         run: ./gradlew taie --no-daemon --console=plain
 
-      - name: Build the solver
-        run: ./gradlew :solve:solver --no-daemon --console=plain
+      - name: Build the solver and the program that packs
+        run: ./gradlew :solve:solver :finish:finish --no-daemon --console=plain
 
       - name: Fetch and check the inputs
         run: .github/solve-step.sh inputs $VERSION $SIDE $RUNNER_TEMP/graph
@@ -97,6 +97,10 @@ jobs:
 
       - name: Check the graph
         run: .github/solve-step.sh check $VERSION $SIDE $RUNNER_TEMP/graph
+
+      # It shows that the package can be made and is clean. The package stays on the machine and is lost with it.
+      - name: Pack the graph
+        run: .github/solve-step.sh pack $RUNNER_TEMP/graph
 
       # To compare this result with one made elsewhere. Also after a red check: then it helps to find the cause.
       - name: Show a checksum of each file of the result

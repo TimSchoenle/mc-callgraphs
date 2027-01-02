@@ -35,6 +35,7 @@ include(
     ":solve",
     ":checks",
     ":rules",
+    ":finish",
     ":gradle-plugin",
     ":cli",
 )

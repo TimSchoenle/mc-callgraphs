@@ -47,8 +47,10 @@ From the folder of this repository, with exactly the Java that `solve/solver-jav
 ```sh
 ./gradlew taie                 # once: builds our fork of Tai-e from its commit
 ./gradlew :solve:solver        # puts the solver and its java.args into solve/build/solver
+./gradlew :finish:finish       # the same for the program that packs, in finish/build/finish
 java @solve/build/solver/java.args solve 26.3 client ../graph-26.3 --heap 12g
 java @solve/build/solver/java.args check 26.3 client ../graph-26.3
+java @finish/build/finish/java.args pack ../graph-26.3
 ```
 
 The step `inputs` only fetches the files. `start` also checks everything a run is told, without running it. `begin` goes one step further: it starts the analysis, lets it read all settings, lists and notes, and ends it as soon as it works on the calls. That takes about a minute, and `--heap 4g` is enough.
@@ -66,7 +68,10 @@ Every Java program of a run works in the time zone UTC, wherever your computer s
 3. **Try** it with the step `begin`. Most mistakes in the setup show up here: a missing file, an option that is not there, a note the solver refuses.
 4. **Solve.** Do not run anything large beside it. A full run ends by itself.
 5. **Check** the result. See [Checks](../reference/checks.md).
-6. **Pack** it. Packing needs about 2 GB of memory and some minutes.
+6. **Pack** it. This needs the program `xz`, at most 5 GB of memory and about 12 minutes for a client. The folder of the run then has a folder `pack`:
+   - `stored` is the graph as the reader opens it. It names parts of the game, so keep it to yourself.
+   - `published` is the same graph as numbers. Only this folder is made to be handed on, and only after the leak check was green.
+   - `rules.txt` is what the rules noted. It names parts of the game, too.
 
 ## When a run stops early
 

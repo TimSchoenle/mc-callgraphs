@@ -3,10 +3,13 @@
 # The log of a workflow is public, and a program that fails may print names of the game. So only the lines
 # that begin with "public: " are shown. Everything else stays in a file on the machine and is lost with it.
 # The build is not around the solver: that leaves the memory to the solver.
+# The step pack is a program of its own, as the solver's jars are part of the key of every graph.
 set -uo pipefail
 log="$RUNNER_TEMP/step-$1.log"
 : > "$log"
-java @solve/build/solver/java.args "$@" > "$log" 2>&1 &
+program=solve/build/solver
+[ "$1" = pack ] && program=finish/build/finish
+java "@$program/java.args" "$@" > "$log" 2>&1 &
 solver=$!
 # The lines appear while the step runs, as a solve takes hours.
 tail --pid="$solver" --lines=+1 --follow "$log" 2> /dev/null | grep --line-buffered '^public: '

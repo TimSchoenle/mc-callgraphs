@@ -27,7 +27,7 @@ You need this page only if you write your own reader. Otherwise use the library.
 | `merged-arrays` | which array types a merged array stands for |
 | `folded` | calls that were taken out of the game's code before the solve, by the premise "every level is client-side" |
 | `decided` | what the rules decided, with every target that was left out |
-| `derived` | rows that extra rules worked out after the solve |
+| `derived` | rows that extra rules worked out after the solve. The row `rules` names the state of the rules, and a reader knows one state only |
 | `flows` | how objects move. Left out of a stored graph; `facts.txt` says so |
 
 Every file but `key.txt` and `facts.txt` is packed with gzip: `methods.txt.gz`, `calls.bin.gz`. A graph that was made again from a release, and its flows, lie in the cache in this form too, packed at

@@ -60,8 +60,8 @@ That is why each rule
 
 ## After the solve
 
-Four more rules read the finished graph and add rows of their own: which exceptions a method declares, which handlers can take an exception the Java runtime throws by itself, what the joining of texts calls, and which accessors
-Gson's writing runs. They mark and never delete.
+Five more rules read the finished graph and add rows of their own: which exceptions a method declares, which handlers can take an exception the Java runtime throws by itself, what the joining of texts calls, which accessors
+Gson's writing runs, and which functions are handed to native code. They mark and never delete.
 
 Then the [checks](reference/checks.md) run. Then the graph is packed.
 
@@ -75,6 +75,8 @@ They are empty for now. The code follows.
 | `solve` | the client-side fold, the run, its options, our additions to the solver |
 | `checks` | the checks before and after a run |
 | `packer` | from a finished graph to a release and back |
+| `rules` | the rules that read a finished graph |
+| `finish` | the step that packs a run: rules, stored graph, published form, leak check |
 | `reader` | the library that opens a graph and answers questions |
 | `gradle-plugin` | the plugin for Gradle |
 | `cli` | the tool for the command line |
