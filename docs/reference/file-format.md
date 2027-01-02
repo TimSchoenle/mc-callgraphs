@@ -200,6 +200,24 @@ A reader that does not know the number after `format` must refuse the release. T
 The packed bytes depend on the level, the number of threads and the version of xz: the files of the graph are packed with `-9e`, the flows with `-9`, each with one thread. So whether two releases hold the same
 is asked of the unpacked content, by the SHA-256 in `contents.tsv`, never of the `.xz` files.
 
+## The list of files
+
+`files.tsv` names everything a computer needs to make the full graph again. Its first two rows are `form	1` and `graph	<name of the release>`: an old list put up under a new name is refused. Then each file has
+a row with five columns: role, name, address, bytes, SHA-256. The address `-` means: a file of the same release.
+
+| Role | Says |
+|---|---|
+| `published` | a file of the graph in the form above |
+| `program` | the jar of the game, at Mojang's address |
+| `library` | the jar of a library, in the order of the class path |
+| `runtime` | `release` and `lib/modules` of the Java the game comes with |
+| `solver` | a jar of the solver, in order. It makes the bodies of the methods from the jars. Those of other projects come from Maven Central, our own two or three lie in the release |
+
+A reader refuses a name that is not a plain one, a file named twice, and a list that misses a file. `lib/jrt-fs.jar` of the runtime is not in the list: its code runs on your computer, so it is always
+copied from the Java that runs there.
+
+The program in `finish` writes the list: `list <folder of a packed run> <name of the release>`. It works for clients only, as the program of a server lies in a jar with other jars.
+
 ## The recipe
 
 `recipe.tsv` stands in every release. It says all that is needed to [make the graph again](../guides/reproducing.md). One fact per row, split by tabs, in UTF-8. No path of a computer stands in it.

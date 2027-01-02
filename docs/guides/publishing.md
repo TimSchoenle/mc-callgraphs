@@ -25,6 +25,8 @@ Everything needed to check the graph and to make it again:
 |---|---|
 | the graph | numbers only, see [What is published](../what-is-published.md) |
 | `recipe.tsv` | how the graph was made: addresses, sizes and checksums of every input, all options, the solver, the results. See [File format](../reference/file-format.md#the-recipe) |
+| `files.tsv` | address, size and checksum of everything needed to [make the full graph again](../reference/file-format.md#the-list-of-files). Its own size and checksum are the row for a [lock file](gradle.md#pin-the-checksum) |
+| jars of the solver | those that lie nowhere else: our own, and that of our fork |
 | `recipe-files.zip` | our lists, notes and settings that went into the solve. The recipe names the checksum of each |
 | `SHA256SUMS` | the checksum of every file above |
 | `attestation.sigstore.json` | the signature for every file above |

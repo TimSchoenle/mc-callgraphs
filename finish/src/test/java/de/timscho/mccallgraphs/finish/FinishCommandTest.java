@@ -101,7 +101,10 @@ class FinishCommandTest {
     }
 
     private int pack(final Path folder) {
-        return new FinishCommand(MODULE, new PrintStream(this.console, true, StandardCharsets.UTF_8))
+        return new FinishCommand(
+                        MODULE,
+                        Path.of("solver-addresses.tsv"),
+                        new PrintStream(this.console, true, StandardCharsets.UTF_8))
                 .run(List.of("pack", folder.toString()));
     }
 

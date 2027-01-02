@@ -7,6 +7,7 @@ import de.timscho.mccallgraphs.packer.NumbersForm;
 import de.timscho.mccallgraphs.packer.PackException;
 import de.timscho.mccallgraphs.packer.PinnedFiles;
 import de.timscho.mccallgraphs.rules.RuleAnswer;
+import de.timscho.mccallgraphs.store.GraphName;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
@@ -19,11 +20,13 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * The command line that packs a finished run. Return codes: 0 good, 1 red, 2 wrong use.
+ * The command line that packs a finished run, {@code pack <folder>}, and that lists the files of its release,
+ * {@code list <folder> <name of the graph>}. Return codes: 0 good, 1 red, 2 wrong use.
  *
  * <p>The console gets counts, checksums and verdicts only, in lines that begin with {@code public:}. Faults may name
  * parts of the game, so they go into the file {@code faults.txt} in the folder of the run. The result is the folder
- * {@code pack} there: {@code published} may be handed on, everything else may not. It exists only if all went well.
+ * {@code pack} there: {@code published}, {@code files.tsv} and {@code solver} may be handed on, everything else may
+ * not. It exists only if all went well.
  */
 public final class FinishCommand {
     static final int GOOD = 0;
@@ -35,34 +38,42 @@ public final class FinishCommand {
     static final String STORED = "stored";
     static final String PUBLISHED = "published";
 
-    private static final String PUBLIC = "public: pack: ";
+    private static final String LIST = "list";
+    private static final int WORDS_OF_LIST = 3;
 
     /** What the solver's reading of the class files needs; it is a process of its own. */
     private static final int FRONT_END_MEGABYTES = 2200;
 
     private final Path module;
     private final PrintStream console;
+    private final Path solverAddresses;
+    private String step = PACK;
 
-    FinishCommand(final Path module, final PrintStream console) {
+    FinishCommand(final Path module, final Path solverAddresses, final PrintStream console) {
         this.module = module;
         this.console = console;
+        this.solverAddresses = solverAddresses;
     }
 
     /**
-     * Packs one run.
+     * Packs one run, or lists the files of its release.
      *
-     * @param arguments the word pack and the folder of the run
+     * @param arguments the step, the folder of the run, and for a list the name of the graph
      */
     public static void main(final String[] arguments) {
         final Path module = Path.of(System.getProperty("mccallgraphs.module", "solve"));
-        System.exit(new FinishCommand(module, System.out).run(List.of(arguments)));
+        final Path addresses = Path.of(System.getProperty("mccallgraphs.solverAddresses", "solver-addresses.tsv"));
+        System.exit(new FinishCommand(module, addresses, System.out).run(List.of(arguments)));
     }
 
     int run(final List<String> words) {
-        if (words.size() != 2 || !words.getFirst().equals(PACK)) {
+        final boolean isList = words.size() == WORDS_OF_LIST && words.getFirst().equals(LIST);
+        if (!isList && (words.size() != 2 || !words.getFirst().equals(PACK))) {
             this.console.println("usage: pack <folder of a checked run>");
+            this.console.println("       list <folder of a packed run> <name of the graph, such as client-26.3-1>");
             return WRONG_USE;
         }
+        this.step = words.getFirst();
         final Path folder;
         try {
             folder = Path.of(words.get(1)).toAbsolutePath().normalize();
@@ -73,7 +84,13 @@ public final class FinishCommand {
         }
         try {
             Files.deleteIfExists(folder.resolve("faults.txt"));
-            this.pack(folder);
+            if (isList) {
+                final FileFact list = ReleaseFiles.write(folder, GraphName.of(words.getLast()), this.solverAddresses);
+                this.say("the row for a lock file:");
+                this.say(words.getLast() + "\t" + list.bytes() + "\t" + list.sha256());
+            } else {
+                this.pack(folder);
+            }
             this.say("GREEN");
             return GOOD;
         } catch (final PackException e) {
@@ -86,7 +103,7 @@ public final class FinishCommand {
     /** Everybody may read the kind of a fault, but not its text. */
     private int red(final Path folder, final String kind, final Exception fault) {
         try {
-            Files.writeString(folder.resolve("faults.txt"), PACK + "\n" + fault + "\n");
+            Files.writeString(folder.resolve("faults.txt"), this.step + "\n" + fault + "\n");
             this.say("RED, 1 fault of the kind " + kind + ", see faults.txt in the run's folder");
         } catch (final IOException e) {
             this.say("RED, and faults.txt cannot be written: " + e.getClass().getSimpleName());
@@ -149,7 +166,7 @@ public final class FinishCommand {
     }
 
     private void say(final String text) {
-        this.console.println(PUBLIC + text);
+        this.console.println("public: " + this.step + ": " + text);
     }
 
     private void say(final String what, final List<FileFact> files) {

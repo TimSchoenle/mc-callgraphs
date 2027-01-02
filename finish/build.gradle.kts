@@ -8,16 +8,46 @@ dependencies {
     implementation(project(":rules"))
     implementation(project(":packer"))
     implementation(project(":checks"))
+    implementation(project(":store"))
     // The slow test solves a small program in a process of its own.
     testRuntimeOnly(project(":solve"))
 }
+
+// Where each jar of the solver can be fetched, for the list of a release. Those that we build lie nowhere else.
+val solver = configurations.dependencyScope("solver")
+val solverJars =
+    configurations.resolvable("solverJars") {
+        extendsFrom(solver.get())
+        attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME)) }
+    }
+
+dependencies { add(solver.name, project(":solve")) }
+
+val solverAddresses =
+    solverJars.get().incoming.artifacts.resolvedArtifacts.map { jars ->
+        jars
+            .map { jar ->
+                val id = jar.id.componentIdentifier
+                val address =
+                    if (id is ModuleComponentIdentifier && id.group != "com.github.TimSchoenle") {
+                        "https://repo.maven.apache.org/maven2/" +
+                            "${id.group.replace('.', '/')}/${id.module}/${id.version}/${jar.file.name}"
+                    } else {
+                        "-"
+                    }
+                "${jar.file.name}\t$address"
+            }
+            .sorted()
+    }
 
 val slowTag = "slow"
 
 tasks.withType<Test>().configureEach {
     // The options of a run and the lists of public names stand beside this module.
     inputs.files(fileTree("../solve/profiles")).withPropertyName("profiles").withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(fileTree("../solve/versions/0.1")).withPropertyName("example").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree("../solve/versions") { include("0.1/**", "*/inputs.tsv") })
+        .withPropertyName("versions")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 tasks.test { useJUnitPlatform { excludeTags(slowTag) } }
@@ -47,12 +77,19 @@ tasks.register<Sync>("finish") {
             // One of the rules follows objects through fields and calls itself for each step.
             "-Xss16m",
             "-Dmccallgraphs.module=solve",
+            "-Dmccallgraphs.solverAddresses=finish/build/finish/solver-addresses.tsv",
             "-cp",
             "finish/build/finish/*",
             "de.timscho.mccallgraphs.finish.FinishCommand",
         )
     inputs.property("lines", lines)
-    doLast { arguments.get().asFile.writeText(lines.joinToString("\n", postfix = "\n")) }
+    val addresses = solverAddresses
+    val addressFile = layout.buildDirectory.file("finish/solver-addresses.tsv")
+    inputs.property("solverAddresses", addresses)
+    doLast {
+        arguments.get().asFile.writeText(lines.joinToString("\n", postfix = "\n"))
+        addressFile.get().asFile.writeText(addresses.get().joinToString("\n", postfix = "\n"))
+    }
 }
 
 // So that `build`, here and on GitHub, shows a fault of this task before a solve needs it.

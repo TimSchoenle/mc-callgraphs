@@ -13,7 +13,8 @@ class WrongUseTest {
     private final ByteArrayOutputStream console = new ByteArrayOutputStream();
 
     private int run(final String... words) {
-        return new FinishCommand(Path.of("none"), new PrintStream(this.console, true, StandardCharsets.UTF_8))
+        return new FinishCommand(
+                        Path.of("none"), Path.of("none"), new PrintStream(this.console, true, StandardCharsets.UTF_8))
                 .run(List.of(words));
     }
 
@@ -21,6 +22,7 @@ class WrongUseTest {
     void saysHowItIsUsed() {
         assertThat(this.run("pack")).isEqualTo(FinishCommand.WRONG_USE);
         assertThat(this.run("solve", "run")).isEqualTo(FinishCommand.WRONG_USE);
+        assertThat(this.run("list", "run")).isEqualTo(FinishCommand.WRONG_USE);
         assertThat(this.console.toString(StandardCharsets.UTF_8)).startsWith("usage: pack <folder");
     }
 
