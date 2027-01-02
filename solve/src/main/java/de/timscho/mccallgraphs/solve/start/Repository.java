@@ -15,8 +15,9 @@ import java.util.regex.Pattern;
  * @param module the folder of the module {@code solve}
  * @param version the version of the game
  * @param side the side of the game
+ * @param trial the name of a file with settings to try, if this is no run like the others
  */
-record Repository(Path module, String version, Side side) {
+record Repository(Path module, String version, Side side, Optional<String> trial) {
 
     /** The file name of the page of premises. */
     static final String PREMISES = "premises.md";
@@ -27,6 +28,7 @@ record Repository(Path module, String version, Side side) {
             "shared-containers", "container-receiver-shared");
 
     private static final Pattern VERSION = Pattern.compile("[0-9]+(\\.[0-9]+)+");
+    private static final Pattern TRIAL = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
 
     /**
      * The files for one version.
@@ -37,11 +39,46 @@ record Repository(Path module, String version, Side side) {
         if (!VERSION.matcher(version).matches()) {
             throw new RefusedException(Fault.Kind.USE, "no version number: " + version);
         }
-        final Repository repository = new Repository(module, version, side);
+        final Repository repository = new Repository(module, version, side, Optional.empty());
         if (!Files.isDirectory(repository.folder())) {
             throw new RefusedException(Fault.Kind.USE, "no folder for version " + version);
         }
         return repository;
+    }
+
+    /**
+     * The same files with settings to try.
+     *
+     * @param name the name of a file in the folder {@code trials}, without its ending
+     * @throws RefusedException if there is no such file
+     */
+    Repository with(final String name) throws RefusedException {
+        if (!TRIAL.matcher(name).matches()) {
+            throw new RefusedException(Fault.Kind.USE, "no name of a trial: " + name);
+        }
+        final Repository tried = new Repository(this.module, this.version, this.side, Optional.of(name));
+        if (!Files.isRegularFile(tried.trialFile(name))) {
+            throw new RefusedException(Fault.Kind.USE, "no file for the trial " + name);
+        }
+        return tried;
+    }
+
+    private Path trialFile(final String name) {
+        return this.module.resolve("trials").resolve(name + ".tsv");
+    }
+
+    /** The settings to try, which are made after all others; none for a usual run. */
+    List<Setting> trialSettings() throws IOException, RefusedException {
+        final List<Setting> settings = new ArrayList<>();
+        if (this.trial.isPresent()) {
+            for (final List<String> row : Table.read(this.trialFile(this.trial.get()), Setting.COLUMNS)) {
+                settings.add(Setting.of(row));
+            }
+            if (settings.isEmpty()) {
+                throw new RefusedException(Fault.Kind.SETTING, "a trial that changes nothing");
+            }
+        }
+        return List.copyOf(settings);
     }
 
     private Path folder() {
@@ -126,6 +163,9 @@ record Repository(Path module, String version, Side side) {
 
     /** The line the analysis must write about the classes it reads, if the version knows it for this side. */
     Optional<String> world() throws IOException, RefusedException {
+        if (this.trial.isPresent()) {
+            return Optional.empty();
+        }
         for (final List<String> row : this.rows("world.tsv", 4)) {
             if (row.get(1).equals("run")) {
                 return Optional.of(row.get(2) + " classes with " + row.get(3) + " methods in the world");
@@ -137,7 +177,9 @@ record Repository(Path module, String version, Side side) {
     /** The checksum of the accepted graph's calls, if there is an accepted graph for this side. */
     Optional<String> calls() throws IOException, RefusedException {
         final List<List<String>> rows = this.rows("calls.tsv", 2);
-        return rows.isEmpty() ? Optional.empty() : Optional.of(rows.getFirst().get(1));
+        return this.trial.isPresent() || rows.isEmpty()
+                ? Optional.empty()
+                : Optional.of(rows.getFirst().get(1));
     }
 
     /** The rows of this side in an optional file of the version; the side is the first column. */

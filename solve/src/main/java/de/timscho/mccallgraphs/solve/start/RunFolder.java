@@ -48,6 +48,11 @@ record RunFolder(Path root) {
         return this.start().resolve("profile.properties");
     }
 
+    /** The name of the trial; only a run with settings to try has this file. */
+    Path trial() {
+        return this.start().resolve("trial.txt");
+    }
+
     /** The file with the command of the analysis. */
     Path command() {
         return this.start().resolve("command.txt");

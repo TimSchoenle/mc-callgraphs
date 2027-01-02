@@ -1,4 +1,4 @@
-# Solves one graph, checks it and packs it. It publishes nothing and hands on no file.
+# Solves graphs, checks and packs them, each on a machine of its own. It publishes nothing and hands on no file.
 # Everybody can read the log of a run. So it shows only the lines meant for it: names of steps and checks, numbers, checksums.
 name: Solve
 
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Game version, such as 26.3
+        description: Game version, such as 26.3, or several, such as 26.2,26.3
         required: true
         type: string
       side:
@@ -14,23 +14,65 @@ on:
         required: true
         type: choice
         options: [client, server]
+      trial:
+        description: Name of a file in solve/trials with settings to compare; empty for a usual graph
+        required: false
+        default: ''
+        type: string
 
-run-name: Solve ${{ inputs.side }} ${{ inputs.version }}
+run-name: Solve ${{ inputs.side }} ${{ inputs.version }} ${{ inputs.trial }}
 
 permissions: {}
 
-concurrency:
-  group: solve-${{ inputs.side }}-${{ inputs.version }}
-  cancel-in-progress: false
-
 env:
-  VERSION: ${{ inputs.version }}
   SIDE: ${{ inputs.side }}
+  TRIAL: ${{ inputs.trial }}
 
 jobs:
-  solve:
-    name: Solve, check and pack
+  # What somebody typed is used only if it names files of this commit.
+  words:
+    name: Check the words
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      versions: ${{ steps.words.outputs.versions }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the words
+        id: words
+        env:
+          VERSIONS: ${{ inputs.version }}
+        run: |
+          [[ "$VERSIONS" =~ ^[0-9]+(\.[0-9]+)+(,[0-9]+(\.[0-9]+)+)*$ ]] || { echo "::error::not a list of version numbers"; exit 1; }
+          IFS=, read -ra versions <<< "$VERSIONS"
+          for version in "${versions[@]}"; do
+            [ -d "solve/versions/$version" ] || { echo "::error::solve/versions has no folder for one of the versions"; exit 1; }
+          done
+          if [ -n "$TRIAL" ]; then
+            [[ "$TRIAL" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::not a name of a trial"; exit 1; }
+            [ -f "solve/trials/$TRIAL.tsv" ] || { echo "::error::solve/trials has no such file"; exit 1; }
+          fi
+          echo "versions=[\"${VERSIONS//,/\",\"}\"]" >> "$GITHUB_OUTPUT"
+
+  solve:
+    name: Solve, check and pack ${{ matrix.version }}
+    needs: words
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.words.outputs.versions) }}
+    concurrency:
+      group: solve-${{ inputs.side }}-${{ matrix.version }}-${{ inputs.trial }}
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ matrix.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     permissions:
@@ -40,11 +82,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Check the version
-        run: |
-          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "::error::not a version number"; exit 1; }
-          [ -d "solve/versions/$VERSION" ] || { echo "::error::solve/versions has no folder for this version"; exit 1; }
 
       - name: Check the Gradle wrapper
         uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
@@ -93,13 +130,15 @@ jobs:
 
       - name: Solve
         id: solve
-        run: .github/solve-step.sh solve $VERSION $SIDE $RUNNER_TEMP/graph --heap 12g
+        run: .github/solve-step.sh solve "$VERSION" "$SIDE" "$RUNNER_TEMP/graph" --heap 12g ${TRIAL:+--trial "$TRIAL"}
 
       - name: Check the graph
-        run: .github/solve-step.sh check $VERSION $SIDE $RUNNER_TEMP/graph
+        run: .github/solve-step.sh check "$VERSION" "$SIDE" "$RUNNER_TEMP/graph" ${TRIAL:+--trial "$TRIAL"}
 
       # It shows that the package can be made and is clean. The package stays on the machine and is lost with it.
+      # The graph of a trial is only compared, never packed.
       - name: Pack the graph
+        if: ${{ inputs.trial == '' }}
         run: .github/solve-step.sh pack $RUNNER_TEMP/graph
 
       # To compare this result with one made elsewhere. Also after a red check: then it helps to find the cause.

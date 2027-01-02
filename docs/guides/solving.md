@@ -55,6 +55,14 @@ java @finish/build/finish/java.args pack ../graph-26.3
 
 The step `inputs` only fetches the files. `start` also checks everything a run is told, without running it. `begin` goes one step further: it starts the analysis, lets it read all settings, lists and notes, and ends it as soon as it works on the calls. That takes about a minute, and `--heap 4g` is enough.
 
+To try other settings, name a file of `solve/trials`, here and in `check`:
+
+```sh
+java @solve/build/solver/java.args solve 26.3 client ../trial-26.3 --heap 12g --trial no-container-lists
+```
+
+Its rows are made after all other settings. A trial shows how wide the graph gets and how much time and memory that takes. It gets no recipe and is not compared with an accepted graph, as its graph is not meant to be used.
+
 The version `0.1` is an example: a small public program with the settings of a game. It shows in a few minutes that everything works on your computer.
 
 Return codes: 0 good, 1 red, 2 wrong use, 3 not enough room on the disk. What was red stands in `faults.txt` in the folder of the run. The console says only how many faults there are of each kind, as a log on GitHub is public and a fault can name parts of the game. If the analysis itself breaks off, the console also says its return code, the class of the exception and the line of our code it came from, but never its message.

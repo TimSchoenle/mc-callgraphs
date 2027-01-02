@@ -61,6 +61,10 @@ final class RunChecks {
         if (!Files.exists(folder.ended())) {
             throw new RefusedException(Fault.Kind.RESULT, "there is no run that ended well");
         }
+        if (!trialOf(folder).equals(repository.trial())) {
+            throw new RefusedException(
+                    Fault.Kind.USE, "the run and this check name another trial, or only one names any");
+        }
         final RunChecks checks = new RunChecks(repository, folder);
         checks.world();
         checks.messages();
@@ -70,6 +74,12 @@ final class RunChecks {
         checks.calls();
         Table.write(folder.checks(), checks.rows.stream().map(Row::toString).toList());
         return List.copyOf(checks.rows);
+    }
+
+    private static Optional<String> trialOf(final RunFolder folder) throws IOException {
+        return Files.exists(folder.trial())
+                ? Optional.of(Table.lines(folder.trial()).getFirst())
+                : Optional.empty();
     }
 
     private void world() throws IOException, RefusedException {

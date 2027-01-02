@@ -28,7 +28,7 @@ public final class SolveCommand {
     private static final Set<String> STEPS = Set.of("inputs", "start", "begin", "solve", "check");
     private static final Set<String> STEPS_ON_A_RESULT = Set.of("sums", "digest");
     private static final String USAGE = """
-            usage: inputs|start|begin|solve|check <version> <client|server> <folder> [--heap 12g] [--minutes 330]
+            usage: inputs|start|begin|solve|check <version> <client|server> <folder> [--heap 12g] [--minutes 330] [--trial <name>]
                    reproduce <recipe> <folder> [--minutes 330]
                    compare <folder> <folder>
                    sums <folder>
@@ -54,12 +54,13 @@ public final class SolveCommand {
     }
 
     /** What the options say. */
-    private record Options(Optional<String> heap, Duration limit) {
+    private record Options(Optional<String> heap, Duration limit, Optional<String> trial) {
 
         private static final long MINUTES = 330;
 
         private static Options of(final List<String> words) throws RefusedException {
             Optional<String> heap = Optional.empty();
+            Optional<String> trial = Optional.empty();
             long minutes = MINUTES;
             for (int index = 0; index < words.size(); index += 2) {
                 if (index + 1 == words.size()) {
@@ -69,10 +70,11 @@ public final class SolveCommand {
                 switch (words.get(index)) {
                     case "--heap" -> heap = Optional.of(value);
                     case "--minutes" -> minutes = minutes(value);
+                    case "--trial" -> trial = Optional.of(value);
                     default -> throw new RefusedException(Fault.Kind.USE, "unknown option " + words.get(index));
                 }
             }
-            return new Options(heap, Duration.ofMinutes(minutes));
+            return new Options(heap, Duration.ofMinutes(minutes), trial);
         }
 
         private static long minutes(final String value) throws RefusedException {
@@ -121,7 +123,9 @@ public final class SolveCommand {
     private boolean step(final List<String> words, final RunFolder folder)
             throws IOException, InterruptedException, RefusedException, NoRoomException {
         final Options options = Options.of(words.subList(WORDS, words.size()));
-        final Repository repository = Repository.of(this.module, words.get(1), Side.of(words.get(2)));
+        final Repository usual = Repository.of(this.module, words.get(1), Side.of(words.get(2)));
+        final Repository repository =
+                options.trial().isPresent() ? usual.with(options.trial().get()) : usual;
         final Steps steps = new Steps(repository, folder, options.heap().orElse("12g"), options.limit(), this.console);
         switch (words.getFirst()) {
             case "inputs" -> steps.inputs();
@@ -149,8 +153,8 @@ public final class SolveCommand {
     private boolean reproduce(final Path file, final RunFolder folder, final List<String> rest)
             throws IOException, InterruptedException, RefusedException, NoRoomException {
         final Options options = Options.of(rest);
-        if (options.heap().isPresent()) {
-            throw new RefusedException(Fault.Kind.USE, "the heap stands in the recipe");
+        if (options.heap().isPresent() || options.trial().isPresent()) {
+            throw new RefusedException(Fault.Kind.USE, "the heap stands in the recipe, and a trial has none");
         }
         final Recipe recipe = Recipe.read(file);
         final Repository repository = Repository.of(

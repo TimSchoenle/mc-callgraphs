@@ -31,6 +31,7 @@ tasks.withType<Test>().configureEach {
     // The tests read the module's own sources and the settings of its runs.
     inputs.files(fileTree("src/main/java")).withPropertyName("ownSources").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree("profiles")).withPropertyName("profiles").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree("trials")).withPropertyName("trials").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files(fileTree("libraries")).withPropertyName("libraryNotes").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 

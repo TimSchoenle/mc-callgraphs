@@ -9,10 +9,14 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /** The steps of one run, each of which needs the one before it. */
 final class Steps {
+
+    /** A count of the graph without the name of a class. */
+    private static final Pattern COUNT = Pattern.compile("[a-z -]+ [0-9]+");
 
     private final Repository repository;
     private final RunFolder folder;
@@ -78,7 +82,8 @@ final class Steps {
     }
 
     /**
-     * Checks a finished run and, if nothing is red, writes its recipe.
+     * Checks a finished run and, if nothing is red, writes its recipe. A trial gets none, so that nobody takes its graph for
+     * one to use; the console gets its counts instead.
      *
      * @return whether nothing is red
      */
@@ -86,7 +91,13 @@ final class Steps {
         final List<RunChecks.Row> rows = RunChecks.run(this.repository, this.folder);
         rows.forEach(row -> this.console.say("check: " + row));
         final boolean green = rows.stream().noneMatch(row -> row.verdict() == RunChecks.Verdict.RED);
-        if (green) {
+        if (this.repository.trial().isPresent()) {
+            for (final String line : Table.lines(this.folder.graph().resolve("summary.txt"))) {
+                if (COUNT.matcher(line).matches()) {
+                    this.console.say("check: trial: " + line);
+                }
+            }
+        } else if (green) {
             RecipeWriter.finish(this.repository, this.folder, GraphCalls.checksum(this.folder.graph()), rows);
         }
         return green;

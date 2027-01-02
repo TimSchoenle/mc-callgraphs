@@ -1,0 +1,5 @@
+# A version nobody has made the two container lists for. Without them more containers share their content, so the graph gets wider and stays right.
+# How much wider, and whether the solve still fits into the memory, is what this trial measures.
+# action	key	value	reason
+drop-option	container-receiver-owners	-	as if nobody had listed the containers that are kept apart by their owner
+drop-option	container-receiver-shared	-	as if nobody had listed the containers that share one content

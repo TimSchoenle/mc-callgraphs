@@ -93,6 +93,7 @@ final class SolveStart {
             profile.set(list.getValue(), "{libraries}/" + list.getKey() + "/" + name);
             this.report.add(list.getKey() + ": " + lines.kept().size() + " lines, " + lines.left() + " left out");
         }
+        this.trial(profile);
         for (final String getter : GETTERS) {
             final List<String> lines = profile.isEmpty(getter) ? List.of() : Table.lines(this.repository.file(getter));
             Table.write(this.folder.start().resolve(getter), lines);
@@ -104,6 +105,18 @@ final class SolveStart {
         this.report.add("settings: " + settings.size() + " changes of the common ones, SHA-256 " + Digests.of(text));
         this.report.add("classes of the program: " + program.size());
         return profile;
+    }
+
+    /** After the lists, so that a trial can leave them out, too. */
+    private void trial(final RunProfile profile) throws IOException, RefusedException {
+        final List<Setting> settings = this.repository.trialSettings();
+        for (final Setting setting : settings) {
+            profile.apply(setting);
+        }
+        if (this.repository.trial().isPresent()) {
+            Table.write(this.folder.trial(), List.of(this.repository.trial().get()));
+            this.report.add("a trial with " + settings.size() + " changes, its graph is for comparing only");
+        }
     }
 
     private void notes() throws IOException, RefusedException {
