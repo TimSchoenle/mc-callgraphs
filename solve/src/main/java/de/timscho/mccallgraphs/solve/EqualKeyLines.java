@@ -21,6 +21,10 @@ import java.util.regex.Pattern;
  * touch what a solve computes, such as another name of a class. A row names the SHA-256 of the whole old and of the
  * whole new line, the reason, and the program that proves that both give the same facts; a row that lacks one is
  * refused. A row may lead on to a later row, never back.
+ *
+ * <p>A jar of the solver is known by its file name and its checksum. A key may name the jar's group before the file name
+ * ({@code taie <group>:<name>:<version>/<file> <sha256>}) or not ({@code taie <file> <sha256>}): both are one line, and the
+ * rows name its short form.
  */
 final class EqualKeyLines {
 
@@ -34,6 +38,9 @@ final class EqualKeyLines {
     private static final int COLUMNS = 5;
     private static final Pattern DIGEST = Pattern.compile("[0-9a-f]{64}");
     private static final Pattern PROOF = Pattern.compile("[a-z][a-z0-9]*(?:\\.[a-z][a-z0-9]*)+\\.[A-Z]\\w*");
+
+    /** The jars of the solver; the group is all before the last slash. */
+    private static final String SOLVER_JAR = "taie ";
 
     /** What an old line became. */
     private record Row(String component, String newDigest) {}
@@ -110,7 +117,7 @@ final class EqualKeyLines {
 
     /** The digest of the last line the rows lead to from this one. */
     private String newest(final String line) {
-        String digest = digest(line);
+        String digest = digest(shortForm(line));
         for (Row row = this.newer.get(digest); row != null; row = this.newer.get(digest)) {
             if (!line.startsWith(row.component() + " ")) {
                 throw new IllegalStateException(
@@ -119,6 +126,13 @@ final class EqualKeyLines {
             digest = row.newDigest();
         }
         return digest;
+    }
+
+    /** The line without the group of a jar of the solver. */
+    private static String shortForm(final String line) {
+        return line.startsWith(SOLVER_JAR)
+                ? SOLVER_JAR + line.substring(Math.max(line.lastIndexOf('/') + 1, SOLVER_JAR.length()))
+                : line;
     }
 
     /** The digest a row names a line by. */

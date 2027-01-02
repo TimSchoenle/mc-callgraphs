@@ -41,6 +41,36 @@ class EqualKeyLinesTest {
     }
 
     @Test
+    void aJarOfTheSolverIsTheSameWithAndWithoutItsGroup() {
+        final EqualKeyLines none = EqualKeyLines.of(List.of());
+        final String grouped = "taie org.ow2.asm:asm:9.10.1/asm-9.10.1.jar a";
+
+        assertThat(none.without(Set.of(grouped), Set.of("taie asm-9.10.1.jar a")))
+                .isEmpty();
+        assertThat(none.without(Set.of("taie asm-9.10.1.jar a"), Set.of(grouped)))
+                .isEmpty();
+        assertThat(none.without(Set.of(grouped), Set.of("taie asm-9.10.1.jar b")))
+                .containsExactly(grouped);
+        assertThat(none.without(Set.of(grouped), Set.of("taie asm-9.10.2.jar a")))
+                .containsExactly(grouped);
+        assertThat(none.without(Set.of("lib g:a:1/a.jar a"), Set.of("lib a.jar a")))
+                .as("a library of the program keeps its group")
+                .containsExactly("lib g:a:1/a.jar a");
+    }
+
+    @Test
+    void aRowCountsForTheLongFormToo() {
+        final String old = "taie fork.jar a";
+        final String now = "taie fork.jar b";
+        final EqualKeyLines equal = EqualKeyLines.of(List.of(row(old, now).replaceFirst("solve-plugin", "taie")));
+
+        assertThat(equal.without(Set.of("taie g:fork:1/fork.jar a"), Set.of(now)))
+                .isEmpty();
+        assertThat(equal.without(Set.of(now), Set.of("taie g:fork:1/fork.jar a")))
+                .isEmpty();
+    }
+
+    @Test
     void aRowThatLeadsBackIsRefused() {
         final List<String> circle = List.of(row(A, B), row(B, A));
         final List<String> itself = List.of(row(A, A));

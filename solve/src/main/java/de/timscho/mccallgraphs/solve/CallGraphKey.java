@@ -268,7 +268,7 @@ public final class CallGraphKey {
 
     /**
      * Returns whether the call graph in a directory is current: its {@code key.txt} equals the key, line by line or by
-     * the list of {@link EqualKeyLines}.
+     * the list and the rule of {@link EqualKeyLines}.
      *
      * @param directory the version's call graph directory
      * @param key the key computed from the current inputs

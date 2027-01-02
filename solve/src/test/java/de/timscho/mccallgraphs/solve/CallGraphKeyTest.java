@@ -323,6 +323,36 @@ class CallGraphKeyTest {
         assertThatThrownBy(() -> key(withAnalysis(this.base, List.of()))).isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void anotherNameForTheSameJarsOfTheSolverKeepsAGraph() throws IOException {
+        final Path first = this.file("first.jar", "first");
+        final Path second = this.file("second.jar", "second");
+        final Path directory = this.root.resolve("graph");
+        new CallGraphWriter()
+                .write(
+                        directory,
+                        key(withAnalysis(
+                                this.base, List.of(jar("g:a:1/first.jar", first), jar("g:b:1/second.jar", second)))));
+
+        final List<CallGraphKey.Library> same = List.of(jar("first.jar", first), jar("second.jar", second));
+        assertThat(CallGraphKey.isCurrent(directory, key(withAnalysis(this.base, same))))
+                .isTrue();
+        final List<CallGraphKey.Library> fewer = List.of(jar("first.jar", first));
+        assertThatThrownBy(() -> CallGraphKey.requireCurrent(directory, key(withAnalysis(this.base, fewer)), COMMAND))
+                .hasMessageContaining("(taie g:b:1/second.jar changed)");
+        final List<CallGraphKey.Library> more = new ArrayList<>(same);
+        more.add(jar("third.jar", this.file("third.jar", "third")));
+        assertThatThrownBy(() -> CallGraphKey.requireCurrent(directory, key(withAnalysis(this.base, more)), COMMAND))
+                .hasMessageContaining("(taie third.jar changed)");
+        this.file("second.jar", "seconD");
+        assertThatThrownBy(() -> CallGraphKey.requireCurrent(directory, key(withAnalysis(this.base, same)), COMMAND))
+                .hasMessageContaining("(taie g:b:1/second.jar, taie second.jar changed)");
+    }
+
+    private static CallGraphKey.Library jar(final String coordinate, final Path file) {
+        return new CallGraphKey.Library(coordinate, file);
+    }
+
     /** Writes the current key as a cached graph, applies the change, and expects exactly the component to be stale. */
     private void changes(final String component, final Change change) throws IOException {
         final Path directory = this.root.resolve("graph");

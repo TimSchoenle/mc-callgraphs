@@ -3,12 +3,9 @@ package de.timscho.mccallgraphs.solve.start;
 import de.timscho.mccallgraphs.solve.RunAccess;
 import java.io.File;
 import java.io.IOException;
-import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.CodeSource;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -124,8 +121,8 @@ final class SolveStart {
     }
 
     private void command(final String heap, final RunProfile profile) throws IOException, RefusedException {
-        final Path solver = ownJar();
-        final List<Path> classPath = classPath();
+        final Path solver = SolverJars.own();
+        final List<Path> classPath = SolverJars.ofThisProgram();
         final List<String> command = new ArrayList<>(List.of(
                 "-Xmx" + heap,
                 "-Xms" + heap,
@@ -184,34 +181,6 @@ final class SolveStart {
         final String identity = Digests.of(String.join("\n", lines));
         this.report.add("run: " + identity);
         return identity;
-    }
-
-    private static Path ownJar() throws RefusedException {
-        final CodeSource source = RunAccess.class.getProtectionDomain().getCodeSource();
-        try {
-            final Path jar = Path.of(source.getLocation().toURI());
-            if (!Files.isRegularFile(jar)) {
-                throw new RefusedException("the solver must run from its jar and not from a folder");
-            }
-            return jar;
-        } catch (final URISyntaxException e) {
-            throw new RefusedException("the place of the solver is no path: " + e.getMessage());
-        }
-    }
-
-    private static List<Path> classPath() throws RefusedException {
-        final List<Path> found = new ArrayList<>();
-        for (final String one : System.getProperty("java.class.path").split(Pattern.quote(File.pathSeparator), -1)) {
-            final Path jar = Path.of(one).toAbsolutePath().normalize();
-            if (!Files.isRegularFile(jar)) {
-                throw new RefusedException("no jar on the class path: " + jar);
-            }
-            found.add(jar);
-        }
-        // A system may name the files of a folder in any order.
-        return found.stream()
-                .sorted(Comparator.comparing(jar -> String.valueOf(jar.getFileName())))
-                .toList();
     }
 
     /** An argument as a virtual machine reads it from a file. */
