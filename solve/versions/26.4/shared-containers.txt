@@ -117,8 +117,6 @@ net/minecraft/client/multiplayer/ClientLevel#<init>(Lnet/minecraft/client/multip
 net/minecraft/client/multiplayer/ClientLevel#<init>(Lnet/minecraft/client/multiplayer/ClientPacketListener;Lnet/minecraft/client/multiplayer/ClientLevel$ClientLevelData;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/core/Holder;IILnet/minecraft/client/renderer/extract/LevelExtractor;ZJI)V	21	java/util/HashMap
 net/minecraft/client/multiplayer/ClientPacketListener#handleLogin(Lnet/minecraft/network/protocol/game/ClientboundLoginPacket;)V	12	java/util/ArrayList
 net/minecraft/client/multiplayer/ClientPacketListener#handleLogin(Lnet/minecraft/network/protocol/game/ClientboundLoginPacket;)V	14	java/util/LinkedHashSet
-net/minecraft/client/multiplayer/ClientSuggestionProvider#<init>(Lnet/minecraft/client/multiplayer/ClientPacketListener;Lnet/minecraft/client/Minecraft;Lnet/minecraft/server/permissions/PermissionSet;)V	3	java/util/HashSet
-net/minecraft/client/multiplayer/ClientSuggestionProvider#getCustomTabSuggestions()Ljava/util/Collection;	6	java/util/HashSet
 net/minecraft/client/multiplayer/RegistryDataCollector#loadNewElementsAndTags(Lnet/minecraft/server/packs/resources/ResourceProvider;Lnet/minecraft/client/multiplayer/RegistryDataCollector$ContentsCollector;Z)Lnet/minecraft/core/RegistryAccess;	5	java/util/HashMap
 net/minecraft/client/multiplayer/RegistryDataCollector$ContentsCollector#lambda$append$0(Lnet/minecraft/resources/ResourceKey;)Ljava/util/List;	0	java/util/ArrayList
 net/minecraft/client/multiplayer/ServerStatusPinger#<init>()V	1	java/util/ArrayList
@@ -183,7 +181,6 @@ net/minecraft/commands/arguments/EntityAnchorArgument$Anchor#<clinit>()V	16	java
 net/minecraft/commands/arguments/NbtPathArgument$Node#collect(Ljava/util/List;Ljava/util/function/BiConsumer;)Ljava/util/List;	1	java/util/ArrayList
 net/minecraft/commands/arguments/ObjectiveCriteriaArgument#listSuggestions(Lcom/mojang/brigadier/context/CommandContext;Lcom/mojang/brigadier/suggestion/SuggestionsBuilder;)Ljava/util/concurrent/CompletableFuture;	2	java/util/ArrayList
 net/minecraft/commands/arguments/selector/EntitySelectorParser#<init>(Lcom/mojang/brigadier/StringReader;Z)V	1	java/util/ArrayList
-net/minecraft/commands/synchronization/SuggestionProviders#<clinit>()V	0	java/util/HashMap
 net/minecraft/core/LayeredRegistryAccess#<init>(Ljava/util/List;Ljava/util/List;)V	7	java/util/HashMap
 net/minecraft/core/LayeredRegistryAccess#collectRegistries(Ljava/util/stream/Stream;)Ljava/util/Map;	3	java/util/HashMap
 net/minecraft/core/LayeredRegistryAccess#getCompositeAccessForLayers(II)Lnet/minecraft/core/RegistryAccess$Frozen;	4	java/util/HashMap
@@ -246,7 +243,6 @@ net/minecraft/server/commands/TagCommand#lambda$register$1(Lcom/mojang/brigadier
 net/minecraft/server/jsonrpc/api/Schema#<clinit>()V	6	java/util/ArrayList
 net/minecraft/server/jsonrpc/api/Schema#withField(Ljava/lang/String;Lnet/minecraft/server/jsonrpc/api/Schema;)Lnet/minecraft/server/jsonrpc/api/Schema;	0	java/util/HashMap
 net/minecraft/server/level/ServerBossEvent#<init>(Ljava/util/UUID;Lnet/minecraft/network/chat/Component;Lnet/minecraft/world/BossEvent$BossBarColor;Lnet/minecraft/world/BossEvent$BossBarOverlay;)V	2	java/util/HashSet
-net/minecraft/server/packs/DownloadCacheCleaner#vacuumCacheDir(Ljava/nio/file/Path;I)V	9	java/util/ArrayList
 net/minecraft/server/packs/FilePackResources$FileResourcesSupplier#openResources(Lnet/minecraft/server/packs/PackLocationInfo;Lnet/minecraft/server/packs/repository/Pack$Metadata;)Ljava/util/stream/Stream;	12	java/util/ArrayList
 net/minecraft/server/packs/FixedPathPackResources$Builder#<init>()V	10	java/util/HashSet
 net/minecraft/server/packs/FixedPathPackResources$Builder#copyAndReverse(Ljava/util/Collection;)Ljava/util/List;	0	java/util/ArrayList
