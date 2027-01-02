@@ -53,7 +53,8 @@ record InputFile(Role role, String name, WantedFile wanted) {
                             Long.parseLong(row.get(3)),
                             List.of(Checksum.sha1(row.get(4)), Checksum.sha256(row.get(5)))));
         } catch (final IllegalArgumentException e) {
-            throw new RefusedException("inputs.tsv: " + e.getMessage() + " in " + String.join(" ", row));
+            throw new RefusedException(
+                    Fault.Kind.TABLE, "inputs.tsv: " + e.getMessage() + " in " + String.join(" ", row));
         }
     }
 

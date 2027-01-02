@@ -349,6 +349,9 @@ public final class CallGraphRun {
      * @throws IOException if an input cannot be read or the graph cannot be written
      */
     public static void main(final String[] arguments) throws IOException {
+        if (!UtcZone.isSet()) {
+            throw new IllegalStateException("the analysis must be started with " + UtcZone.ARGUMENT);
+        }
         if (arguments.length > 0 && VERIFY.equals(arguments[0])) {
             verify(arguments);
             return;

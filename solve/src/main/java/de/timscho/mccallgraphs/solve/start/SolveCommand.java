@@ -1,6 +1,7 @@
 package de.timscho.mccallgraphs.solve.start;
 
 import de.timscho.mccallgraphs.fetch.FetchException;
+import de.timscho.mccallgraphs.solve.UtcZone;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -60,13 +61,13 @@ public final class SolveCommand {
             long minutes = MINUTES;
             for (int index = 0; index < words.size(); index += 2) {
                 if (index + 1 == words.size()) {
-                    throw new RefusedException("no value for " + words.get(index));
+                    throw new RefusedException(Fault.Kind.USE, "no value for " + words.get(index));
                 }
                 final String value = words.get(index + 1);
                 switch (words.get(index)) {
                     case "--heap" -> heap = Optional.of(value);
                     case "--minutes" -> minutes = minutes(value);
-                    default -> throw new RefusedException("unknown option " + words.get(index));
+                    default -> throw new RefusedException(Fault.Kind.USE, "unknown option " + words.get(index));
                 }
             }
             return new Options(heap, Duration.ofMinutes(minutes));
@@ -76,7 +77,7 @@ public final class SolveCommand {
             try {
                 return Long.parseLong(value);
             } catch (final NumberFormatException e) {
-                throw new RefusedException("no number of minutes: " + value);
+                throw new RefusedException(Fault.Kind.USE, "no number of minutes: " + value);
             }
         }
     }
@@ -138,7 +139,7 @@ public final class SolveCommand {
             throws IOException, InterruptedException, RefusedException, NoRoomException {
         final Options options = Options.of(rest);
         if (options.heap().isPresent()) {
-            throw new RefusedException("the heap stands in the recipe");
+            throw new RefusedException(Fault.Kind.USE, "the heap stands in the recipe");
         }
         final Recipe recipe = Recipe.read(file);
         final Repository repository = Repository.of(
@@ -171,6 +172,10 @@ public final class SolveCommand {
         try {
             Files.createDirectories(folder.root());
             Files.deleteIfExists(folder.faults());
+            if (!UtcZone.isSet()) {
+                throw new RefusedException(
+                        Fault.Kind.ENVIRONMENT, "this program must be started with " + UtcZone.ARGUMENT);
+            }
             final boolean good = work.isGood();
             this.console.say(step + ": " + (good ? "GREEN" : "RED"));
             return good ? GOOD : RED;
@@ -180,17 +185,18 @@ public final class SolveCommand {
         } catch (final RefusedException e) {
             return this.red(step, folder, e.faults());
         } catch (final FetchException e) {
-            return this.red(step, folder, List.of(String.valueOf(e.getMessage())));
+            return this.red(step, folder, List.of(new Fault(Fault.Kind.DOWNLOAD, String.valueOf(e.getMessage()))));
         } catch (final IOException e) {
-            return this.red(step, folder, List.of(e.toString()));
+            return this.red(step, folder, List.of(new Fault(Fault.Kind.DISK, e.toString())));
         }
     }
 
-    private int red(final String step, final RunFolder folder, final List<String> faults) {
+    private int red(final String step, final RunFolder folder, final List<Fault> faults) {
         final List<String> lines = new ArrayList<>(List.of(step));
-        lines.addAll(faults);
+        faults.stream().map(Fault::text).forEach(lines::add);
+        Fault.counts(faults).forEach(count -> this.console.say(step + ": " + count));
         try {
-            Files.write(folder.faults(), lines);
+            Table.write(folder.faults(), lines);
             this.console.say(step + ": RED, " + faults.size() + " faults, see faults.txt in the run's folder");
         } catch (final IOException e) {
             this.console.say(step + ": RED, " + faults.size() + " faults, and faults.txt cannot be written: "

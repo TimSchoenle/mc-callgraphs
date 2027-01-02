@@ -111,7 +111,7 @@ final class LibraryNotes {
             lines.add(ACCEPTED + "reflection-client-jars no-foreign-reflection");
             lines.add(seen.checksum());
             Files.createDirectories(notes.resolve(seen.library().file()));
-            Files.write(file, lines);
+            Table.write(file, lines);
             written.add(seen.library().file());
         }
         return List.copyOf(written);

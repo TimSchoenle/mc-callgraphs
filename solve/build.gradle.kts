@@ -69,6 +69,7 @@ tasks.register<Sync>("solver") {
     val lines =
         commit.zip(changes) { id, changed ->
             listOf(
+                "-Duser.timezone=UTC",
                 "-Xmx512m",
                 // A graph is made from a commit; changed files have none.
                 "-Dmccallgraphs.commit=" + if (changed.isEmpty()) id else "changed",

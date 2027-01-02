@@ -30,7 +30,7 @@ final class GraphCalls {
                 .filter(name -> !Files.isRegularFile(graph.resolve(name)))
                 .toList();
         if (!missing.isEmpty()) {
-            throw new RefusedException("the graph has no " + missing);
+            throw new RefusedException(Fault.Kind.RESULT, "the graph has no " + missing);
         }
         final StringBuilder lines = new StringBuilder();
         for (final String name : FILES) {

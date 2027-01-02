@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -25,7 +26,7 @@ final class ResultFiles {
         for (final Path file : all(folder)) {
             lines.add(name(folder, file) + "\t" + Files.size(file) + "\t" + Digests.of(file));
         }
-        Files.write(folder.result(), lines);
+        Table.write(folder.result(), lines);
     }
 
     /**
@@ -36,9 +37,9 @@ final class ResultFiles {
     static List<Path> all(final RunFolder folder) throws IOException, RefusedException {
         final List<Path> all = new ArrayList<>();
         for (final String name : FOLDERS) {
-            final List<Path> files = files(folder.root().resolve(name));
+            final List<Path> files = files(folder, folder.root().resolve(name));
             if (files.isEmpty()) {
-                throw new RefusedException("the run wrote nothing into " + name);
+                throw new RefusedException(Fault.Kind.RESULT, "the run wrote nothing into " + name);
             }
             all.addAll(files);
         }
@@ -59,7 +60,7 @@ final class ResultFiles {
             }
         }
         for (final String name : FOLDERS) {
-            for (final Path file : files(folder.root().resolve(name))) {
+            for (final Path file : files(folder, folder.root().resolve(name))) {
                 if (!listed.contains(name(folder, file))) {
                     faults.add(name(folder, file));
                 }
@@ -73,12 +74,15 @@ final class ResultFiles {
         return folder.root().relativize(file).toString().replace('\\', '/');
     }
 
-    private static List<Path> files(final Path folder) throws IOException {
+    /** In the order of their names, as the order of paths is another one on each system. */
+    private static List<Path> files(final RunFolder run, final Path folder) throws IOException {
         if (!Files.isDirectory(folder)) {
             return List.of();
         }
         try (Stream<Path> walk = Files.walk(folder)) {
-            return walk.filter(Files::isRegularFile).sorted().toList();
+            return walk.filter(Files::isRegularFile)
+                    .sorted(Comparator.comparing(file -> name(run, file)))
+                    .toList();
         }
     }
 }

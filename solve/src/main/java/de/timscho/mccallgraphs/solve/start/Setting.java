@@ -37,11 +37,12 @@ record Setting(Action action, String key, String value, String reason) {
         for (final Action action : Action.values()) {
             if (action.name().equals(word)) {
                 if (row.get(1).isEmpty() || row.get(3).isBlank()) {
-                    throw new RefusedException("a setting without a key or a reason: " + String.join(" ", row));
+                    throw new RefusedException(
+                            Fault.Kind.SETTING, "a setting without a key or a reason: " + String.join(" ", row));
                 }
                 return new Setting(action, row.get(1), row.get(2), row.get(3));
             }
         }
-        throw new RefusedException("an unknown action: " + String.join(" ", row));
+        throw new RefusedException(Fault.Kind.SETTING, "an unknown action: " + String.join(" ", row));
     }
 }

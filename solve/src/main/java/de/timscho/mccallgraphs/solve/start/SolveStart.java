@@ -1,6 +1,7 @@
 package de.timscho.mccallgraphs.solve.start;
 
 import de.timscho.mccallgraphs.solve.RunAccess;
+import de.timscho.mccallgraphs.solve.UtcZone;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -57,21 +58,21 @@ final class SolveStart {
             final Map<String, String> environment)
             throws IOException, RefusedException {
         if (Files.exists(folder.start())) {
-            throw new RefusedException("the folder holds a start already");
+            throw new RefusedException(Fault.Kind.USE, "the folder holds a start already");
         }
         if (!HEAP.matcher(heap).matches()) {
-            throw new RefusedException("no heap in whole gigabytes, such as 12g: " + heap);
+            throw new RefusedException(Fault.Kind.USE, "no heap in whole gigabytes, such as 12g: " + heap);
         }
         final List<String> foreign =
                 FOREIGN.stream().filter(environment::containsKey).toList();
         if (!foreign.isEmpty()) {
-            throw new RefusedException("the analysis would take the content of " + foreign);
+            throw new RefusedException(Fault.Kind.ENVIRONMENT, "the analysis would take the content of " + foreign);
         }
         final SolveStart start = new SolveStart(repository, folder, files);
         final RunProfile profile = start.settings();
         start.notes();
         start.command(heap, profile);
-        Files.write(folder.report(), start.report);
+        Table.write(folder.report(), start.report);
         return List.copyOf(start.report);
     }
 
@@ -93,7 +94,7 @@ final class SolveStart {
         }
         for (final String getter : GETTERS) {
             final List<String> lines = profile.isEmpty(getter) ? List.of() : Table.lines(this.repository.file(getter));
-            Files.write(this.folder.start().resolve(getter), lines);
+            Table.write(this.folder.start().resolve(getter), lines);
         }
         Files.copy(this.repository.file(SCOPES), this.folder.start().resolve(SCOPES));
         Files.createFile(this.folder.start().resolve("roots.txt"));
@@ -124,6 +125,7 @@ final class SolveStart {
         final Path solver = SolverJars.own();
         final List<Path> classPath = SolverJars.ofThisProgram();
         final List<String> command = new ArrayList<>(List.of(
+                UtcZone.ARGUMENT,
                 "-Xmx" + heap,
                 "-Xms" + heap,
                 "-Xmn2g",
@@ -162,7 +164,7 @@ final class SolveStart {
                 command.add("taie|" + jar.getFileName() + "|" + jar);
             }
         }
-        Files.write(
+        Table.write(
                 this.folder.command(), command.stream().map(SolveStart::quoted).toList());
         RecipeWriter.plan(this.repository, this.folder, heap, profile, classPath, command);
     }

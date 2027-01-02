@@ -42,7 +42,7 @@ final class ResultSums {
         for (final Path file : ResultFiles.all(folder)) {
             final String name = ResultFiles.name(folder, file);
             if (!PLAIN.matcher(name).matches()) {
-                throw new RefusedException("no file of a result: " + name);
+                throw new RefusedException(Fault.Kind.RESULT, "no file of a result: " + name);
             }
             lines.add(name + "\t" + sum(file));
         }

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.timscho.mccallgraphs.solve.testing.WindowsLibrary;
+import de.timscho.mccallgraphs.solve.testing.Zones;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -11,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
@@ -171,6 +173,19 @@ class ClientSideFoldTest {
                 .as("the two tests on the level and the one on its subclass; not the interface's, the other"
                         + " class's or the stored result's")
                 .isEqualTo(3);
+    }
+
+    @Test
+    void theFoldedCopyIsTheSameInEveryTimeZone() throws IOException {
+        final Map<String, byte[]> copies = Zones.inEach(zone -> {
+            final Path copy = this.root.resolve(zone).resolve("folded.jar");
+            ClientSideFold.write(jar, copy, GETTER);
+            return Files.readAllBytes(copy);
+        });
+
+        assertThat(copies.values())
+                .hasSize(3)
+                .allSatisfy(copy -> assertThat(copy).isEqualTo(copies.get("UTC")));
     }
 
     @Test

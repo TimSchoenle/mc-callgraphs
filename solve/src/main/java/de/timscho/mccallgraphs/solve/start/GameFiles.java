@@ -62,7 +62,8 @@ record GameFiles(Path program, Path client, List<Library> libraries, Path runtim
                 case VERSION -> folder.resolve("version.json");
             };
             if (!names.add(target.toString())) {
-                throw new RefusedException("inputs.tsv names two files for one place: " + target.getFileName());
+                throw new RefusedException(
+                        Fault.Kind.GAME_FILE, "inputs.tsv names two files for one place: " + target.getFileName());
             }
             fetcher.fetch(file.wanted(), target);
             switch (file.role()) {
@@ -75,7 +76,7 @@ record GameFiles(Path program, Path client, List<Library> libraries, Path runtim
             }
         }
         if (client == null || !Files.exists(runtime.resolve("lib").resolve("modules"))) {
-            throw new RefusedException("inputs.tsv names no client or no runtime");
+            throw new RefusedException(Fault.Kind.GAME_FILE, "inputs.tsv names no client or no runtime");
         }
         if (side == Side.CLIENT) {
             return new GameFiles(client, client, List.copyOf(libraries), runtime);
@@ -100,12 +101,13 @@ record GameFiles(Path program, Path client, List<Library> libraries, Path runtim
             final @Nullable Path bundle, final Path client, final Path runtime, final Path folder)
             throws IOException, RefusedException {
         if (bundle == null) {
-            throw new RefusedException("inputs.tsv names no server");
+            throw new RefusedException(Fault.Kind.GAME_FILE, "inputs.tsv names no server");
         }
         try (ZipFile zip = new ZipFile(bundle.toFile())) {
             final List<List<String>> versions = listed(zip, "versions");
             if (versions.size() != 1) {
-                throw new RefusedException("the server's bundle has " + versions.size() + " programs");
+                throw new RefusedException(
+                        Fault.Kind.GAME_FILE, "the server's bundle has " + versions.size() + " programs");
             }
             final Path program = folder.resolve("server.jar");
             extract(zip, "versions", versions.getFirst(), program);
@@ -116,7 +118,8 @@ record GameFiles(Path program, Path client, List<Library> libraries, Path runtim
                 final Path target =
                         inside(folder.resolve("server-libraries"), path.substring(path.lastIndexOf('/') + 1));
                 if (!places.add(target)) {
-                    throw new RefusedException("the server's bundle has two libraries " + target.getFileName());
+                    throw new RefusedException(
+                            Fault.Kind.GAME_FILE, "the server's bundle has two libraries " + target.getFileName());
                 }
                 extract(zip, "libraries", row, target);
                 libraries.add(new Library(row.get(1), target));
@@ -139,7 +142,8 @@ record GameFiles(Path program, Path client, List<Library> libraries, Path runtim
             }
             final List<String> row = List.of(line.split("\t", -1));
             if (row.size() != BUNDLE_COLUMNS) {
-                throw new RefusedException("a strange line in the bundle's list of " + kind + ": " + line);
+                throw new RefusedException(
+                        Fault.Kind.GAME_FILE, "a strange line in the bundle's list of " + kind + ": " + line);
             }
             rows.add(row);
         }
@@ -158,6 +162,7 @@ record GameFiles(Path program, Path client, List<Library> libraries, Path runtim
             final String held = Digests.of(part);
             if (!held.equals(row.getFirst())) {
                 throw new RefusedException(
+                        Fault.Kind.GAME_FILE,
                         row.get(2) + " has SHA-256 " + held + ", the bundle's list says " + row.getFirst());
             }
             Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
@@ -168,14 +173,14 @@ record GameFiles(Path program, Path client, List<Library> libraries, Path runtim
 
     private static ZipEntry entry(final ZipFile zip, final String name) throws RefusedException {
         return Optional.ofNullable(zip.getEntry(name))
-                .orElseThrow(() -> new RefusedException("the server's bundle has no " + name));
+                .orElseThrow(() -> new RefusedException(Fault.Kind.GAME_FILE, "the server's bundle has no " + name));
     }
 
     /** A place below a folder; a name that leads out of it is refused. */
     private static Path inside(final Path folder, final String name) throws RefusedException {
         final Path target = folder.resolve(name).normalize();
         if (!target.startsWith(folder) || target.equals(folder)) {
-            throw new RefusedException("a name that leads out of its folder: " + name);
+            throw new RefusedException(Fault.Kind.GAME_FILE, "a name that leads out of its folder: " + name);
         }
         return target;
     }

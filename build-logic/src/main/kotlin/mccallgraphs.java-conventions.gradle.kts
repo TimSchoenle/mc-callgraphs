@@ -101,6 +101,7 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+    jvmArgs("-Duser.timezone=UTC")
 }
 
 // The solver's libraries have licences of their own, so no jar of ours holds classes of somebody else (CONTRIBUTING.md).

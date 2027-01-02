@@ -45,7 +45,7 @@ final class SolverJars {
         for (final String one : System.getProperty("java.class.path").split(Pattern.quote(File.pathSeparator), -1)) {
             final Path jar = Path.of(one).toAbsolutePath().normalize();
             if (!Files.isRegularFile(jar)) {
-                throw new RefusedException("no jar on the class path: " + jar);
+                throw new RefusedException(Fault.Kind.SOLVER, "no jar on the class path: " + jar);
             }
             if (!Files.isSameFile(jar, fetch)) {
                 found.add(jar);
@@ -69,11 +69,12 @@ final class SolverJars {
         try {
             final Path jar = Path.of(source.getLocation().toURI());
             if (!Files.isRegularFile(jar)) {
-                throw new RefusedException("the solver must run from its jars and not from a folder");
+                throw new RefusedException(
+                        Fault.Kind.SOLVER, "the solver must run from its jars and not from a folder");
             }
             return jar;
         } catch (final URISyntaxException e) {
-            throw new RefusedException("the place of the solver is no path: " + e.getMessage());
+            throw new RefusedException(Fault.Kind.SOLVER, "the place of the solver is no path: " + e.getMessage());
         }
     }
 
@@ -98,7 +99,7 @@ final class SolverJars {
             }
         }
         if (!faults.isEmpty()) {
-            throw new RefusedException(faults);
+            throw new RefusedException(Fault.Kind.SOLVER, faults);
         }
     }
 

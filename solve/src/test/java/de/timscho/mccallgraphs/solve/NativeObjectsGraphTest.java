@@ -498,6 +498,7 @@ class NativeObjectsGraphTest {
         final Path output = this.root.resolve("output.txt");
         final Process process = new ProcessBuilder(
                         Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                        UtcZone.ARGUMENT,
                         "-Xmx64m",
                         "-cp",
                         classes.toString(),

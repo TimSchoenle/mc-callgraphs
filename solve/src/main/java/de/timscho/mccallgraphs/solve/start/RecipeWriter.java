@@ -1,14 +1,15 @@
 package de.timscho.mccallgraphs.solve.start;
 
 import de.timscho.mccallgraphs.fetch.Checksum;
+import de.timscho.mccallgraphs.solve.ArchiveEntries;
 import de.timscho.mccallgraphs.solve.start.Recipe.Part;
 import de.timscho.mccallgraphs.solve.start.Recipe.Row;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -24,9 +25,6 @@ final class RecipeWriter {
 
     private static final Pattern THREADS = Pattern.compile("-XX:ParallelGCThreads=(\\d+)");
     private static final Pattern COMMIT = Pattern.compile("[0-9a-f]{40}");
-
-    /** The earliest time a zip file can name. */
-    private static final LocalDateTime NO_TIME = LocalDateTime.of(1980, 1, 1, 0, 0);
 
     private final Repository repository;
     private final RunFolder folder;
@@ -60,7 +58,7 @@ final class RecipeWriter {
         profile.options().forEach((name, value) -> writer.rows.add(Row.value(Part.OPTION, name, value)));
         writer.files();
         writer.command(classPath, command);
-        Files.write(folder.plan(), writer.rows.stream().map(Row::toString).toList());
+        Table.write(folder.plan(), writer.rows.stream().map(Row::toString).toList());
     }
 
     /**
@@ -105,8 +103,7 @@ final class RecipeWriter {
                 final byte[] content = Files.readAllBytes(fileOf(repository, folder, row.name()));
                 final CRC32 sum = new CRC32();
                 sum.update(content);
-                final ZipEntry entry = new ZipEntry(row.name());
-                entry.setTimeLocal(NO_TIME);
+                final ZipEntry entry = ArchiveEntries.named(row.name());
                 entry.setSize(content.length);
                 entry.setCrc(sum.getValue());
                 zip.putNextEntry(entry);
@@ -147,7 +144,7 @@ final class RecipeWriter {
     private static Row source(final String repository, final String property) throws RefusedException {
         final String commit = System.getProperty(property, "");
         if (!COMMIT.matcher(commit).matches()) {
-            throw new RefusedException("no commit in " + property + ": '" + commit + "'");
+            throw new RefusedException(Fault.Kind.SOLVER, "no commit in " + property + ": '" + commit + "'");
         }
         return new Row(Part.SOURCE, repository, commit, "-", "-", "-", "https://github.com/TimSchoenle/" + repository);
     }
@@ -188,14 +185,19 @@ final class RecipeWriter {
         try (Stream<Path> walk = Files.walk(this.folder.start())) {
             files = walk.filter(Files::isRegularFile)
                     .filter(file -> !file.startsWith(this.folder.views()) && !file.equals(this.folder.command()))
-                    .sorted()
+                    .sorted(Comparator.comparing(file -> name(this.folder.start(), file)))
                     .toList();
         }
         for (final Path file : files) {
-            final String name = this.folder.start().relativize(file).toString().replace('\\', '/');
+            final String name = name(this.folder.start(), file);
             this.rows.add(Row.file(Part.FILE, name, file));
         }
         this.rows.add(Row.file(Part.FILE, Repository.PREMISES, this.repository.premises()));
+    }
+
+    /** The name of a file below a folder, the same on every system. */
+    private static String name(final Path folder, final Path file) {
+        return folder.relativize(file).toString().replace('\\', '/');
     }
 
     private static Path fileOf(final Repository repository, final RunFolder folder, final String name) {

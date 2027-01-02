@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.TimeZone;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -45,10 +46,38 @@ class SolveCommandTest {
         final Path run = this.folder.resolve("run");
         assertEquals(SolveCommand.RED, this.run("inputs", "1.0", "client", run.toString()));
         assertEquals(
-                "public: inputs: RED, 1 faults, see faults.txt in the run's folder",
-                this.said().strip());
+                List.of(
+                        "public: inputs: 1 x a table of this repository has a wrong row",
+                        "public: inputs: RED, 1 faults, see faults.txt in the run's folder"),
+                this.said().lines().toList());
         assertFalse(this.said().contains("secret"));
         assertTrue(Files.readString(run.resolve("faults.txt")).contains("secret/Name"));
+    }
+
+    /** A list that names a class of another version: everybody may read the kind and the number, nobody the class. */
+    @Test
+    void thePublicLogSaysOfWhatKindTheFaultsAre() {
+        assertEquals(
+                List.of(
+                        "2 x a list names a class that this version does not have",
+                        "1 x a library has another checksum than noted"),
+                Fault.counts(List.of(
+                        new Fault(Fault.Kind.LIST_CLASS, "no class secret/Name"),
+                        new Fault(Fault.Kind.NOTE_CHECKSUM, "secret.jar"),
+                        new Fault(Fault.Kind.LIST_CLASS, "no class secret/Other"))));
+    }
+
+    @Test
+    void anotherTimeZoneIsRefused() throws IOException, InterruptedException {
+        final String run = this.folder.resolve("run").toString();
+        final TimeZone before = TimeZone.getDefault();
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Berlin"));
+        try {
+            assertEquals(SolveCommand.RED, this.run("sums", run));
+        } finally {
+            TimeZone.setDefault(before);
+        }
+        assertTrue(Files.readString(this.folder.resolve("run/faults.txt")).contains("-Duser.timezone=UTC"));
     }
 
     @Test

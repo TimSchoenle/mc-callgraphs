@@ -6,7 +6,6 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +15,6 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
 import java.util.regex.Pattern;
-import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
@@ -40,9 +38,6 @@ final class MultiReleaseJars {
     private static final String MODULE_DESCRIPTOR = "module-info.class";
     private static final Pattern SIGNATURE =
             Pattern.compile("META-INF/(?:[^/]+\\.(?:SF|RSA|DSA|EC)|SIG-[^/]*)", Pattern.CASE_INSENSITIVE);
-
-    /** The time of every entry of a copy: the earliest one the jar format can write without an extended field. */
-    private static final LocalDateTime NO_TIME = LocalDateTime.of(1980, 1, 1, 0, 0);
 
     private MultiReleaseJars() {}
 
@@ -122,9 +117,7 @@ final class MultiReleaseJars {
         try (OutputStream target = Files.newOutputStream(pending);
                 ZipOutputStream out = new ZipOutputStream(target)) {
             for (final Map.Entry<String, JarEntry> entry : entries.entrySet()) {
-                final ZipEntry written = new ZipEntry(entry.getKey());
-                written.setTimeLocal(NO_TIME);
-                out.putNextEntry(written);
+                out.putNextEntry(ArchiveEntries.named(entry.getKey()));
                 try (InputStream in = file.getInputStream(entry.getValue())) {
                     in.transferTo(out);
                 }

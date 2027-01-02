@@ -41,8 +41,10 @@ final class RunProfile {
             properties.load(reader);
         }
         if (!properties.stringPropertyNames().equals(Set.of("main", "entries", "options"))) {
-            throw new RefusedException("the common settings have other keys than main, entries and options: "
-                    + properties.stringPropertyNames());
+            throw new RefusedException(
+                    Fault.Kind.SETTING,
+                    "the common settings have other keys than main, entries and options: "
+                            + properties.stringPropertyNames());
         }
         final RunProfile profile = new RunProfile(
                 Objects.requireNonNull(properties.getProperty("main")).strip());
@@ -55,13 +57,13 @@ final class RunProfile {
         for (final String pair : properties.getProperty("options", "").split(";", -1)) {
             final int colon = pair.indexOf(':');
             if (colon < 1) {
-                throw new RefusedException("no option with a value: " + pair);
+                throw new RefusedException(Fault.Kind.SETTING, "no option with a value: " + pair);
             }
             if (profile.options.put(
                             pair.substring(0, colon).strip(),
                             pair.substring(colon + 1).strip())
                     != null) {
-                throw new RefusedException("an option twice: " + pair);
+                throw new RefusedException(Fault.Kind.SETTING, "an option twice: " + pair);
             }
         }
         return profile;
@@ -82,7 +84,7 @@ final class RunProfile {
             case ENTRY -> !this.entries.contains(setting.key()) && this.entries.add(setting.key());
         };
         if (!changed) {
-            throw new RefusedException("a setting that changes nothing: " + setting);
+            throw new RefusedException(Fault.Kind.SETTING, "a setting that changes nothing: " + setting);
         }
     }
 

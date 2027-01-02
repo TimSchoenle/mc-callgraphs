@@ -72,7 +72,7 @@ abstract class BuildTaie : DefaultTask() {
         run(
             folder,
             if (windows) File(folder, "gradlew.bat").path else File(folder, "gradlew").path,
-            "--init-script", order.path, "--no-daemon", "--no-configuration-cache", "--console=plain", "publishToMavenLocal", "-x", "test", "-x", "javadoc",
+            "--init-script", order.path, "--no-daemon", "--no-configuration-cache", "--console=plain", "-Duser.timezone=UTC", "publishToMavenLocal", "-x", "test", "-x", "javadoc",
             "-Dmaven.repo.local=${target.get().asFile}",
             "-PprojectGroupId=com.github.TimSchoenle", "-PprojectArtifactId=Tai-e", "-PprojectVersion=$id",
             *onlyJava(),

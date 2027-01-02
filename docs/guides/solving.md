@@ -55,7 +55,9 @@ The step `inputs` only fetches the files. `start` also checks everything a run i
 
 The version `0.1` is an example: a small public program with the settings of a game. It shows in a few minutes that everything works on your computer.
 
-Return codes: 0 good, 1 red, 2 wrong use, 3 not enough room on the disk. What was red stands in `faults.txt` in the folder of the run.
+Return codes: 0 good, 1 red, 2 wrong use, 3 not enough room on the disk. What was red stands in `faults.txt` in the folder of the run. The console says only how many faults there are of each kind, as a log on GitHub is public and a fault can name parts of the game.
+
+Every Java program of a run works in the time zone UTC, wherever your computer stands. `java.args` sets it, and a run that finds another zone is refused.
 
 ## The steps
 

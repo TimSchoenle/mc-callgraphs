@@ -43,12 +43,14 @@ record SolverRuntime(String vendor, String version, String address, String size,
             if (!wanted.vendor().equals(vendor)
                     || !wanted.version().equals(version)
                     || !wanted.modules().equals(modules)) {
-                throw new RefusedException("the solver runs on " + vendor + " " + version + " with modules " + modules
-                        + ", it must be " + wanted.vendor() + " " + wanted.version() + " with " + wanted.modules());
+                throw new RefusedException(
+                        Fault.Kind.SOLVER,
+                        "the solver runs on " + vendor + " " + version + " with modules " + modules + ", it must be "
+                                + wanted.vendor() + " " + wanted.version() + " with " + wanted.modules());
             }
             return wanted;
         }
-        throw new RefusedException("no Java is named for the system " + system);
+        throw new RefusedException(Fault.Kind.SOLVER, "no Java is named for the system " + system);
     }
 
     /**

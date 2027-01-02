@@ -104,14 +104,14 @@ record Recipe(List<Row> rows) {
                 return row.value();
             }
         }
-        throw new RefusedException("the recipe names no " + name);
+        throw new RefusedException(Fault.Kind.RECIPE, "the recipe names no " + name);
     }
 
     void write(final Path file) throws IOException, RefusedException {
         this.judge();
         final List<String> lines = new ArrayList<>(List.of("# part\tname\tvalue\tbytes\tSHA-1\tSHA-256\taddress"));
         this.rows.forEach(row -> lines.add(row.toString()));
-        Files.write(file, lines);
+        Table.write(file, lines);
     }
 
     static Recipe read(final Path file) throws IOException, RefusedException {
@@ -136,7 +136,7 @@ record Recipe(List<Row> rows) {
                 return part;
             }
         }
-        throw new RefusedException("the recipe has an unknown part " + word);
+        throw new RefusedException(Fault.Kind.RECIPE, "the recipe has an unknown part " + word);
     }
 
     /** Refuses a recipe from which nobody could make the graph again. */
@@ -160,7 +160,7 @@ record Recipe(List<Row> rows) {
             faults.add("the form of the recipe is not " + FORM);
         }
         if (!faults.isEmpty()) {
-            throw new RefusedException(faults);
+            throw new RefusedException(Fault.Kind.RECIPE, faults);
         }
     }
 

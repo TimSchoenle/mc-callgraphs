@@ -405,6 +405,7 @@ class LibraryNativesGraphTest {
         final Path output = this.root.resolve("output.txt");
         final Process process = new ProcessBuilder(
                         Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                        UtcZone.ARGUMENT,
                         "-cp",
                         classes.toString(),
                         "fixture.Main")

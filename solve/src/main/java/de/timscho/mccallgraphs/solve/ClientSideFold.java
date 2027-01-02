@@ -146,7 +146,7 @@ final class ClientSideFold {
                             fold.tellLosses(node.name, original, count > 0, instanceOfs > 0, bytes);
                         }
                     }
-                    out.putNextEntry(new ZipEntry(entry.getName()));
+                    out.putNextEntry(ArchiveEntries.named(entry.getName()));
                     out.write(bytes);
                     out.closeEntry();
                 }

@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** A text file with one row per line, columns separated by one tab and comments behind {@code #}. */
 final class Table {
@@ -23,11 +24,17 @@ final class Table {
             final List<String> row = List.of(line.split("\t", -1));
             if (row.size() != columns) {
                 throw new RefusedException(
+                        Fault.Kind.TABLE,
                         file.getFileName() + ": " + row.size() + " columns instead of " + columns + ": " + line);
             }
             rows.add(row);
         }
         return List.copyOf(rows);
+    }
+
+    /** Writes lines with the same line ends on every system: the files of a run have checksums in its recipe. */
+    static void write(final Path file, final List<String> lines) throws IOException {
+        Files.writeString(file, lines.stream().map(line -> line + "\n").collect(Collectors.joining()));
     }
 
     /** The lines of a file without the empty ones and the comments. */

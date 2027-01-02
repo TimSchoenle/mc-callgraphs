@@ -55,7 +55,7 @@ final class Messages {
             }
         }
         if (stop.isEmpty() || suspect.isEmpty()) {
-            throw new RefusedException(file.getFileName() + ": no message that matters");
+            throw new RefusedException(Fault.Kind.TABLE, file.getFileName() + ": no message that matters");
         }
         return new Messages(List.copyOf(stop), List.copyOf(suspect));
     }

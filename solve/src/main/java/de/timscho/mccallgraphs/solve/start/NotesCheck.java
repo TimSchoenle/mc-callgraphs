@@ -55,7 +55,7 @@ final class NotesCheck {
     private static final Pattern CHECKSUM = Pattern.compile("[0-9a-f]{64}");
     private static final Pattern VERSION = Pattern.compile("-\\d.*");
 
-    private final List<String> faults = new ArrayList<>();
+    private final List<Fault> faults = new ArrayList<>();
     private int right;
 
     private NotesCheck() {}
@@ -98,12 +98,14 @@ final class NotesCheck {
                 final boolean known = kind.equals(LibraryNotes.WHOLE)
                         || KINDS.getOrDefault(library, Set.of()).contains(kind);
                 if (!known) {
-                    this.faults.add(library + ": a kind of note this check does not know: " + kind);
+                    this.fault(Fault.Kind.NOTE_UNKNOWN, library + ": a kind of note this check does not know: " + kind);
                     continue;
                 }
                 for (final String option : accepted(file)) {
                     if (!OPTIONS.getOrDefault(kind, Set.of()).contains(option)) {
-                        this.faults.add(library + " " + kind + ": accepted for " + option + ", which is unknown here");
+                        this.fault(
+                                Fault.Kind.NOTE_UNKNOWN,
+                                library + " " + kind + ": accepted for " + option + ", which is unknown here");
                     }
                 }
             }
@@ -122,7 +124,7 @@ final class NotesCheck {
         final String kind = String.valueOf(file.getFileName());
         final String what = library + " " + kind + ": ";
         if (!Files.isRegularFile(file)) {
-            this.faults.add(what + "no such file");
+            this.fault(Fault.Kind.NOTE_MISSING, what + "no such file");
             return;
         }
         this.acceptances(file, kind, what);
@@ -134,7 +136,7 @@ final class NotesCheck {
                     line.substring(space + 1).strip());
         }
         if (noted.isEmpty()) {
-            this.faults.add(what + "no checksum in it");
+            this.fault(Fault.Kind.NOTE_MISSING, what + "no checksum in it");
         }
         final Set<String> packages = new TreeSet<>();
         for (final Map.Entry<String, String> one : noted.entrySet()) {
@@ -142,13 +144,15 @@ final class NotesCheck {
             if (one.getValue().equals(held.get(one.getKey()))) {
                 this.right++;
             } else {
-                this.faults.add(what + one.getKey() + " noted " + one.getValue() + ", read " + held.get(one.getKey()));
+                this.fault(
+                        Fault.Kind.NOTE_CHECKSUM,
+                        what + one.getKey() + " noted " + one.getValue() + ", read " + held.get(one.getKey()));
             }
         }
         if (WHOLE_PACKAGES.contains(kind)) {
             held.keySet().stream()
                     .filter(name -> !noted.containsKey(name) && packages.contains(packageOf(name)))
-                    .forEach(name -> this.faults.add(what + "no line for " + name));
+                    .forEach(name -> this.fault(Fault.Kind.NOTE_MISSING, what + "no line for " + name));
         }
     }
 
@@ -156,25 +160,29 @@ final class NotesCheck {
     private void runtime(final Path file, final String held) throws IOException {
         final String what = "the Java runtime: ";
         if (!Files.isRegularFile(file)) {
-            this.faults.add(what + "no such file");
+            this.fault(Fault.Kind.NOTE_MISSING, what + "no such file");
             return;
         }
         this.acceptances(file, LibraryNotes.WHOLE, what);
         final List<String> noted = Table.lines(file).stream().map(String::strip).toList();
         noted.stream()
                 .filter(one -> !CHECKSUM.matcher(one).matches())
-                .forEach(one -> this.faults.add(what + "no checksum: " + one));
+                .forEach(one -> this.fault(Fault.Kind.NOTE_UNKNOWN, what + "no checksum: " + one));
         if (noted.contains(held)) {
             this.right++;
         } else {
-            this.faults.add(what + "noted " + noted + ", read " + held);
+            this.fault(Fault.Kind.NOTE_CHECKSUM, what + "noted " + noted + ", read " + held);
         }
     }
 
     private void acceptances(final Path file, final String kind, final String what) throws IOException {
         final Set<String> missing = new TreeSet<>(OPTIONS.getOrDefault(kind, Set.of()));
         missing.removeAll(accepted(file));
-        missing.forEach(option -> this.faults.add(what + "not accepted for " + option));
+        missing.forEach(option -> this.fault(Fault.Kind.NOTE_ACCEPTANCE, what + "not accepted for " + option));
+    }
+
+    private void fault(final Fault.Kind kind, final String text) {
+        this.faults.add(new Fault(kind, text));
     }
 
     private static Set<String> accepted(final Path file) throws IOException {

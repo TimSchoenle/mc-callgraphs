@@ -35,11 +35,11 @@ record Repository(Path module, String version, Side side) {
      */
     static Repository of(final Path module, final String version, final Side side) throws RefusedException {
         if (!VERSION.matcher(version).matches()) {
-            throw new RefusedException("no version number: " + version);
+            throw new RefusedException(Fault.Kind.USE, "no version number: " + version);
         }
         final Repository repository = new Repository(module, version, side);
         if (!Files.isDirectory(repository.folder())) {
-            throw new RefusedException("no folder for version " + version);
+            throw new RefusedException(Fault.Kind.USE, "no folder for version " + version);
         }
         return repository;
     }
@@ -66,10 +66,11 @@ record Repository(Path module, String version, Side side) {
                 if (row.get(1).equals(held)) {
                     return Files.readString(file);
                 }
-                throw new RefusedException(name + " has SHA-256 " + held + ", lists.tsv says " + row.get(1));
+                throw new RefusedException(
+                        Fault.Kind.LIST_CHECKSUM, name + " has SHA-256 " + held + ", lists.tsv says " + row.get(1));
             }
         }
-        throw new RefusedException("lists.tsv has no row for " + name);
+        throw new RefusedException(Fault.Kind.LIST_CHECKSUM, "lists.tsv has no row for " + name);
     }
 
     Path libraryNotes() {

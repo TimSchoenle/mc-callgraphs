@@ -18,6 +18,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -962,7 +963,7 @@ public final class RawFacts2 implements Plugin {
             final int length = isPair ? 2 : 1;
             if (Character.isSurrogate(sign) && !isPair) {
                 other = other == null ? new StringBuilder(text.length() + 16).append(text, 0, at) : other;
-                other.append(String.format("\\u%04x", (int) sign));
+                other.append(String.format(Locale.ROOT, "\\u%04x", (int) sign));
             } else if (other != null) {
                 other.append(text, at, at + length);
             }

@@ -60,10 +60,10 @@ record ContainerList(List<String> kept, int left) {
             }
         }
         if (!faults.isEmpty()) {
-            throw new RefusedException(faults);
+            throw new RefusedException(Fault.Kind.LIST_CLASS, faults);
         }
         if (kept.isEmpty()) {
-            throw new RefusedException(file + ": no line is left");
+            throw new RefusedException(Fault.Kind.LIST_EMPTY, file + ": no line is left");
         }
         return new ContainerList(List.copyOf(kept), left);
     }

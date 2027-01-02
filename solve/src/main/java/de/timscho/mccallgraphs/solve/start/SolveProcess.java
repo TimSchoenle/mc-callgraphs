@@ -49,7 +49,7 @@ final class SolveProcess {
      */
     void run() throws IOException, InterruptedException, RefusedException {
         if (Files.exists(this.folder.log())) {
-            throw new RefusedException("the folder holds a run already");
+            throw new RefusedException(Fault.Kind.USE, "the folder holds a run already");
         }
         final Budget budget = new Budget(this.folder.root());
         final Path java = Path.of(System.getProperty("java.home"), "bin", "java");
@@ -66,7 +66,8 @@ final class SolveProcess {
             end(process);
         }
         if (process.exitValue() != 0) {
-            throw new RefusedException("the analysis ended with code " + process.exitValue() + ", see run.log");
+            throw new RefusedException(
+                    Fault.Kind.ANALYSIS, "the analysis ended with code " + process.exitValue() + ", see run.log");
         }
         final boolean isFolded = Files.size(this.folder.start().resolve("client-side-getter.txt")) > 0;
         final int folded = RunAccess.writeFoldedCalls(
@@ -105,12 +106,13 @@ final class SolveProcess {
 
     private void judge(final Progress progress, final Duration taken) throws RefusedException {
         if (taken.compareTo(this.limit) > 0) {
-            throw new RefusedException("the time is over: " + this.limit.toMinutes() + " minutes");
+            throw new RefusedException(Fault.Kind.ANALYSIS, "the time is over: " + this.limit.toMinutes() + " minutes");
         }
         if (this.world.isPresent()
                 && progress.world().isPresent()
                 && !progress.world().equals(this.world)) {
             throw new RefusedException(
+                    Fault.Kind.ANALYSIS,
                     "the analysis reads " + progress.world().get() + ", it must be " + this.world.get());
         }
     }

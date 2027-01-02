@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -154,9 +155,13 @@ final class RawOpen {
         return "body";
     }
 
+    /** Sorts the rows by statement and is cut off again. */
+    private static String number(final Stmt stmt) {
+        return String.format(Locale.ROOT, "%07d ", stmt.getIndex() + 1);
+    }
+
     private void mark(final Stmt stmt, final JMethod method, final String why, final int context) {
-        // the leading number sorts the rows by statement and is cut off again
-        this.mark(String.format("%07d ", stmt.getIndex() + 1) + RawFacts2.place(method, stmt) + " " + why, context);
+        this.mark(number(stmt) + RawFacts2.place(method, stmt) + " " + why, context);
     }
 
     private void mark(final String mark, final int context) {
@@ -194,7 +199,9 @@ final class RawOpen {
                     if (!filled.containsKey(node.context())) {
                         this.mark(
                                 String.format(
-                                        "0000000 v%d value given", given.get(at).getIndex()),
+                                        Locale.ROOT,
+                                        "0000000 v%d value given",
+                                        given.get(at).getIndex()),
                                 node.context());
                     }
                 }
@@ -206,7 +213,7 @@ final class RawOpen {
         for (final Var variable : ir.getVars()) {
             if (this.places.solver().isNarrowedByItsCast(variable)) {
                 nodes.forEach(node -> this.mark(
-                        String.format("0000000 v%d narrowed cast-operand-filter", variable.getIndex()),
+                        String.format(Locale.ROOT, "0000000 v%d narrowed cast-operand-filter", variable.getIndex()),
                         node.context()));
             }
         }
@@ -259,7 +266,10 @@ final class RawOpen {
                     if (!filled.containsKey(node.context())) {
                         this.mark(
                                 String.format(
-                                        "0000000 v%d value %s", variable.getIndex(), isNull ? "null" : "undefined"),
+                                        Locale.ROOT,
+                                        "0000000 v%d value %s",
+                                        variable.getIndex(),
+                                        isNull ? "null" : "undefined"),
                                 node.context());
                     }
                 }
@@ -537,8 +547,7 @@ final class RawOpen {
 
     /** One row for a place, reason and context, however many targets give the reason. */
     private void once(final Stmt stmt, final JMethod method, final String why, final int context) {
-        final List<Integer> contexts =
-                this.marks.get(String.format("%07d ", stmt.getIndex() + 1) + RawFacts2.place(method, stmt) + " " + why);
+        final List<Integer> contexts = this.marks.get(number(stmt) + RawFacts2.place(method, stmt) + " " + why);
         if (contexts == null || contexts.getLast() != context) {
             this.mark(stmt, method, why, context);
         }

@@ -103,7 +103,7 @@ final class Steps {
 
     private static void require(final List<String> faults) throws RefusedException {
         if (!faults.isEmpty()) {
-            throw new RefusedException(faults);
+            throw new RefusedException(Fault.Kind.RECIPE, faults);
         }
     }
 

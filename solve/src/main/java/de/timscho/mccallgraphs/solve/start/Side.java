@@ -23,6 +23,6 @@ enum Side {
                 return side;
             }
         }
-        throw new RefusedException("no side of the game: " + word);
+        throw new RefusedException(Fault.Kind.USE, "no side of the game: " + word);
     }
 }

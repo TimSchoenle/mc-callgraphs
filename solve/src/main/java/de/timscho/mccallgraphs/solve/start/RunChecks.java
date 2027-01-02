@@ -53,14 +53,14 @@ final class RunChecks {
      */
     static List<Row> run(final Repository repository, final RunFolder folder) throws IOException, RefusedException {
         if (!Files.exists(folder.ended())) {
-            throw new RefusedException("there is no run that ended well");
+            throw new RefusedException(Fault.Kind.RESULT, "there is no run that ended well");
         }
         final RunChecks checks = new RunChecks(repository, folder);
         checks.world();
         checks.messages();
         checks.facts();
         checks.calls();
-        Files.write(folder.checks(), checks.rows.stream().map(Row::toString).toList());
+        Table.write(folder.checks(), checks.rows.stream().map(Row::toString).toList());
         return List.copyOf(checks.rows);
     }
 
@@ -90,7 +90,7 @@ final class RunChecks {
                 "no new doubt",
                 unknown.isEmpty(),
                 unknown.size() + " new, " + (found.doubts().size() - unknown.size()) + " known");
-        Files.write(
+        Table.write(
                 this.folder.root().resolve("messages.txt"),
                 Stream.concat(
                                 found.stops().stream().map(line -> "off\t" + line),
