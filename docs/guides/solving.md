@@ -79,6 +79,8 @@ This is on purpose. A run that goes on with a broken rule gives a graph that loo
 | it took far more time, contexts or memory than the last run | something mixes that was apart before. Compare the two runs |
 | a message it does not know | find out what it means before you accept it |
 
+A library that nobody has read does not stop the start. The graph is made, but `check` ends red with the line `not read: <number> libraries`. Their names stand in `start/unread-libraries.txt`, and what to look at in each stands in `start/library-data/<library>/mixer.pin`. Read it, put your note into `solve/libraries`, and run again.
+
 ## Is my graph the same as yours?
 
 Two runs with the same key must have the same calls. Some files can still differ in their bytes, as the order of the work is not always the same. So compare the calls, not the checksums of the files:

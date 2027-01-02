@@ -112,12 +112,14 @@ final class SolveStart {
             seen.add(LibraryNotes.Seen.of(library, views.resolve(Integer.toString(seen.size()))));
         }
         final List<String> written = LibraryNotes.complete(this.folder.libraryData(), seen);
+        final List<String> unread = LibraryNotes.unread(this.folder.libraryData(), seen);
+        Table.write(this.folder.unread(), unread);
         final Path modules = this.files.runtime().resolve("lib").resolve("modules");
         final int right = NotesCheck.check(this.folder.libraryData(), seen, modules, this.files.program());
         final long classless =
                 seen.stream().filter(one -> one.classes().isEmpty()).count();
         this.report.add("libraries: " + seen.size() + ", without a class " + classless
-                + ", note written by the program " + written.size());
+                + ", note written by the program " + written.size() + ", not read " + unread.size());
         this.report.add("checksums in the notes: " + right + " right, 0 wrong");
     }
 

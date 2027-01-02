@@ -15,6 +15,9 @@ final class RunChecks {
     /** The lines the example expects; no version of the game has this file. */
     static final String KNOWN_STOPS = "known-stops.tsv";
 
+    /** The check that somebody has read every library. */
+    static final String LIBRARIES = "every library is read";
+
     private final Repository repository;
     private final RunFolder folder;
     private final List<Row> rows = new ArrayList<>();
@@ -58,6 +61,7 @@ final class RunChecks {
         final RunChecks checks = new RunChecks(repository, folder);
         checks.world();
         checks.messages();
+        checks.rows.add(libraries(folder));
         checks.facts();
         checks.calls();
         Table.write(folder.checks(), checks.rows.stream().map(Row::toString).toList());
@@ -124,6 +128,12 @@ final class RunChecks {
         return differing;
     }
 
+    /** Somebody must have read every library: what an unread one does by reflection is missing without a word. */
+    static Row libraries(final RunFolder folder) throws IOException {
+        final int unread = Table.lines(folder.unread()).size();
+        return row(LIBRARIES, unread == 0, "not read: " + unread + " libraries");
+    }
+
     /** The result must be as the run left it. */
     private void facts() throws IOException, RefusedException {
         final List<String> faults = ResultFiles.faults(this.folder);
@@ -141,6 +151,10 @@ final class RunChecks {
     }
 
     private void add(final String name, final boolean green, final String said) {
-        this.rows.add(new Row(name, green ? Verdict.GREEN : Verdict.RED, said));
+        this.rows.add(row(name, green, said));
+    }
+
+    private static Row row(final String name, final boolean green, final String said) {
+        return new Row(name, green ? Verdict.GREEN : Verdict.RED, said);
     }
 }

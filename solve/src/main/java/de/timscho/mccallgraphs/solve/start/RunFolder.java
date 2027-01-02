@@ -26,6 +26,11 @@ record RunFolder(Path root) {
         return this.start().resolve("library-data");
     }
 
+    /** The names of the libraries nobody has read, one per line. */
+    Path unread() {
+        return this.start().resolve("unread-libraries.txt");
+    }
+
     Path profile() {
         return this.start().resolve("profile.properties");
     }

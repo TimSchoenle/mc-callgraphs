@@ -25,7 +25,8 @@ import java.util.zip.ZipFile;
  * note this program writes.
  *
  * <p>Such a note holds the library's checksum and names every method in it that can run another one by reflection and
- * every native one. It says what is there and judges nothing.
+ * every native one. It says what is there and judges nothing. The analysis runs with it, but a check of the finished run
+ * is red until somebody has read the library and put a note of their own into the repository.
  */
 final class LibraryNotes {
 
@@ -34,6 +35,9 @@ final class LibraryNotes {
 
     /** The start of a line that names an option which rests on the file. */
     static final String ACCEPTED = "#! accepted ";
+
+    /** The words in a note that the program wrote. */
+    static final String UNREAD = "nobody has read this library";
 
     private static final String CLASS = ".class";
     private static final String MODULE = "module-info.class";
@@ -104,9 +108,8 @@ final class LibraryNotes {
             final Set<String> found = remarks(seen.view());
             final List<String> lines = new ArrayList<>();
             lines.add("# SHA-256 of the jar as the run reads it, written by the program that started the run.");
-            lines.add(
-                    "# " + seen.library().coordinate() + ": nobody has read this library. What it does by reflection or"
-                            + " in native code is named here and not judged.");
+            lines.add("# " + seen.library().coordinate() + ": " + UNREAD + ". What it does by reflection or"
+                    + " in native code is named here and not judged.");
             lines.addAll(found);
             lines.add(ACCEPTED + "reflection-client-jars no-foreign-reflection");
             lines.add(seen.checksum());
@@ -115,6 +118,24 @@ final class LibraryNotes {
             written.add(seen.library().file());
         }
         return List.copyOf(written);
+    }
+
+    /**
+     * The libraries that have a note of the program only, also where such a note stands in the repository.
+     *
+     * @param notes the run's copy of the notes, complete
+     * @param libraries the libraries of the run
+     * @return their names
+     */
+    static List<String> unread(final Path notes, final List<Seen> libraries) throws IOException {
+        final List<String> unread = new ArrayList<>();
+        for (final Seen seen : libraries) {
+            final Path file = notes.resolve(seen.library().file()).resolve(WHOLE);
+            if (!seen.classes().isEmpty() && Files.readString(file).contains(UNREAD)) {
+                unread.add(seen.library().file());
+            }
+        }
+        return List.copyOf(unread);
     }
 
     private static Set<String> remarks(final Path jar) throws IOException {

@@ -29,6 +29,7 @@ Limits on time, memory, and the number of contexts end a run that goes wrong. Th
 
 | Check | It shows | It does not show |
 |---|---|---|
+| **Libraries.** Somebody has read every library of the run | what a library does by reflection or in native code has been looked at | that the reader was right |
 | **Files** (`facts`) | every file is whole, belongs to the same run and fits the others; the stored statements are those of the class files | that the calls are right |
 | **Calls** (`applied`) | each reached call has the targets that the objects in its receiver demand, and each target gets its arguments | that the objects themselves are right |
 | **Flows** (`flows`) | every object is at each place the statements carry it to. In 26.3, 225,378,386 rows were asked, and all of them were answered | that no object is there which does not belong there |
