@@ -2,6 +2,7 @@ package de.timscho.mccallgraphs.solve;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.timscho.mccallgraphs.solve.testing.WindowsLibrary;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -81,6 +82,7 @@ class LibraryScopeGraphTest {
     Path root;
 
     @Test
+    @WindowsLibrary
     void processesTheBodiesOfLibraryMethodsInsideThePrefixesOnly() throws IOException {
         final Path client = this.jar(this.compile(), "client");
 

@@ -56,7 +56,8 @@ A graph names the jar it was made with. After a change of these checksums, graph
 Many tests solve a small program together with the Java they run on, and compare the graph with a recorded one. With another Java, the graph can be another one. So everything here uses one
 version, **Temurin 25.0.5+8**:
 
-- `.github/workflows/build.yml` names it for GitHub.
+- `.github/workflows/build.yml` names it for GitHub. It builds on Linux and on Windows. The solver knows the native methods of Java for Windows only, so a test that solves is marked
+  `@WindowsLibrary` and runs on Windows alone.
 - `solve/solver-java.tsv` names it for a real solve, with its checksums.
 - `FinalProfile` in the tests of `solve` holds the checksum of its Windows build. The tests that use the settings of a real solve refuse every other Java. They are all slow tests. So run
   `./gradlew :solve:slowTest` on Windows, with this Java.

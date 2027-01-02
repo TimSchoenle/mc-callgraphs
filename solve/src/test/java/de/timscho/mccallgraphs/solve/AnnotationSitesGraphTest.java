@@ -3,6 +3,7 @@ package de.timscho.mccallgraphs.solve;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.timscho.mccallgraphs.solve.testing.WindowsLibrary;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -19,6 +20,7 @@ import pascal.taie.language.annotation.Annotation;
  * instance); the export keys and the context texts name each by the element it is attached to, so the export does not
  * refuse them as two objects with one key.
  */
+@WindowsLibrary
 final class AnnotationSitesGraphTest {
 
     private static final String FIXTURE = """

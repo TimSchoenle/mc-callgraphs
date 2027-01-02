@@ -3,6 +3,7 @@ package de.timscho.mccallgraphs.solve;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.timscho.mccallgraphs.solve.testing.WindowsLibrary;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -143,6 +144,7 @@ class ClientSideFoldTest {
     }
 
     @Test
+    @WindowsLibrary
     void theServerBranchesAreReachedOnlyWithoutThePremise() throws IOException {
         assertThat(this.names("without", ""))
                 .as("without the premise both arms of every test are reached")

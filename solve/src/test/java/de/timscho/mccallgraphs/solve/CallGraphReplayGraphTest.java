@@ -3,6 +3,7 @@ package de.timscho.mccallgraphs.solve;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.timscho.mccallgraphs.solve.testing.WindowsLibrary;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -137,16 +138,19 @@ final class CallGraphReplayGraphTest {
     }
 
     @Test
+    @WindowsLibrary
     void aContextInsensitiveReplayWritesTheSolvesGraphByteForByte() throws IOException {
         this.assertReplayEqualsSolve(CONTEXT_INSENSITIVE);
     }
 
     @Test
+    @WindowsLibrary
     void aContextSensitiveReplayWritesTheSolvesGraphByteForByte() throws IOException {
         this.assertReplayEqualsSolve(CONTEXT_SENSITIVE);
     }
 
     @Test
+    @WindowsLibrary
     void refusesAnExportSolvedFromOtherInputsBeforeWritingAnything() throws IOException {
         final Path jar = this.fixtureJar(SOURCE, null);
         final Path solved = this.solve(jar, CONTEXT_INSENSITIVE);
@@ -201,6 +205,7 @@ final class CallGraphReplayGraphTest {
      * ({@code CallGraphReplay#phantomMethod}), so the order of the keys does not matter.
      */
     @Test
+    @WindowsLibrary
     void aReplayResolvesAPhantomClassThatSortsBeforeItsCallers() throws IOException {
         final Path jar = this.fixtureJar(PHANTOM_SOURCE, "fixture/Gone.class");
         final Path solved = this.solve(jar, CONTEXT_INSENSITIVE);
@@ -216,11 +221,13 @@ final class CallGraphReplayGraphTest {
      * default method {@code twice}) as in the solve.
      */
     @Test
+    @WindowsLibrary
     void aContextInsensitiveReplayDispatchesOnTheLambdaModelsOwnClassesAsTheSolveDid() throws IOException {
         this.assertLambdaClassReplayEqualsSolve(CONTEXT_INSENSITIVE);
     }
 
     @Test
+    @WindowsLibrary
     void aContextSensitiveReplayDispatchesOnTheLambdaModelsOwnClassesAsTheSolveDid() throws IOException {
         this.assertLambdaClassReplayEqualsSolve(CONTEXT_SENSITIVE);
     }

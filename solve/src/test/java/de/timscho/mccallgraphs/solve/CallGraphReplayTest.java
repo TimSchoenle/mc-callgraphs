@@ -3,6 +3,7 @@ package de.timscho.mccallgraphs.solve;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.timscho.mccallgraphs.solve.testing.WindowsLibrary;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -34,6 +35,7 @@ import pascal.taie.ir.stmt.Stmt;
 import pascal.taie.language.classes.JMethod;
 
 /** The replay resolves a fixture solve's exported method and site ids back to the methods and calls the solve saw. */
+@WindowsLibrary
 final class CallGraphReplayTest {
 
     private static final String MAIN_SOURCE = """

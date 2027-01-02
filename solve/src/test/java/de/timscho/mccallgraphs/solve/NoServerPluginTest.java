@@ -3,6 +3,7 @@ package de.timscho.mccallgraphs.solve;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.timscho.mccallgraphs.solve.testing.WindowsLibrary;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -150,6 +151,7 @@ class NoServerPluginTest {
     Path root;
 
     @Test
+    @WindowsLibrary
     void dropsTheServerAllocationSoItsOverrideIsNoTargetAndListsTheSite() throws IOException {
         final Path jar = this.fixtureJar(SERVER_SOURCE, "server");
 
@@ -172,6 +174,7 @@ class NoServerPluginTest {
     }
 
     @Test
+    @WindowsLibrary
     void leavesAGraphWithoutServerObjectsAsItIs() throws IOException {
         final Path jar = this.fixtureJar(CLIENT_SOURCE, "client");
 
@@ -196,6 +199,7 @@ class NoServerPluginTest {
     }
 
     @Test
+    @WindowsLibrary
     void aClassWhoseEveryConstructorNeedsTheServerReceivesNoEntryObjectUnderThePremise() throws IOException {
         final Path jar = this.fixtureJar(RECEIVER_SOURCE, "receiver");
         final String entries = "plugins:[" + CallGraphEntries.class.getName() + ",";

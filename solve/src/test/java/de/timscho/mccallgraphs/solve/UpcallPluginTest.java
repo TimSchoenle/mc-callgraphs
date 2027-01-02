@@ -3,6 +3,7 @@ package de.timscho.mccallgraphs.solve;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.timscho.mccallgraphs.solve.testing.WindowsLibrary;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.lang.reflect.Proxy;
@@ -131,6 +132,7 @@ class UpcallPluginTest {
     }
 
     @Test
+    @WindowsLibrary
     void reachesTheCallbacksOfRegisteredObjectsFromTheRegisteringSite() throws IOException {
         final Path plain = this.analyse("without", WITHOUT);
         assertThat(SolvedCalls.read(plain, KEY).reached())
@@ -147,6 +149,7 @@ class UpcallPluginTest {
     }
 
     @Test
+    @WindowsLibrary
     void marksEachRegisteringSiteAsAnUpcallSiteNamingTheCallback() throws IOException {
         final Path with = this.analyse("with", WITH);
 
@@ -160,6 +163,7 @@ class UpcallPluginTest {
     }
 
     @Test
+    @WindowsLibrary
     void marksAReachedRegisteringSiteWhoseArgumentGivesNoEdge() throws IOException {
         final Path with = this.analyse("with", WITH_LAMBDAS);
 
@@ -177,6 +181,7 @@ class UpcallPluginTest {
     }
 
     @Test
+    @WindowsLibrary
     void theCensusCountsTheParametersWhoseObjectsMayStillBeCalledBack() throws IOException {
         this.analyse("with", WITH);
         final TypeSystem types = World.get().getTypeSystem();
@@ -204,6 +209,7 @@ class UpcallPluginTest {
     }
 
     @Test
+    @WindowsLibrary
     void leavesAnObjectWhoseClassDoesNotImplementTheCallbackUnreached() throws IOException {
         final Path with = this.analyse("with", WITH);
 
@@ -213,6 +219,7 @@ class UpcallPluginTest {
     }
 
     @Test
+    @WindowsLibrary
     void keepsACallbackOnlyAnUpcallEdgeEntersOutOfTheMainReach() throws IOException {
         final Path with = this.analyse("with", WITH);
 
@@ -247,6 +254,7 @@ class UpcallPluginTest {
     }
 
     @Test
+    @WindowsLibrary
     void refusesAListRowThatNoLongerMatchesAnAnalysedClass() throws IOException {
         this.analyse("with", WITH);
         final ClassHierarchy hierarchy = World.get().getClassHierarchy();
@@ -278,6 +286,7 @@ class UpcallPluginTest {
      * the class of, is no reason to fail.
      */
     @Test
+    @WindowsLibrary
     void refusesARegisteringMethodTheProgramDeclaresWithoutARowOfItsJars() throws IOException {
         this.analyse("with", WITH);
         final ClassHierarchy hierarchy = World.get().getClassHierarchy();
