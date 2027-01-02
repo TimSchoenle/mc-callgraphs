@@ -285,7 +285,7 @@ public final class LeakCheck {
      * own format, and only without options from outside.
      */
     private void packed(final byte[] data, final String name, final WordCheck check) throws IOException {
-        final ProcessBuilder unpacker = new ProcessBuilder("xz", "--format=xz", "-dc")
+        final ProcessBuilder unpacker = new ProcessBuilder(XzProgram.find().toString(), "--format=xz", "-dc")
                 .redirectError(ProcessBuilder.Redirect.DISCARD);
         unpacker.environment().keySet().removeAll(Set.of("XZ_OPT", "XZ_DEFAULTS"));
         final Process xz = unpacker.start();

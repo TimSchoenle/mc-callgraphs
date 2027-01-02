@@ -1,5 +1,6 @@
 package de.timscho.mccallgraphs.packer;
 
+import de.timscho.mccallgraphs.checks.XzProgram;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
@@ -82,8 +83,8 @@ final class Xz {
     }
 
     /** The program without the options a machine may have set for it: a level or the handling of what follows. */
-    private static ProcessBuilder program(final String... arguments) {
-        final List<String> command = new ArrayList<>(List.of("xz"));
+    private static ProcessBuilder program(final String... arguments) throws IOException {
+        final List<String> command = new ArrayList<>(List.of(XzProgram.find().toString()));
         command.addAll(List.of(arguments));
         final ProcessBuilder program = new ProcessBuilder(command);
         program.environment().keySet().removeAll(Set.of("XZ_OPT", "XZ_DEFAULTS"));
