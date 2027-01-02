@@ -1,0 +1,66 @@
+name: Prepare
+description: Sets up both versions of Java and our fork of Tai-e; on Linux, if asked, also the solver with exactly the Java it may run on.
+
+inputs:
+  solver:
+    description: Whether to build the solver, too
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Check the Gradle wrapper
+      uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+    # Before the other Java, as the last one set up is the one that runs. CONTRIBUTING.md says how to change it.
+    - name: Set up the Java that compiles the fork
+      id: fork-java
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: '17.0.21+9' # the checksum of the fork's jar was made with this one
+
+    - name: Tell the build which Java compiles the fork
+      shell: bash
+      env:
+        PLACE: ${{ steps.fork-java.outputs.path }}
+      run: echo "TAIE_JAVA=$PLACE" >> "$GITHUB_ENV"
+
+    - name: Set up Java
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: '25.0.5+8' # the recorded graphs are made with exactly this one, see CONTRIBUTING.md
+
+    # Only the build of main writes this cache. A jar from it is checked like one built here.
+    - name: Look for the fork of Tai-e built before
+      id: fork
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: build/tai-e
+        key: taie-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/verification-metadata.xml', 'build-logic/src/main/kotlin/de/timscho/mccallgraphs/build/BuildTaie.kt') }}
+
+    - name: Build our fork of Tai-e from its commit
+      if: steps.fork.outputs.cache-hit != 'true'
+      shell: bash
+      run: ./gradlew taie --no-daemon --console=plain
+
+    # The solver runs on exactly one Java, which solver-java.tsv names with address and checksum.
+    - name: Set up the solver's Java
+      if: inputs.solver == 'true'
+      shell: bash
+      run: |
+        IFS=$'\t' read -r system vendor version address bytes sum modules < <(grep -P '^linux-amd64\t' solve/solver-java.tsv)
+        [[ "$system" = linux-amd64 && "$bytes" =~ ^[0-9]+$ && "$sum" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::solver-java.tsv has no row for this machine"; exit 1; }
+        curl --fail --silent --show-error --location --proto '=https' --output "$RUNNER_TEMP/java.tar.gz" "$address"
+        [ "$(stat --format=%s "$RUNNER_TEMP/java.tar.gz")" = "$bytes" ] || { echo "::error::the archive of Java has another size"; exit 1; }
+        echo "$sum  $RUNNER_TEMP/java.tar.gz" | sha256sum --check --strict
+        mkdir "$RUNNER_TEMP/java"
+        tar -xzf "$RUNNER_TEMP/java.tar.gz" -C "$RUNNER_TEMP/java" --strip-components=1
+        echo "JAVA_HOME=$RUNNER_TEMP/java" >> "$GITHUB_ENV"
+        echo "$RUNNER_TEMP/java/bin" >> "$GITHUB_PATH"
+
+    - name: Build the solver
+      if: inputs.solver == 'true'
+      shell: bash
+      run: ./gradlew :solve:solver --no-daemon --console=plain

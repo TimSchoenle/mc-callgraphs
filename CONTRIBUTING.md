@@ -16,7 +16,7 @@ First look at [Known limits](docs/reference/known-limits.md) and [Premises](docs
 
 ## Build it
 
-You need Git and a Java runtime that can start Gradle. Gradle fetches Java 25 itself if you do not have it.
+You need Git, the program `xz` on the search path (Git for Windows brings it) and a Java runtime that can start Gradle. Gradle fetches Java 25 itself if you do not have it.
 
 ```sh
 ./gradlew taie
@@ -42,12 +42,12 @@ Gradle stops with "Dependency verification failed" and names `Tai-e` in two case
 - **You changed the commit.** Then the checksums must change with it.
 - **The commit is the same.** Then the compiler is another one, for example after an update of Java 17, or the jar is not the one that was checked. Find out which before you change anything.
 
-The checksum of the jar was made with **Temurin 17.0.21+9**. Both workflows set up exactly this one and name it in the variable `TAIE_JAVA`. Then the build of the fork takes no
+The checksum of the jar was made with **Temurin 17.0.21+9**. All workflows set up exactly this one and name it in the variable `TAIE_JAVA`. Then the build of the fork takes no
 other. Without the variable, Gradle takes the Java 17 it finds, or fetches one.
 
 To renew them:
 
-1. Change `tai-e` in `gradle/libs.versions.toml`, if the commit changes. Another Java 17 is changed in both workflows, `build.yml` and `solve.yml`.
+1. Change `tai-e` in `gradle/libs.versions.toml`, if the commit changes. Another Java 17 is changed in `build.yml`, `solve.yml` and `.github/actions/prepare/action.yml`.
 2. Run `./gradlew taie` on Linux and on Windows, from a clean checkout.
 3. Take the SHA-256 of the three files in `build/tai-e/com/github/TimSchoenle/Tai-e/<commit>/`. The jar and the `.module` must be equal on both systems. If they are not, stop.
 4. Write the commit and the checksums into the entry `Tai-e` of `gradle/verification-metadata.xml`.
@@ -63,7 +63,7 @@ by their path first, with "/" on every system.
 Many tests solve a small program together with the Java they run on, and compare the graph with a recorded one. With another Java, the graph can be another one. So everything here uses one
 version, **Temurin 25.0.5+8**:
 
-- `.github/workflows/build.yml` names it for GitHub. It builds on Linux and on Windows. The solver knows the native methods of Java for Windows only, so a test that solves is marked
+- `.github/workflows/build.yml` and `.github/actions/prepare/action.yml` name it for GitHub. It builds on Linux and on Windows. The solver knows the native methods of Java for Windows only, so a test that solves is marked
   `@WindowsLibrary` and runs on Windows alone.
 - `solve/solver-java.tsv` names it for a real solve, with its checksums.
 - `FinalProfile` in the tests of `solve` holds the checksum of its Windows build. The tests that use the settings of a real solve refuse every other Java. They are all slow tests. So run
@@ -72,9 +72,23 @@ version, **Temurin 25.0.5+8**:
 To move to a newer version, do all of it in one commit:
 
 1. Check how the new version uses reflection, as [no-foreign-reflection](docs/reference/premises.md) asks. Without that, its checksum must not go into `FinalProfile`.
-2. Change the version in all three places.
+2. Change the version in all these places.
 3. Write the graphs new: set `MC_CALLGRAPHS_GOLDEN_WRITE` to an empty folder and run `./gradlew :solve:test :solve:slowTest`.
 4. Compare them with the old ones in `solve/src/test/resources/golden`. Name the cause of every difference in the commit. Only then replace them.
+
+### The long checks
+
+`build.yml` builds everything and runs the quick tests, for each pull request too. `long-checks.yml` does the rest after each push to main, each part on a machine of its own:
+
+| Job | What it does |
+|---|---|
+| Graphs of the test programs | `:solve:slowTest` on Windows |
+| The example in several orders of the work | solves the example six times with 1 to 4 processors; the results must be equal |
+| Starts | fetches and checks the inputs of every version in `solve/versions` and makes its start, in three time zones |
+| Planted faults | `.github/check-plants.sh` plants faults that the checks of the build must find |
+| The fork from nothing | builds the fork again in another folder; its jar must have the pinned checksum |
+
+A commit that is to be checked before it goes to main can be pushed to a branch `check/<name>`. Both workflows run there, too. Such a branch is as public as main, so everything that holds for a commit on main holds for it.
 
 ## Rules for a change
 

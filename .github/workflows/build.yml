@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'check/**'] # check/ is for a commit that is to be checked before it goes to main
   pull_request:
 
 permissions:

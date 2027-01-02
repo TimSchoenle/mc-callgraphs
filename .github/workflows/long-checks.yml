@@ -1,0 +1,170 @@
+# The checks that take too long for every pull request. build.yml builds and runs the quick tests, so nothing here does that again.
+# Everybody can read the log of a run. So where files of the game are on the machine, only the public lines of the solver are shown,
+# and no job hands on a file of the game or of a graph.
+name: Long checks
+
+on:
+  push:
+    branches:
+      - main
+      - 'check/**' # a commit that is to be checked before it goes to main
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: long-checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  graphs:
+    name: Graphs of the test programs
+    runs-on: windows-latest # the solver knows the native methods of Java for Windows only
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare
+        uses: ./.github/actions/prepare
+
+      # Two at a time: each may take 2 GB of heap, and the machine has 16 GB.
+      - name: Compare the graphs with the recorded ones
+        run: ./gradlew :solve:slowTest -PslowTests=2 --no-daemon --console=plain
+
+      - name: Keep the reports of a failed test
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: slow-test-reports
+          path: solve/build/reports/tests/
+          retention-days: 7
+
+  orders:
+    name: The example in several orders of the work
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare
+        uses: ./.github/actions/prepare
+        with:
+          solver: 'true'
+
+      - name: Solve and compare
+        run: .github/check-orders.sh 6
+
+  # Every version with a folder is started, so a new one is never forgotten.
+  versions:
+    name: Find the versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      versions: ${{ steps.folders.outputs.versions }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the folders
+        id: folders
+        run: |
+          versions=$(ls solve/versions | grep -E '^[0-9]+(\.[0-9]+)+$' | grep -vx '0\.1' | jq --raw-input . | jq --slurp --compact-output .)
+          [ "$(jq length <<< "$versions")" -gt 0 ] || { echo "::error::no version found"; exit 1; }
+          echo "versions=$versions" | tee -a "$GITHUB_OUTPUT"
+
+  starts:
+    name: Starts of ${{ matrix.version }}
+    needs: versions
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(needs.versions.outputs.versions) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare
+        uses: ./.github/actions/prepare
+        with:
+          solver: 'true'
+
+      - name: Start both sides in three time zones
+        env:
+          VERSION: ${{ matrix.version }}
+        run: .github/check-starts.sh "$VERSION"
+
+  plants:
+    name: Planted faults
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the checks read all commits
+
+      - name: Prepare
+        uses: ./.github/actions/prepare
+
+      - name: Plant faults
+        run: .github/check-plants.sh
+
+  fork:
+    name: The fork from nothing (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: ubuntu-latest
+            folder: /dev/shm/repository # in memory, where files are listed in another order
+          - system: windows-latest
+            folder: ../another-folder
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare
+        uses: ./.github/actions/prepare
+
+      - name: Build it again in another folder
+        env:
+          FOLDER: ${{ matrix.folder }}
+        run: .github/check-fork.sh "$FOLDER"

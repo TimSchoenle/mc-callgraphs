@@ -52,6 +52,8 @@ tasks.register<Test>("slowTest") {
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags(slowTag) }
+    // -PslowTests=2 runs two at a time. Each may take the heap named above.
+    maxParallelForks = providers.gradleProperty("slowTests").map { it.toInt() }.getOrElse(1)
 }
 
 // The program of a full run as jars, so that it runs without the build around it:
