@@ -13,9 +13,6 @@ import java.nio.charset.StandardCharsets;
  * numbers are rows like those of a text file. Nothing is kept in memory but the row in work.
  */
 final class NumberFile {
-    /** No text in such a file is longer; a larger size is a damaged file. */
-    private static final int LONGEST_TEXT = 1 << 24;
-
     private final PushbackInputStream in;
     private final OutputStream out;
     private final NumberForm from;
@@ -78,8 +75,11 @@ final class NumberFile {
         final ByteArrayOutputStream row = new ByteArrayOutputStream();
         int one = this.in.read();
         while (one != '\n') {
-            if (one < 0 || row.size() > LONGEST_TEXT) {
+            if (one < 0) {
                 throw new EOFException("a file without its first or last row");
+            }
+            if (row.size() > Limit.ROW) {
+                throw new Limit.PassedException();
             }
             row.write(one);
             one = this.in.read();
@@ -161,7 +161,7 @@ final class NumberFile {
 
     private void text() throws IOException, PackException {
         final long size = this.from.read(this.in);
-        if (size < 0 || size > LONGEST_TEXT) {
+        if (size < 0 || size > Limit.ROW) {
             throw new IOException("a text with a size that cannot be");
         }
         final byte[] text = this.in.readNBytes((int) size);

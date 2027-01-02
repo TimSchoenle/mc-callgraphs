@@ -17,6 +17,7 @@ import java.lang.constant.MethodTypeDesc;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.jar.JarOutputStream;
 import java.util.stream.Stream;
@@ -330,6 +331,33 @@ class NumbersFormTest {
                 .withMessageContaining("longer than the published one")
                 .satisfies(e -> assertThat(e.code()).isEqualTo(PackException.Code.CONTENT_DIFFERS));
         this.requireNoFolder("again");
+    }
+
+    /** Nothing leaves before a row ends, so the size of what is made does not stop these. Each is small when packed. */
+    @Test
+    void stopsAtOneHugeRow() throws IOException, PackException {
+        final Path published = this.folder.resolve("published");
+        this.write(published);
+        for (final String name : new String[] {"classes.txt.xz", "calls.bin.xz", "settings.txt.xz", "rest.txt.xz"}) {
+            final Path file = published.resolve(name);
+            final byte[] kept = Files.readAllBytes(file);
+            try (OutputStream out = Xz.pack(file, "-1")) {
+                final byte[] part = new byte[1 << 20];
+                Arrays.fill(part, (byte) '-');
+                for (int i = 0; i < 40; i++) {
+                    out.write(part);
+                }
+            }
+            assertThat(Files.size(file)).as(name).isLessThan(1 << 16);
+            assertThatExceptionOfType(PackException.class)
+                    .isThrownBy(() -> NumbersForm.rebuild(
+                            published, this.names, this.bodies, this.folder.resolve("again"), this.work))
+                    .as(name)
+                    .withMessageContaining("longer than the published one")
+                    .satisfies(e -> assertThat(e.code()).isEqualTo(PackException.Code.CONTENT_DIFFERS));
+            this.requireNoFolder("again");
+            Files.write(file, kept);
+        }
     }
 
     /** On Windows java reads its file of options in another encoding than the one Java writes by default. */

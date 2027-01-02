@@ -1,7 +1,6 @@
 package de.timscho.mccallgraphs.packer;
 
 import java.io.BufferedOutputStream;
-import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -33,7 +32,7 @@ final class Rebuilder {
             files.add(fact.file());
             if (!PublishedFolder.isMade(fact.file())) {
                 try (OutputStream out = this.target.create(fact.file())) {
-                    requireSame(fact, this.file(fact.file(), new Bounded(out, fact.bytes())));
+                    requireSame(fact, this.file(fact.file(), out, Limit.published(fact.bytes()), fact.bytes()));
                 }
             }
         }
@@ -55,7 +54,7 @@ final class Rebuilder {
         for (final FileFact fact : contents.files()) {
             files.add(fact.file());
             try (OutputStream out = this.target.create(fact.file())) {
-                requireSame(fact, this.file(fact.file(), new Bounded(out, fact.bytes())));
+                requireSame(fact, this.file(fact.file(), out, Limit.published(fact.bytes()), fact.bytes()));
             }
         }
         if (files.isEmpty() || !this.target.flows().equals(files)) {
@@ -69,55 +68,23 @@ final class Rebuilder {
     private Path readable(final String name) throws IOException, PackException {
         final Path path = this.work.resolve(name);
         try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(path))) {
-            this.file(name, out);
+            this.file(name, out, Limit.UNLISTED, Limit.UNLISTED);
         }
         return path;
     }
 
-    private FileFact file(final String name, final OutputStream made) throws IOException, PackException {
-        final Checked out = new Checked(made);
-        try (InputStream in = Xz.unpack(this.source.path(name))) {
+    /** Makes one file; refused as soon as the published one or the one that is made has more bytes than given here. */
+    private FileFact file(final String name, final OutputStream made, final long longestIn, final long longestOut)
+            throws IOException, PackException {
+        final Checked out = new Checked(Limit.of(made, longestOut));
+        try (InputStream in = Limit.of(Xz.unpack(this.source.path(name)), longestIn)) {
             NumbersForm.copy(name, in, out, NumberForm.PUBLISHED, NumberForm.STORED, this.names::read);
-        } catch (final TooManyBytesException e) {
+        } catch (final Limit.PassedException e) {
             throw new PackException(
                     PackException.Code.CONTENT_DIFFERS, "the file " + name + " is longer than the published one", e);
         }
         out.flush();
         return out.fact(name);
-    }
-
-    /** Takes as many bytes as a file must have. A damaged or planted one could fill the disk before it is compared. */
-    private static final class Bounded extends FilterOutputStream {
-        private long left;
-
-        private Bounded(final OutputStream out, final long bytes) {
-            super(out);
-            this.left = bytes;
-        }
-
-        @Override
-        public void write(final int one) throws IOException {
-            this.take(1);
-            this.out.write(one);
-        }
-
-        @Override
-        public void write(final byte[] data, final int from, final int size) throws IOException {
-            this.take(size);
-            this.out.write(data, from, size);
-        }
-
-        private void take(final int size) throws TooManyBytesException {
-            if (size > this.left) {
-                throw new TooManyBytesException();
-            }
-            this.left -= size;
-        }
-    }
-
-    /** More bytes came than the list of contents names. */
-    private static final class TooManyBytesException extends IOException {
-        private static final long serialVersionUID = 1L;
     }
 
     private static void requireSame(final FileFact wanted, final FileFact made) throws PackException {

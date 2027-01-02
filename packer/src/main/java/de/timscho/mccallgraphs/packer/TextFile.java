@@ -14,6 +14,7 @@ final class TextFile {
 
     static void copy(final InputStream in, final OutputStream out, final RowChange change)
             throws IOException, PackException {
+        // a file without a line feed would be collected whole, so no row grows further than one part beyond the limit
         final ByteArrayOutputStream row = new ByteArrayOutputStream();
         final byte[] part = new byte[BUFFER];
         int count = in.read(part);
@@ -28,6 +29,9 @@ final class TextFile {
                 }
             }
             row.write(part, from, count - from);
+            if (row.size() > Limit.ROW) {
+                throw new Limit.PassedException();
+            }
             count = in.read(part);
         }
         write(row, out, change);
