@@ -82,7 +82,7 @@ To move to a newer version, do all of it in one commit:
 
 | Job | What it does |
 |---|---|
-| Graphs of the test programs | `:solve:slowTest` on Windows |
+| Graphs of the test programs | `:solve:slowTest` and `:finish:slowTest` on Windows; the second one also packs a result and makes the graph again |
 | The example in several orders of the work | solves the example six times with 1 to 4 processors; the results must be equal |
 | Starts | fetches and checks the inputs of every version in `solve/versions` and makes its start, in three time zones |
 | Planted faults | `.github/check-plants.sh` plants faults that the checks of the build must find |
