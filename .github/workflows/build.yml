@@ -77,6 +77,10 @@ jobs:
         if: runner.os == 'Linux'
         run: .github/check-release-plants.sh
 
+      - name: Plant differences between solves
+        if: runner.os == 'Linux'
+        run: .github/compare-orders-plants.sh
+
       - name: Break each condition of a release
         if: runner.os == 'Linux'
         run: .github/may-publish-plants.sh

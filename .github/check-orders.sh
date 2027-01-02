@@ -17,16 +17,11 @@ for turn in $(seq "$1"); do
   .github/solve-step.sh check 0.1 client "$folder" || bad=1
   .github/solve-step.sh accepted 0.1 client "$folder" > "$places/$turn.sums" || bad=1
   grep '^public: accepted: \|^public: digest: ' "$places/$turn.sums"
-  # The flows are written in the order of the work, so their own checksum differs. Their digest is compared instead.
-  [ "$(grep --count 'raw2/flows.txt.gz' "$places/$turn.sums")" -eq 1 ] || { echo "::error::not exactly one row for the flows"; bad=1; }
-  grep --invert-match 'raw2/flows.txt.gz' "$places/$turn.sums" > "$places/$turn.said"
   # The numbers in this file are given in the order of the work. So its text shows whether the order was another one.
   zcat "$folder/raw2/flows.txt.gz" | sha256sum >> "$places/orders"
 done
 echo "orders of the work: $(sort -u "$places/orders" | wc -l) in $1 solves"
-results=$(sha256sum "$places"/*.said | cut -d' ' -f1 | sort -u | wc -l)
-echo "results: $results"
-[ "$results" -eq 1 ] || { echo "::error::the result depends on the order of the work"; bad=1; }
+.github/compare-orders.sh "$places" || bad=1
 [ "$(sort -u "$places/orders" | wc -l)" -gt 1 ] || [ "$1" -eq 1 ] || { echo "::error::the order was the same each time, so nothing was compared"; bad=1; }
 
 # The analysis started by hand in another time zone must refuse. It stops before it reads anything.
