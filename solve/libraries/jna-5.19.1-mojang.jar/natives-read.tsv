@@ -1,4 +1,5 @@
-# Native methods of this jar that get any object, and where their source was read, in the version of this jar.
+# Native methods of this jar that get any object, and where their source was read.
+# Not proven: this jar is a build of its own, and what was read is the public source of 5.19.1. There dispatch.c is the same file as in 5.17.0.
 # All eight call the function dispatch. Of an argument it calls Structure#getTypeInfo, Buffer#position, #array and #arrayOffset, and
 # Class#getComponentType. Those are methods of JNA and Java that no class of the game can replace, and JNA calls the first from Java, too.
 # An object of another kind would be handed on as it is, but only to a library loaded with the option allow-objects. None is.
