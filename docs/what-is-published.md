@@ -22,6 +22,9 @@ A number in a release points to a place in a file. The file is fixed by its SHA-
 
 A row of the graph then says, in numbers only: the call at this place can run the methods at those places.
 
+Some methods stand in no file, because the solver made them itself: for example stand-ins for the classes of a missing library. Only for those the release holds the content too, as numbers.
+See [File format](reference/file-format.md#the-form-of-a-release).
+
 Words of our solver stay readable: the kinds of calls, and the names of its own classes and options. They come from a list that a person has read.
 
 ## How we check that nothing else slips in

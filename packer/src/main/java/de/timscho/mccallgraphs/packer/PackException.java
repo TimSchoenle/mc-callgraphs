@@ -26,6 +26,8 @@ public final class PackException extends Exception {
         UNKNOWN_FORM,
         /** A name or text has no number, so nothing may be published. */
         TEXT_LEFT_OVER,
+        /** The rest holds the body of a method that stands in a pinned file, so nothing may be published. */
+        PINNED_BODY,
         /** A number points to nothing. */
         BAD_NUMBER,
         /** A rebuilt file is not the one that was published. */

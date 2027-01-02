@@ -69,7 +69,8 @@ public final class NumbersForm {
         try (NewFolder target = NewFolder.of(published)) {
             final Digests digests = new Digests(List.of());
             final RowNumbers numbers = new RowNumbers(names, own, digests);
-            final List<FileFact> facts = new Writer(packed, target.path(), work, numbers, digests, level).write(bodies);
+            final List<FileFact> facts =
+                    new Writer(packed, target.path(), work, numbers, digests, level).write(bodies, names);
             target.finish();
             return facts;
         }

@@ -34,6 +34,8 @@ class NumbersFormTest {
 
     private static final String MARKS = "(" + (char) 1 + "[0-9]+[a-z]|[^A-Za-z0-9])+";
     private static final String METHOD = "game/Secret$Thing#tick(ILjava/lang/String;)V";
+    /** A method that only the solver made: the class has none with these parameters. */
+    private static final String SOLVERS_METHOD = "game/Secret$Thing#tick()V";
 
     @TempDir
     private Path folder;
@@ -167,6 +169,19 @@ class NumbersFormTest {
                 .satisfies(e -> assertThat(e.code()).isEqualTo(PackException.Code.TEXT_LEFT_OVER))
                 .withMessageNotContaining("UnheardOf");
         assertThat(this.work.resolve("leftovers.tsv")).hasContent("1\tUnheardOf");
+        this.requireNoFolder("published");
+    }
+
+    /** The stand-in for the front end gives every body as rest, as the real one would do with one it can't make. */
+    @Test
+    void writesNoFolderIfTheRestHoldsABodyOfAPinnedFile() throws IOException {
+        this.text("code.txt", "M " + SOLVERS_METHOD + " i-\n1 x\nM " + METHOD + " i-\n1 x\n");
+        final Path published = this.folder.resolve("published");
+        assertThatExceptionOfType(PackException.class)
+                .isThrownBy(() -> this.write(published))
+                .satisfies(e -> assertThat(e.code()).isEqualTo(PackException.Code.PINNED_BODY))
+                .withMessageContaining("1 of 2")
+                .withMessageNotContaining("Secret");
         this.requireNoFolder("published");
     }
 
@@ -350,7 +365,7 @@ class NumbersFormTest {
                         + "a:" + OwnWords.PACKAGE + ".RawFacts2," + OwnWords.PACKAGE + ".solve.RawFacts2\n"
                         + "AnnotationValuesObj (text=\"" + TextForm.VALUE.written(Latin.of(HARD)) + "\")\n" + last
                         + "\n");
-        this.text("code.txt", "M " + METHOD + " i-\n1 \"" + TextForm.BODY.written(Latin.of(HARD)) + "\" x\n");
+        this.text("code.txt", "M " + SOLVERS_METHOD + " i-\n1 \"" + TextForm.BODY.written(Latin.of(HARD)) + "\" x\n");
         this.binary("calls.bin", calls(METHOD));
         this.binary("variables.bin", variables(METHOD));
         // one field of an object, one static field, no array; then a set of three objects and an empty one

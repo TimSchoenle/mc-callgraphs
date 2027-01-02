@@ -9,12 +9,18 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 
 /** Writes the files of a stored graph as numbers. */
 final class Writer {
+    /** How the row begins that names the method of the rows behind it. */
+    private static final String METHOD_ROW = "M ";
+
     private final Path packed;
     private final PublishedFolder target;
     private final Path work;
@@ -37,7 +43,7 @@ final class Writer {
         this.level = level;
     }
 
-    List<FileFact> write(final BodyStep bodies) throws IOException, PackException {
+    List<FileFact> write(final BodyStep bodies, final JarNames names) throws IOException, PackException {
         final StoredFolder stored = new StoredFolder(this.packed);
         final StoredFolder.Listed listed = stored.listed();
         final List<FileFact> contents = new ArrayList<>();
@@ -53,6 +59,7 @@ final class Writer {
         }
         final Path rest = this.work.resolve(PublishedFolder.REST);
         bodies.writeRest(this.packed, rest);
+        requireNoPinnedBody(rest, names);
         this.numbers.body(true);
         try (InputStream in = Files.newInputStream(rest)) {
             this.file(PublishedFolder.REST, in);
@@ -60,6 +67,25 @@ final class Writer {
         this.requireNothingLeftOver();
         this.target.writeLists(new PublishedFolder.Contents(contents, listed.leftOut()), key.inputs(), this.digests);
         return this.target.facts();
+    }
+
+    /**
+     * The rest is for the bodies that the solver made itself. One that a class file holds, be it of the game, a library
+     * or Java, is made again from that file and never published, not as numbers either.
+     */
+    private static void requireNoPinnedBody(final Path rest, final JarNames names) throws IOException, PackException {
+        final Set<String> given = new HashSet<>();
+        try (Stream<String> rows = Files.lines(rest, StandardCharsets.ISO_8859_1)) {
+            rows.filter(row -> row.startsWith(METHOD_ROW)).forEach(row -> given.add(row.split(" ", 3)[1]));
+        }
+        final long pinned = names.withCode().stream()
+                .filter(place -> given.contains(names.methods().get(place)))
+                .count();
+        if (pinned > 0) {
+            throw new PackException(
+                    PackException.Code.PINNED_BODY,
+                    pinned + " of " + given.size() + " method bodies of the rest stand in a pinned file");
+        }
     }
 
     /** Writes the flows of the run that the graph is of, with the inputs of the graph. */

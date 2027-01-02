@@ -185,7 +185,14 @@ A release holds 17 files packed with xz and three small lists you can read:
 | `digests.txt` | further checksums |
 
 In the packed files, each name, text and constant of the game and the libraries is replaced by a number. The number is a place in the sorted list of all names in the files of `inputs.tsv`. There are no
-method bodies. `rest.txt.xz` holds only what those files cannot tell.
+method bodies of the game, a library or Java. The packer stops if it meets one.
+
+`rest.txt.xz` holds the methods that the solver made itself and that stand in none of those files:
+
+- the methods of the classes that Java makes while a program runs, for an interface without a class of its own (proxies). The solver writes them after Java's rule.
+- stand-ins for classes that a library names but that no file has, because an optional library is missing. The solver gives them the methods every object has, and the ones somebody calls. Their names come
+  from the library that names them; their bodies only return and are the solver's own.
+- the body of `Object#clone`, which Java has only as machine code.
 
 A reader that does not know the number after `format` must refuse the release. The flows are left out and listed as left out.
 

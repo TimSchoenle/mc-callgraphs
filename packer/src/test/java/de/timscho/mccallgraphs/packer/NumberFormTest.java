@@ -30,6 +30,21 @@ class NumberFormTest {
     }
 
     @Test
+    void writesNoNumberThatItWouldNotRead() throws IOException {
+        final long end = Math.powExact(96L, 8);
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        NumberForm.PUBLISHED.write(end - 1, out);
+        assertThat(NumberForm.PUBLISHED.read(new ByteArrayInputStream(out.toByteArray())))
+                .isEqualTo(end - 1);
+
+        out.reset();
+        for (final long number : new long[] {end, Long.MAX_VALUE, -1}) {
+            assertThatExceptionOfType(IOException.class).isThrownBy(() -> NumberForm.PUBLISHED.write(number, out));
+        }
+        assertThat(out.size()).isZero();
+    }
+
+    @Test
     void publishesNoLetterNoDigitAndNoMark() throws IOException {
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         for (int i = 0; i < 96 * 96 * 2; i++) {

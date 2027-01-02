@@ -10,7 +10,8 @@ import java.util.stream.Collectors;
 
 /**
  * Starts the pinned solver's front end in a process of its own. The files with the method bodies are not published: the
- * front end makes them from the jars again. Published is only the rest, the few bodies it makes differently.
+ * front end makes them from the jars again. Published is only the rest: the bodies that the solver made itself and that
+ * stand in no pinned file.
  */
 final class BodyStep {
     /** The program, which is part of the solver's module, as it works on the solver's classes. */

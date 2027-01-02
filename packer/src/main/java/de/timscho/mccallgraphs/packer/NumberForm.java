@@ -49,7 +49,7 @@ enum NumberForm {
                     return value;
                 }
                 unit *= Signs.BASE;
-                if (unit > Long.MAX_VALUE / Signs.BASE / Signs.BASE) {
+                if (unit == Signs.END) {
                     throw new IOException("a number of too many bytes");
                 }
             }
@@ -58,8 +58,8 @@ enum NumberForm {
 
         @Override
         void write(final long value, final OutputStream out) throws IOException {
-            if (value < 0) {
-                throw new IOException("a number below zero");
+            if (value < 0 || value >= Signs.END) {
+                throw new IOException("a number below zero or of too many bytes");
             }
             long left = value;
             while (left >= Signs.BASE) {
@@ -85,6 +85,9 @@ enum NumberForm {
     /** The byte of each digit, and the digit of each byte or -1. */
     private static final class Signs {
         private static final int BASE = 96;
+        /** The first number that is not written: it would need nine digits, more than any file of a graph has. */
+        private static final long END = (long) BASE * BASE * BASE * BASE * BASE * BASE * BASE * BASE;
+
         private static final int[] SIGN = new int[2 * BASE];
         private static final int[] DIGIT = new int[256];
 

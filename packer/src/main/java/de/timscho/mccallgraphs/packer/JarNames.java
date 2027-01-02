@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -33,6 +34,7 @@ import java.util.stream.Stream;
  *
  * @param classes {@code a/b/C}
  * @param methods {@code a/b/C#m(I)V}, class by class
+ * @param withCode the places in that list of the methods whose class file has their body
  * @param fields {@code a/b/C#f:I}, class by class
  * @param methodSignatures {@code <a.b.C: void m(int)>}, in the order of the methods
  * @param fieldSignatures {@code <a.b.C: int f>}, in the order of the fields
@@ -42,6 +44,7 @@ import java.util.stream.Stream;
 record JarNames(
         List<String> classes,
         List<String> methods,
+        BitSet withCode,
         List<String> fields,
         List<String> methodSignatures,
         List<String> fieldSignatures,
@@ -72,7 +75,7 @@ record JarNames(
     }
 
     /** A class as far as its names go. */
-    private record Type(String name, List<Member> fields, List<Member> methods) {}
+    private record Type(String name, List<Member> fields, List<Member> methods, BitSet withCode) {}
 
     private record Member(String name, String descriptor) {}
 
@@ -143,12 +146,14 @@ record JarNames(
                         field.fieldName().stringValue(), field.fieldType().stringValue()));
             }
             final List<Member> methods = new ArrayList<>();
+            final BitSet withCode = new BitSet();
             for (final MethodModel method : model.methods()) {
+                withCode.set(methods.size(), method.code().isPresent());
                 methods.add(new Member(
                         method.methodName().stringValue(), method.methodType().stringValue()));
             }
             final String name = model.thisClass().asInternalName();
-            this.types.putIfAbsent(name.getBytes(StandardCharsets.UTF_8), new Type(name, fields, methods));
+            this.types.putIfAbsent(name.getBytes(StandardCharsets.UTF_8), new Type(name, fields, methods, withCode));
         }
 
         private void words(final String row) {
@@ -180,6 +185,7 @@ record JarNames(
         private JarNames names() {
             final List<String> classes = new ArrayList<>();
             final List<String> methods = new ArrayList<>();
+            final BitSet withCode = new BitSet();
             final List<String> fields = new ArrayList<>();
             final List<String> methodSignatures = new ArrayList<>();
             final List<String> fieldSignatures = new ArrayList<>();
@@ -192,6 +198,8 @@ record JarNames(
                     fieldSignatures.add(
                             "<" + dotted + ": " + Signatures.type(one.descriptor) + " " + Latin.of(one.name) + ">");
                 }
+                final int first = methods.size();
+                type.withCode.stream().forEach(place -> withCode.set(first + place));
                 for (final Member one : type.methods) {
                     methods.add(name + "#" + Latin.of(one.name) + Latin.of(one.descriptor));
                     methodSignatures.add("<" + dotted + ": " + Signatures.result(one.descriptor) + " "
@@ -202,6 +210,7 @@ record JarNames(
             return new JarNames(
                     classes,
                     methods,
+                    withCode,
                     fields,
                     methodSignatures,
                     fieldSignatures,

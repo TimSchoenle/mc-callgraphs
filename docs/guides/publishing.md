@@ -31,6 +31,22 @@ Everything needed to check the graph and to make it again:
 
 A release without a whole recipe is not published.
 
+### What never leaves the machine
+
+Some files of a run hold names of the game or paths of the machine. They may not be uploaded, not as an artifact of the run either, and not be printed to its log:
+
+| File | Holds |
+|---|---|
+| `<report>.private.tsv` beside the report of the leak check | the words it refused. It is only written if somebody asks for it on his own machine |
+| `leftovers.tsv` in the work folder | the words that had no number |
+| `rest.txt`, `front-end-*.log`, `front-end-*.arguments` and `front-end-*.options` in the work folder | names of methods, messages of the solver, paths |
+
+So the workflow keeps three rules:
+
+- It uploads files **by a list of their names**, never a folder.
+- The work folder lies outside the folder that is published, and is deleted before the first upload.
+- The release step deletes `<report>.private.tsv` before the first upload, whether it is there or not.
+
 ## How a release is made
 
 The workflow has two jobs. The first one does the work and may only read. The second one may write, and runs no code of this repository.
