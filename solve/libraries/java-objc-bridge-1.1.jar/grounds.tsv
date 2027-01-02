@@ -1,0 +1,3 @@
+# What the reading in mixer.pin rests on. Every start compares it with the classes of the game.
+nobody extends	ca/weblite/objc/NSObject
+nobody names	ca/weblite/objc/annotations/Msg

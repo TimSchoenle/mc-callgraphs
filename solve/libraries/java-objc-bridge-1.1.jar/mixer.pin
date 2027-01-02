@@ -2,9 +2,7 @@
 # Read: no place in it runs a method of the game by reflection.
 # RuntimeUtils#objc_msgSend runs only methods of its own RuntimeMappings.
 # NSObject#forwardInvocation runs only methods marked @Msg in a subclass of NSObject. No class of the client has either,
-# read in 26.1.2, 26.2, 26.3 and 26.4. The two lines with "nobody" let every start check it.
+# read in 26.1.2, 26.2, 26.3 and 26.4. With grounds.tsv every start checks it.
 # Client#newObject makes an object of the class its caller hands over. The client and the narrator library do not call it.
-#! nobody-extends ca/weblite/objc/NSObject
-#! nobody-names ca/weblite/objc/annotations/Msg
 #! accepted reflection-client-jars no-foreign-reflection
 77e34a13bccffc6c8b1a0e3ed46ddb0ea7dd56f2104ecdfacaaec9e4054ac332

@@ -5,7 +5,6 @@ import java.lang.classfile.ClassModel;
 import java.lang.classfile.constantpool.ClassEntry;
 import java.lang.classfile.constantpool.PoolEntry;
 import java.lang.classfile.constantpool.Utf8Entry;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -16,14 +15,16 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import pascal.taie.analysis.pta.plugin.util.LibraryData;
 
 /**
  * Compares every checksum in the library notes with the files a run reads.
  *
  * <p>An option that rests on a note switches itself off for the whole run when the checksum does not fit, and the graph
  * gets wider without anybody noticing. So each misfit is a fault before the start: another checksum, a class without a
- * line, a missing file, a missing acceptance, and a kind of note this check does not know. A note may also say what its
- * reading rests on: that no class of the program extends or names a certain class.
+ * line, a missing file, a missing acceptance, a kind of note this check does not know, and a note the solver would refuse.
+ * A library may also have a table of what its reading rests on: that no class of the program extends or names a certain
+ * class.
  */
 final class NotesCheck {
 
@@ -57,8 +58,18 @@ final class NotesCheck {
     /** The kinds that speak for whole packages: a class of these packages without a line is unknown to them. */
     private static final Set<String> WHOLE_PACKAGES = Set.of("gson.pins", "guava-reflect.pins");
 
-    private static final String NOBODY_EXTENDS = "#! nobody-extends ";
-    private static final String NOBODY_NAMES = "#! nobody-names ";
+    /** The notes on single members; the solver reads them and no checksum stands in them. */
+    private static final String MEMBERS = "mixer-audited";
+
+    /**
+     * What the reading of a library rests on. In a table of its own and not in the note, as the solver reads the notes and ends
+     * the run at a line it does not know.
+     */
+    static final String GROUNDS = "grounds.tsv";
+
+    private static final String NOBODY_EXTENDS = "nobody extends";
+    private static final String NOBODY_NAMES = "nobody names";
+    private static final Pattern CLASS_NAME = Pattern.compile("[\\w$]+(?:/[\\w$]+)*");
 
     private static final Pattern CHECKSUM = Pattern.compile("[0-9a-f]{64}");
     private static final Pattern VERSION = Pattern.compile("-\\d.*");
@@ -95,12 +106,12 @@ final class NotesCheck {
         return check.right;
     }
 
-    /** Every file with checksums must be of a kind this check knows, for that library. */
+    /** Every file must be of a kind this check knows, for that library. */
     private void kinds(final Path notes) throws IOException {
         try (Stream<Path> walk = Files.walk(notes)) {
             for (final Path file : walk.filter(Files::isRegularFile).toList()) {
                 final String kind = String.valueOf(file.getFileName());
-                if (!kind.endsWith(".pin") && !kind.endsWith(".pins")) {
+                if (kind.equals(MEMBERS) || kind.equals(GROUNDS)) {
                     continue;
                 }
                 final Path folder = file.getParent();
@@ -111,7 +122,7 @@ final class NotesCheck {
                     this.fault(Fault.Kind.NOTE_UNKNOWN, library + ": a kind of note this check does not know: " + kind);
                     continue;
                 }
-                for (final String option : accepted(file)) {
+                for (final String option : this.accepted(file)) {
                     if (!OPTIONS.getOrDefault(kind, Set.of()).contains(option)) {
                         this.fault(
                                 Fault.Kind.NOTE_UNKNOWN,
@@ -128,15 +139,21 @@ final class NotesCheck {
         final Set<String> unextended = new TreeSet<>();
         final Set<String> unnamed = new TreeSet<>();
         for (final LibraryNotes.Seen seen : libraries) {
-            final Path file = notes.resolve(seen.library().file()).resolve(LibraryNotes.WHOLE);
+            final Path file = notes.resolve(seen.library().file()).resolve(GROUNDS);
             if (!Files.isRegularFile(file)) {
                 continue;
             }
-            for (final String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-                if (line.startsWith(NOBODY_EXTENDS)) {
-                    unextended.add(line.substring(NOBODY_EXTENDS.length()).strip());
-                } else if (line.startsWith(NOBODY_NAMES)) {
-                    unnamed.add(line.substring(NOBODY_NAMES.length()).strip());
+            for (final String line : Table.lines(file)) {
+                final List<String> row = List.of(line.split("\t", -1));
+                final String name = row.getLast();
+                if (row.size() != 2 || !CLASS_NAME.matcher(name).matches()) {
+                    this.unreadable(seen, line);
+                    continue;
+                }
+                switch (row.getFirst()) {
+                    case NOBODY_EXTENDS -> unextended.add(name);
+                    case NOBODY_NAMES -> unnamed.add(name);
+                    default -> this.unreadable(seen, line);
                 }
             }
         }
@@ -161,6 +178,12 @@ final class NotesCheck {
                         .forEach(one -> this.fault(Fault.Kind.NOTE_GROUND, name + " names " + one));
             }
         }
+    }
+
+    private void unreadable(final LibraryNotes.Seen seen, final String line) {
+        this.fault(
+                Fault.Kind.NOTE_UNKNOWN,
+                seen.library().file() + " " + GROUNDS + ": a ground this check does not know: " + line);
     }
 
     private void library(final Path folder, final LibraryNotes.Seen seen) throws IOException {
@@ -228,7 +251,7 @@ final class NotesCheck {
 
     private void acceptances(final Path file, final String kind, final String what) throws IOException {
         final Set<String> missing = new TreeSet<>(OPTIONS.getOrDefault(kind, Set.of()));
-        missing.removeAll(accepted(file));
+        missing.removeAll(this.accepted(file));
         missing.forEach(option -> this.fault(Fault.Kind.NOTE_ACCEPTANCE, what + "not accepted for " + option));
     }
 
@@ -236,15 +259,14 @@ final class NotesCheck {
         this.faults.add(new Fault(kind, text));
     }
 
-    private static Set<String> accepted(final Path file) throws IOException {
-        final Set<String> found = new TreeSet<>();
-        for (final String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-            if (line.startsWith(LibraryNotes.ACCEPTED)) {
-                found.add(List.of(line.substring(LibraryNotes.ACCEPTED.length()).split(" ", -1))
-                        .getFirst());
-            }
+    /** The options a note is accepted for, read by the solver's own code: what ends a run there is a fault here. */
+    private Set<String> accepted(final Path file) {
+        try {
+            return LibraryData.accepted(file).keySet();
+        } catch (final IllegalStateException e) {
+            this.fault(Fault.Kind.NOTE_UNKNOWN, "the solver refuses a note: " + e.getMessage());
+            return Set.of();
         }
-        return found;
     }
 
     private static String stem(final String jar) {
