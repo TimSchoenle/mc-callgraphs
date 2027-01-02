@@ -109,6 +109,7 @@ CloneChecks	fork: class pascal.taie.analysis.pta.core.solver.CloneChecks
 EntryPointHandler	fork: class pascal.taie.analysis.pta.plugin.EntryPointHandler
 ExceptionAnalysis	fork: class pascal.taie.analysis.pta.plugin.exception.ExceptionAnalysis
 FieldNameLookups	fork: class pascal.taie.analysis.pta.plugin.reflection.FieldNameLookups
+FlightRecorderModel	fork: class pascal.taie.analysis.pta.plugin.natives.FlightRecorderModel
 GsonKeptTypes	fork: class pascal.taie.analysis.pta.gson.GsonKeptTypes
 IRModel	fork: class pascal.taie.analysis.pta.plugin.util.IRModel
 Java9StringConcatHandler	fork: class pascal.taie.analysis.pta.plugin.invokedynamic.Java9StringConcatHandler
