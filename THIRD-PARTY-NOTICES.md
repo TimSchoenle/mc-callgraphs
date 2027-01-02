@@ -1,6 +1,6 @@
 # Third-party notices
 
-This repository holds no files of other projects except the Gradle wrapper. Everything else is fetched when it is needed.
+This repository holds few files of other projects, and some texts of Tai-e. They are named under [In this repository](#in-this-repository). Everything else is fetched when it is needed.
 
 ## The game
 
@@ -76,6 +76,9 @@ The list was taken from the graph of 1 January 2027. The licences are those the 
 ## In this repository
 
 **Gradle wrapper** (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`), by the Gradle authors. Apache License 2.0.
+
+**Message texts of Tai-e** (`solve/messages.tsv`). The list names the messages the solver can write, so that a new one is noticed. Most of them stand in the sources of Tai-e or of
+our fork. Copyright (C) 2022 Tian Tan and Yue Li. GNU Lesser General Public License 3.0 or later.
 
 **Licence texts.** `COPYING` and `COPYING.LESSER` come from the Free Software Foundation, `LICENSE-DATA` from Creative Commons.
 

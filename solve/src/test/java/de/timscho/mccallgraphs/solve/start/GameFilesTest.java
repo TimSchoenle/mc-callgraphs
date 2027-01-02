@@ -2,6 +2,7 @@ package de.timscho.mccallgraphs.solve.start;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.timscho.mccallgraphs.fetch.Fetcher;
 import java.io.ByteArrayOutputStream;
@@ -110,6 +111,35 @@ class GameFilesTest {
         this.game(text("not read"));
         final GameFiles files = this.fetch(Side.CLIENT);
         assertEquals(files.client(), files.program());
+    }
+
+    @Test
+    void twoLibrariesWithAnotherClassOfOneNameAreRefused() throws Exception {
+        final Path program = this.jar("program.jar", "a/Program.class", "program");
+        final Library one = new Library("g:one:1", this.jar("one.jar", "a/Type.class", "first"));
+        final Library same = new Library("g:same:1", this.jar("same.jar", "a/Type.class", "first"));
+        final Library other = new Library("g:other:1", this.jar("other.jar", "a/Type.class", "second"));
+        final Library hiding = new Library("g:hiding:1", this.jar("hiding.jar", "a/Program.class", "another"));
+
+        new GameFiles(program, program, List.of(one, same), this.folder).requireOneMeaning();
+        assertTrue(refusal(new GameFiles(program, program, List.of(one, same, other), this.folder))
+                .contains("one.jar or other.jar"));
+        assertTrue(refusal(new GameFiles(program, program, List.of(one, hiding), this.folder))
+                .contains("program.jar or hiding.jar"));
+    }
+
+    private static String refusal(final GameFiles files) {
+        return String.valueOf(
+                assertThrows(RefusedException.class, files::requireOneMeaning).getMessage());
+    }
+
+    private Path jar(final String name, final String entry, final String content) throws IOException {
+        final Path jar = this.folder.resolve(name);
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(jar))) {
+            zip.putNextEntry(new ZipEntry(entry));
+            zip.write(text(content));
+        }
+        return jar;
     }
 
     @Test

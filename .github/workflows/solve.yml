@@ -61,8 +61,9 @@ jobs:
       - name: Set up the solver's Java
         run: |
           IFS=$'\t' read -r system vendor version address bytes sum modules < <(grep -P '^linux-amd64\t' solve/solver-java.tsv)
-          [[ "$system" = linux-amd64 && "$sum" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::solver-java.tsv has no row for this machine"; exit 1; }
+          [[ "$system" = linux-amd64 && "$bytes" =~ ^[0-9]+$ && "$sum" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::solver-java.tsv has no row for this machine"; exit 1; }
           curl --fail --silent --show-error --location --proto '=https' --output "$RUNNER_TEMP/java.tar.gz" "$address"
+          [ "$(stat --format=%s "$RUNNER_TEMP/java.tar.gz")" = "$bytes" ] || { echo "::error::the archive of Java has another size"; exit 1; }
           echo "$sum  $RUNNER_TEMP/java.tar.gz" | sha256sum --check --strict
           mkdir "$RUNNER_TEMP/java"
           tar -xzf "$RUNNER_TEMP/java.tar.gz" -C "$RUNNER_TEMP/java" --strip-components=1

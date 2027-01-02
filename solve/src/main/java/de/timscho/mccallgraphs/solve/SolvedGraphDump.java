@@ -535,8 +535,6 @@ final class SolvedGraphDump {
      * module models: those of a bootstrap other than the lambda metafactory that the record method plugin did not
      * model (with its reason when it refused one), and lambda sites whose result received no object.
      */
-    private final Map<String, Map<Integer, String>> cutCalls = new java.util.TreeMap<>();
-
     private void census(
             final BciIndex index,
             final CallGraphWriter writer,
@@ -563,7 +561,7 @@ final class SolvedGraphDump {
             final List<UnmodelledSite> unmodelled) {
         final String methodKey = this.keys[method];
         final List<Invoke> invokes = body.getIR().invokes(true).toList();
-        if (invokes.isEmpty() && !Boolean.getBoolean("tai.fixed")) {
+        if (invokes.isEmpty()) {
             return;
         }
         final int hash = methodKey.indexOf('#');
@@ -608,9 +606,7 @@ final class SolvedGraphDump {
                         "no such call at " + matched[site] + " of " + methodKey + ": " + siteKeys.get(site));
             }
         }
-        if (Boolean.getBoolean("tai.fixed")) {
-            this.cutCalls.put(methodKey, keyAt);
-        } else if (!keyAt.isEmpty()) {
+        if (!keyAt.isEmpty()) {
             throw new IllegalStateException("calls without a site in " + methodKey + ": " + keyAt);
         }
     }
@@ -639,11 +635,6 @@ final class SolvedGraphDump {
      * getter, which still runs, begins with a {@code pop} and gets no row.
      */
     private void recordFoldedCalls(final BciIndex folded, final CallGraphWriter writer) throws IOException {
-        if (Boolean.getBoolean("tai.fixed")) {
-            this.cutCalls.forEach((method, calls) -> calls.forEach(
-                    (bci, call) -> writer.addUnresolved(CallGraphWriter.Unresolved.DEAD, method, bci, call)));
-            return;
-        }
         final Path client = CallGraphRun.unfoldedClient().orElse(null);
         if (client == null) {
             return;

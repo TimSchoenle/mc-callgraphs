@@ -83,6 +83,18 @@ record GameFiles(Path program, Path client, List<Library> libraries, Path runtim
         return unpack(bundle, client, runtime, folder);
     }
 
+    /**
+     * Requires that no class stands with different content in two jars: the key of the graph names each jar and not their
+     * order, which would decide then.
+     *
+     * @throws RefusedException naming each such class
+     */
+    void requireOneMeaning() throws IOException, RefusedException {
+        final List<Path> jars = new ArrayList<>(List.of(this.program));
+        this.libraries.forEach(library -> jars.add(library.jar()));
+        SolverJars.requireOneMeaning(jars);
+    }
+
     /** The server's program and libraries out of the jar that Mojang bundles them in, each checked by the bundle's own lists. */
     private static GameFiles unpack(
             final @Nullable Path bundle, final Path client, final Path runtime, final Path folder)

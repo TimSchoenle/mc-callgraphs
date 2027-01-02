@@ -878,9 +878,7 @@ public final class CallGraphRun {
      * copy in the scratch directory ({@link #folded}).
      */
     static Path analysedClient(final Path client, final Path work, final String clientSideGetter) {
-        return clientSideGetter.isBlank() || Boolean.getBoolean("tai.fixed")
-                ? client
-                : work.resolve(ClientSideFold.JAR);
+        return clientSideGetter.isBlank() ? client : work.resolve(ClientSideFold.JAR);
     }
 
     /**
@@ -1167,10 +1165,6 @@ public final class CallGraphRun {
         if (clientSideGetter.isBlank()) {
             return client;
         }
-        if (Boolean.getBoolean("tai.fixed")) {
-            fixedStates(client, clientSideGetter, instanceless);
-            return client;
-        }
         final Path copy = analysedClient(client, work, clientSideGetter);
         final int folded = ClientSideFold.write(client, copy, clientSideGetter, instanceless);
         LOG.log(
@@ -1343,35 +1337,7 @@ public final class CallGraphRun {
                     File.pathSeparator, libraries.stream().map(Path::toString).toList()));
         }
         taie.addAll(List.of("-m", main, "--output-dir", output.toString(), "-a", analysis));
-        taie.addAll(FIXED);
         return taie;
-    }
-
-    /** The premises as options of the fork, for the solve and for the world its export is read with. */
-    private static final List<String> FIXED = new ArrayList<>();
-
-    private static void fixedStates(final Path client, final String getter, final Set<String> instanceless)
-            throws IOException {
-        FIXED.clear();
-        FIXED.add("--fixed-returns");
-        FIXED.add("<" + getter.substring(0, getter.indexOf('#')).replace('/', '.') + ": boolean "
-                + getter.substring(getter.indexOf('#') + 1, getter.indexOf('(')) + "()>=true");
-        try (java.util.zip.ZipFile jar = new java.util.zip.ZipFile(client.toFile())) {
-            for (final String type : new TreeSet<>(instanceless)) {
-                try (java.io.InputStream in = jar.getInputStream(jar.getEntry(type + ".class"))) {
-                    final String above = new org.objectweb.asm.ClassReader(in.readAllBytes()).getSuperName();
-                    RunLog.line("RAW instanceless " + type + " below " + above);
-                    if (!instanceless.contains(above)) {
-                        FIXED.add("--absent-classes");
-                        FIXED.add(type.replace('/', '.'));
-                    }
-                }
-            }
-        }
-        if (Boolean.getBoolean("tai.asserts-off")) {
-            FIXED.add("--assertions-off");
-        }
-        RunLog.line("RAW fixed-states " + String.join(" ", FIXED));
     }
 
     /**

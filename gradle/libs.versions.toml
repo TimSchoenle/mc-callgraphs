@@ -2,6 +2,7 @@
 java = "25"
 jspecify = "1.0.0"
 asm = "9.10.1"
+# Held by the tag solver-1 in the fork, so that the commit cannot get lost. The commit counts, not the tag.
 tai-e = "5d0fdd2ca22ba4cf29bb679461bdf427119999dd"
 checkstyle = "14.1.0"
 checkstyle-ruleset = "configs-checkstyle-library-v1.0.2"

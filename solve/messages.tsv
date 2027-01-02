@@ -1,4 +1,5 @@
 # verdict, class, kind, number, text, reason: the messages the solver can write
+# The texts come from the sources of Tai-e, of our fork of it and of the solver in this repository (THIRD-PARTY-NOTICES.md).
 known	AbstractCFG	throw	0	CFG entry should be set only once	a throw ends the solve by itself; one that an option catches is told by its "stands down"
 known	AbstractCFG	throw	0	CFG exit should be set only once	a throw ends the solve by itself; one that an option catches is told by its "stands down"
 known	AbstractHeapModel	throw	0	Failed to initialize custom predicate § for distinguishing string constants	a throw ends the solve by itself; one that an option catches is told by its "stands down"

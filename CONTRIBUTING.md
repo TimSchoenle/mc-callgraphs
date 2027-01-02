@@ -24,6 +24,7 @@ You need Git and a Java runtime that can start Gradle. Gradle fetches Java 25 it
 ```
 
 The first command builds our fork of Tai-e from its pinned commit. It is needed once, and again when the commit in `gradle/libs.versions.toml` changes.
+A tag in the fork holds that commit, now `solver-1`. So it stays there even if its branch goes. The commit counts, not the tag: each new commit gets a new tag, and no tag is moved.
 
 On Windows: `gradlew.bat taie` and `gradlew.bat build`. The second command compiles, runs all tests and checks the style. To repair the format:
 

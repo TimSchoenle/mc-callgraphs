@@ -622,9 +622,7 @@ public final class RawFacts2 implements Plugin {
     }
 
     private static java.util.function.Predicate<JMethod> client() {
-        return System.getProperty("tai.small") == null
-                ? ClientMethods.ofRunningAnalysis()
-                : method -> method.getDeclaringClass().getName().startsWith("small.");
+        return ClientMethods.ofRunningAnalysis();
     }
 
     /**

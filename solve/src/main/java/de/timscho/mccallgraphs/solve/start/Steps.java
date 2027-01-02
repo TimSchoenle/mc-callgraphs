@@ -37,6 +37,7 @@ final class Steps {
     GameFiles inputs() throws IOException, InterruptedException, RefusedException {
         final GameFiles files = GameFiles.fetch(
                 new Fetcher(Set.of()), this.repository.inputs(), this.repository.side(), this.folder.inputs());
+        files.requireOneMeaning();
         SolverRuntime.putReader(files.runtime());
         this.console.say("inputs: program, runtime and " + files.libraries().size()
                 + " libraries are there, size and checksums right");
