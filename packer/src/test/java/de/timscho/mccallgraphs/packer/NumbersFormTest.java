@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.jar.JarOutputStream;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
@@ -357,6 +358,36 @@ class NumbersFormTest {
                     .satisfies(e -> assertThat(e.code()).isEqualTo(PackException.Code.CONTENT_DIFFERS));
             this.requireNoFolder("again");
             Files.write(file, kept);
+        }
+    }
+
+    /** Each row is a short one, but every mark of three bytes stands for a name of forty. */
+    @Test
+    void stopsAtARowOfManyMarks() throws IOException, PackException {
+        final String marks = ((char) 1 + "0m").repeat(Limit.ROW / 30);
+        final ByteArrayOutputStream calls = new ByteArrayOutputStream();
+        calls.write("calls\n".getBytes(StandardCharsets.ISO_8859_1));
+        for (final long number : new long[] {1, 1, marks.length()}) {
+            NumberForm.PUBLISHED.write(number, calls);
+        }
+        calls.write(marks.getBytes(StandardCharsets.ISO_8859_1));
+        final Map<String, byte[]> planted = Map.of(
+                "classes.txt", ("a\n" + marks).getBytes(StandardCharsets.ISO_8859_1),
+                "sets.bin", (marks + "\n").getBytes(StandardCharsets.ISO_8859_1),
+                "calls.bin", calls.toByteArray());
+        final RowNames reader = new RowNames(this.names, new Digests(List.of()));
+        for (final Map.Entry<String, byte[]> file : planted.entrySet()) {
+            assertThatExceptionOfType(PackException.class)
+                    .isThrownBy(() -> NumbersForm.copy(
+                            file.getKey(),
+                            new ByteArrayInputStream(file.getValue()),
+                            OutputStream.nullOutputStream(),
+                            NumberForm.PUBLISHED,
+                            NumberForm.STORED,
+                            reader::read))
+                    .as(file.getKey())
+                    .withMessageContaining("longer than any")
+                    .satisfies(e -> assertThat(e.code()).isEqualTo(PackException.Code.CONTENT_DIFFERS));
         }
     }
 

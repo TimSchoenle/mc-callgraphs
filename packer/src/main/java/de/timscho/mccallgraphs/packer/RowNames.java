@@ -13,7 +13,7 @@ final class RowNames {
         this.digests = digests.all();
     }
 
-    /** The row with its names. */
+    /** The row with its names. A short row of many marks can stand for a huge one, so its length is asked on the way. */
     String read(final String row) throws PackException {
         int mark = row.indexOf(Mark.SIGN);
         if (mark < 0) {
@@ -29,6 +29,9 @@ final class RowNames {
             }
             final Mark kind = end < row.length() ? Mark.ofLetter(row.charAt(end)) : null;
             out.append(this.name(kind, row.substring(mark + 1, end)));
+            if (out.length() > Limit.ROW) {
+                throw new PackException(PackException.Code.CONTENT_DIFFERS, "a row with its names is longer than any");
+            }
             at = end + 1;
             mark = row.indexOf(Mark.SIGN, at);
         }
