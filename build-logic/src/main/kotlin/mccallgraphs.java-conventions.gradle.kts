@@ -104,11 +104,20 @@ tasks.withType<Test>().configureEach {
 }
 
 // The solver's libraries have licences of their own, so no jar of ours holds classes of somebody else (CONTRIBUTING.md).
+// These three are our own text, too: they use members that only the solver's own packages see.
+val oursInPackagesOfTheSolver = setOf(
+    "pascal/taie/analysis/pta/core/cs/selector/KClientHybridSelector",
+    "pascal/taie/analysis/pta/core/cs/selector/KScopeHybridSelector",
+    "pascal/taie/frontend/java/ir/BytecodeIndexes",
+)
+
 tasks.withType<Jar>().configureEach {
+    val ours = oursInPackagesOfTheSolver
     doLast {
         val jar = (this as Jar).archiveFile.get().asFile
         val foreign = ZipFile(jar).use { zip ->
-            zip.stream().map { it.name }.filter { it.endsWith(".class") && !it.startsWith("de/timscho/mccallgraphs/") }.toList()
+            zip.stream().map { it.name }.filter { it.endsWith(".class") && !it.startsWith("de/timscho/mccallgraphs/") }
+                .filter { it.removeSuffix(".class").substringBefore('$') !in ours }.toList()
         }
         if (foreign.isNotEmpty()) {
             throw GradleException("${jar.name} holds ${foreign.size} classes of other projects, the first is ${foreign.first()}")
