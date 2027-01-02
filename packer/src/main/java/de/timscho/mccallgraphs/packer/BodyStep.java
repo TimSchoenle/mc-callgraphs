@@ -2,6 +2,8 @@ package de.timscho.mccallgraphs.packer;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -50,9 +52,8 @@ final class BodyStep {
         // the class path stands in a file, as it may be longer than a command line may be
         final String classPath =
                 this.frontEnd.classPath().stream().map(Path::toString).collect(Collectors.joining(File.pathSeparator));
-        final Path options = Files.writeString(
-                this.work.resolve("front-end-" + step + ".options"),
-                "-cp\n\"" + classPath.replace("\\", "\\\\") + "\"\n");
+        final Path options = this.work.resolve("front-end-" + step + ".options");
+        writeOptions(options, "-cp\n\"" + classPath.replace("\\", "\\\\") + "\"\n");
         final Process process = new ProcessBuilder(
                         this.frontEnd.java().toString(),
                         "-Xmx" + this.frontEnd.heapMegabytes() + "m",
@@ -67,6 +68,16 @@ final class BodyStep {
             throw new PackException(
                     PackException.Code.FRONT_END_FAILED,
                     "step " + step + " ended with the code " + code + ", its output is in the folder for the work");
+        }
+    }
+
+    /** The program java reads such a file in the encoding of the system, which on Windows is not UTF-8. */
+    private static void writeOptions(final Path file, final String options) throws IOException {
+        final Charset ofSystem = Charset.forName(System.getProperty("sun.jnu.encoding", "UTF-8"));
+        try {
+            Files.writeString(file, options, ofSystem);
+        } catch (final CharacterCodingException e) {
+            throw new IOException("a folder of the solver has a name that this system cannot give to java", e);
         }
     }
 

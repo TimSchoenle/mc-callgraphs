@@ -332,6 +332,23 @@ class NumbersFormTest {
         this.requireNoFolder("again");
     }
 
+    /** On Windows java reads its file of options in another encoding than the one Java writes by default. */
+    @Test
+    void findsASolverInAFolderWithALetterOutsideEnglish() throws IOException, PackException {
+        final Path solver = Files.createDirectory(this.folder.resolve("gr" + (char) 0xfc + "n"));
+        final Path type = solver.resolve("de/timscho/mccallgraphs/solve/BodyFiles.class");
+        Files.createDirectories(type.getParent());
+        try (InputStream in =
+                NumbersFormTest.class.getResourceAsStream("/de/timscho/mccallgraphs/solve/BodyFiles.class")) {
+            Files.write(type, in.readAllBytes());
+        }
+        final FrontEnd there = new FrontEnd(this.frontEnd.java(), List.of(solver), 64);
+
+        new BodyStep(this.files, there, this.work).writeRest(this.stored, this.work.resolve("rest.txt"));
+
+        assertThat(this.work.resolve("rest.txt")).content().startsWith("M " + SOLVERS_METHOD);
+    }
+
     @Test
     void refusesANumberThatPointsToNothing() throws IOException, PackException {
         final Path published = this.folder.resolve("published");
