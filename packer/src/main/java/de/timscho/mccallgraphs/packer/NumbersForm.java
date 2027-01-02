@@ -19,9 +19,6 @@ public final class NumbersForm {
     /** The version of the published form. It goes up when an older reader can no longer read the files correctly. */
     public static final int FORMAT = 1;
 
-    /** How a graph lies there that was made again: the one place to change it. The flows are not part of it. */
-    private static final StoredFolder.Form MADE_AGAIN = StoredFolder.Form.PLAIN;
-
     private static final long NANOS_IN_A_MILLI = 1_000_000L;
 
     private NumbersForm() {}
@@ -77,7 +74,7 @@ public final class NumbersForm {
     }
 
     /**
-     * Makes the stored graph again.
+     * Makes the stored graph again, in the form the reader opens: each file packed by gzip at its lowest level.
      *
      * @param published the published folder
      * @param files the files the graph was made from
@@ -95,8 +92,8 @@ public final class NumbersForm {
         try {
             // the form is known before the pinned files are read
             new PublishedFolder(published).contents();
-            final List<FileFact> facts = rebuild(
-                    published, JarNames.read(files), new BodyStep(files, frontEnd, work), packed, MADE_AGAIN, work);
+            final List<FileFact> facts =
+                    rebuild(published, JarNames.read(files), new BodyStep(files, frontEnd, work), packed, work);
             return new Outcome(facts, (System.nanoTime() - begun) / NANOS_IN_A_MILLI);
         } catch (final IOException e) {
             throw new PackException(PackException.Code.IO, "making the stored graph again", e);
@@ -104,18 +101,13 @@ public final class NumbersForm {
     }
 
     static List<FileFact> rebuild(
-            final Path published,
-            final JarNames names,
-            final BodyStep bodies,
-            final Path packed,
-            final StoredFolder.Form form,
-            final Path work)
+            final Path published, final JarNames names, final BodyStep bodies, final Path packed, final Path work)
             throws IOException, PackException {
         try (NewFolder target = NewFolder.of(packed)) {
             final PublishedFolder source = new PublishedFolder(published);
             final RowNames rows = new RowNames(names, source.digests());
             final List<FileFact> facts =
-                    new Rebuilder(source, target.path(), form, work, rows).rebuild(source.contents(), bodies);
+                    new Rebuilder(source, target.path(), work, rows).rebuild(source.contents(), bodies);
             target.finish();
             return facts;
         }
@@ -166,7 +158,7 @@ public final class NumbersForm {
     }
 
     /**
-     * Makes the flows of a graph again. They stay packed at the lowest level, as they are too large to lie there plain.
+     * Makes the flows of a graph again. They are packed as the files of the graph are.
      *
      * @param published the published folder of the flows
      * @param graph the stored graph of the same run
@@ -197,7 +189,7 @@ public final class NumbersForm {
         try (NewFolder target = NewFolder.of(flows)) {
             final PublishedFolder source = new PublishedFolder(published);
             final RowNames rows = new RowNames(names, source.digests());
-            final List<FileFact> facts = new Rebuilder(source, target.path(), StoredFolder.Form.LIGHT, work, rows)
+            final List<FileFact> facts = new Rebuilder(source, target.path(), work, rows)
                     .rebuildFlows(source.contents(), new StoredFolder(graph));
             target.finish();
             return facts;

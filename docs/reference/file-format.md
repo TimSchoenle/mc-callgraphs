@@ -30,7 +30,8 @@ You need this page only if you write your own reader. Otherwise use the library.
 | `derived` | rows that extra rules worked out after the solve |
 | `flows` | how objects move. Left out of a stored graph; `facts.txt` says so |
 
-A text file is packed: `methods.txt.gz`, `calls.bin.gz`. A later form will use xz *(planned)*.
+Every file but `key.txt` and `facts.txt` is packed with gzip: `methods.txt.gz`, `calls.bin.gz`. A graph that was made again from a release, and its flows, lie in the cache in this form too, packed at
+gzip's lowest level: a reader knows one form only. The packed bytes can differ from those of the solve, and with them the rows of `facts.txt`. The unpacked content is the same, byte for byte.
 
 ## Common rules
 

@@ -26,7 +26,7 @@ import java.util.stream.Stream;
  */
 public final class GraphCache {
     /** The form in which the files lie in the cache; another one gets other folders. */
-    private static final String LAYOUT = "1-";
+    private static final String LAYOUT = "2-";
 
     private static final long MILLIS_BETWEEN_TRIES = 100;
 

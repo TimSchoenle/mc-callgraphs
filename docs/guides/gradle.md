@@ -21,7 +21,7 @@ answer tomorrow.
 
 1. Nothing is fetched as long as no task opens a graph.
 2. The first task that opens one fetches the release and the files it belongs to, and checks every checksum.
-3. The full graph is rebuilt once and kept in Gradle's cache.
+3. The full graph is rebuilt once and kept in Gradle's cache, each file packed with gzip. That takes about 150 MB for a client instead of 1.5 GB.
 4. Later builds work offline. Without a network and without the graph in the cache, the build stops. It never takes another graph.
 
 ## Pin the checksum

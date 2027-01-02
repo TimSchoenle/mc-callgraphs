@@ -20,7 +20,7 @@ import java.util.zip.GZIPOutputStream;
 
 /**
  * A graph in the form the reader opens: its files, the key, and a list of them all with their checksums. The list says of
- * each file how it lies there: {@code calls.bin} plain, {@code calls.bin.gz} packed.
+ * each file how it lies there: packed, {@code calls.bin.gz}, but for the key, which is plain.
  */
 final class StoredFolder {
     static final String KEY = "key.txt";
@@ -36,25 +36,8 @@ final class StoredFolder {
 
     private final Path folder;
 
-    private final Form form;
-
-    /** A folder to read, or to write as the solver does. */
     StoredFolder(final Path folder) {
-        this(folder, Form.LIGHT);
-    }
-
-    /** A folder to write in this form; what is read may be in either. */
-    StoredFolder(final Path folder, final Form form) {
         this.folder = folder;
-        this.form = form;
-    }
-
-    /** How a file is written. */
-    enum Form {
-        /** As it is: larger, and read fastest. */
-        PLAIN,
-        /** Packed at the lowest level, as the solver writes it. */
-        LIGHT
     }
 
     /** The names of all files without the ending for the packing, and the rows of those that were left out. */
@@ -151,42 +134,26 @@ final class StoredFolder {
 
     /** The file as it lies there. */
     Path path(final String name) {
-        final Path plain = this.folder.resolve(name);
-        return KEY.equals(name) || Files.exists(plain) ? plain : this.folder.resolve(name + ENDING);
+        return this.folder.resolve(KEY.equals(name) ? name : name + ENDING);
     }
 
-    /** Brings a file the solver wrote into the form of this folder; gives the size and checksum of its content. */
-    FileFact adopt(final String name) throws IOException {
-        if (KEY.equals(name) || this.form == Form.LIGHT) {
-            try (InputStream in = this.open(name)) {
-                return Checked.of(in, name);
-            }
+    /** The size and checksum of the content of a file. */
+    FileFact fact(final String name) throws IOException {
+        try (InputStream in = this.open(name)) {
+            return Checked.of(in, name);
         }
-        final Path packed = this.folder.resolve(name + ENDING);
-        final FileFact fact;
-        try (InputStream in = new GZIPInputStream(Files.newInputStream(packed), BUFFER);
-                Checked out = new Checked(this.create(name))) {
-            in.transferTo(out);
-            fact = out.fact(name);
-        }
-        Files.delete(packed);
-        return fact;
     }
 
     /** The content of a file. */
     InputStream open(final String name) throws IOException {
-        final Path path = this.path(name);
-        final InputStream file = Files.newInputStream(path);
-        return new BufferedInputStream(
-                path.toString().endsWith(ENDING) ? new GZIPInputStream(file, BUFFER) : file, BUFFER);
+        final InputStream file = Files.newInputStream(this.path(name));
+        return new BufferedInputStream(KEY.equals(name) ? file : new GZIPInputStream(file, BUFFER), BUFFER);
     }
 
     /** What is written becomes the content of a file. */
     OutputStream create(final String name) throws IOException {
-        final boolean isPlain = KEY.equals(name) || this.form == Form.PLAIN;
-        final OutputStream file = new BufferedOutputStream(
-                Files.newOutputStream(this.folder.resolve(isPlain ? name : name + ENDING)), BUFFER);
-        return isPlain ? file : new BufferedOutputStream(new Light(file), BUFFER);
+        final OutputStream file = new BufferedOutputStream(Files.newOutputStream(this.path(name)), BUFFER);
+        return KEY.equals(name) ? file : new BufferedOutputStream(new Light(file), BUFFER);
     }
 
     List<String> key() throws IOException {

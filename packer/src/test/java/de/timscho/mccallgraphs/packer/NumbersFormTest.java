@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.jar.JarOutputStream;
 import java.util.stream.Stream;
+import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,6 +45,8 @@ class NumbersFormTest {
     private Path jar;
     private Path work;
     private JarNames names;
+    private PinnedFiles files;
+    private FrontEnd frontEnd;
     private BodyStep bodies;
 
     @BeforeEach
@@ -56,14 +59,14 @@ class NumbersFormTest {
             out.closeEntry();
         }
         this.names = JarNames.read(this.jar);
-        final PinnedFiles files = new PinnedFiles(this.jar, List.of(), this.folder);
-        final FrontEnd frontEnd = new FrontEnd(
+        this.files = new PinnedFiles(this.jar, List.of(), this.folder);
+        this.frontEnd = new FrontEnd(
                 Path.of(System.getProperty("java.home"), "bin", "java"),
                 Stream.of(System.getProperty("java.class.path").split(java.io.File.pathSeparator, -1))
                         .map(Path::of)
                         .toList(),
                 64);
-        this.bodies = new BodyStep(files, frontEnd, this.work);
+        this.bodies = new BodyStep(this.files, this.frontEnd, this.work);
         this.stored = Files.createDirectory(this.folder.resolve("stored"));
         this.graph("1\tLgame/Secret$Thing; ReflectiveObj 0f0f0f0f0f0f0f0f");
     }
@@ -78,19 +81,49 @@ class NumbersFormTest {
                 .isTrue();
         assertThat(LeakCheck.covers(report, published)).isTrue();
 
-        for (final StoredFolder.Form form : StoredFolder.Form.values()) {
-            final Path again = this.folder.resolve("again-" + form);
-            NumbersForm.rebuild(published, this.names, this.bodies, again, form, this.work);
-            this.requireSameContent(again);
-            final boolean isPacked = form == StoredFolder.Form.LIGHT;
-            for (final String name : List.of("calls.bin", "code.txt")) {
-                assertThat(again.resolve(name + ".gz").toFile().exists()).isEqualTo(isPacked);
-                assertThat(again.resolve(name).toFile().exists()).isNotEqualTo(isPacked);
+        final Path again = this.folder.resolve("again");
+        NumbersForm.rebuild(published, this.names, this.bodies, again, this.work);
+        this.requireSameContent(again);
+        assertThat(GraphCache.isWhole(again)).isTrue();
+    }
+
+    /** The reader asks for each file by the name the list has, which ends with .gz, and knows no other form. */
+    @Test
+    void theCacheHoldsTheFilesUnderTheNamesTheReaderAsksFor() throws IOException, PackException {
+        final Path published = this.folder.resolve("published");
+        this.write(published);
+        final Path graph = new GraphCache(this.folder.resolve("cache"))
+                .graph(published, (packed, mine) -> this.rebuildInto(published, packed, mine));
+
+        final List<String> rows = Files.readAllLines(graph.resolve("facts.txt"));
+        assertThat(rows.getFirst()).isEqualTo("# raw 3 facts " + RUN);
+        final List<String> listed = rows.stream()
+                .filter(row -> !row.startsWith("#") && !row.contains("\tleft out\t"))
+                .map(row -> row.split("\t", 2)[0])
+                .toList();
+        assertThat(listed).contains("calls.bin.gz", "code.txt.gz", "classes.txt.gz", "heap.bin.gz", "key.txt");
+        try (Stream<Path> all = Files.list(graph)) {
+            assertThat(all.map(one -> String.valueOf(one.getFileName())).filter(name -> !name.equals("facts.txt")))
+                    .containsExactlyInAnyOrderElementsOf(listed);
+        }
+        final StoredFolder solved = new StoredFolder(this.stored);
+        for (final String name : listed) {
+            final boolean isKey = name.equals("key.txt");
+            assertThat(name.endsWith(".gz")).as(name).isNotEqualTo(isKey);
+            if (!isKey) {
+                try (InputStream wanted = solved.open(name.substring(0, name.length() - ".gz".length()));
+                        InputStream made = new GZIPInputStream(Files.newInputStream(graph.resolve(name)))) {
+                    assertThat(made.readAllBytes()).as(name).isEqualTo(wanted.readAllBytes());
+                }
             }
-            assertThat(Files.readString(again.resolve("facts.txt")))
-                    .startsWith("# raw 3 facts " + RUN + "\n")
-                    .contains(isPacked ? "\ncalls.bin.gz\t" : "\ncalls.bin\t");
-            assertThat(GraphCache.isWhole(again)).isTrue();
+        }
+    }
+
+    private void rebuildInto(final Path published, final Path packed, final Path mine) throws PackException {
+        try {
+            NumbersForm.rebuild(published, this.names, new BodyStep(this.files, this.frontEnd, mine), packed, mine);
+        } catch (final IOException e) {
+            throw new PackException(PackException.Code.IO, "test", e);
         }
     }
 
@@ -306,12 +339,7 @@ class NumbersFormTest {
         Files.write(packed, java.util.Arrays.copyOf(whole, whole.length - 8));
         assertThatExceptionOfType(IOException.class)
                 .isThrownBy(() -> NumbersForm.rebuild(
-                        published,
-                        this.names,
-                        this.bodies,
-                        this.folder.resolve("again"),
-                        StoredFolder.Form.PLAIN,
-                        this.work));
+                        published, this.names, this.bodies, this.folder.resolve("again"), this.work));
         this.requireNoFolder("again");
 
         final Path contents = published.resolve("contents.tsv");
@@ -335,12 +363,7 @@ class NumbersFormTest {
     private void requireRefused(final Path published, final PackException.Code code) throws IOException {
         assertThatExceptionOfType(PackException.class)
                 .isThrownBy(() -> NumbersForm.rebuild(
-                        published,
-                        this.names,
-                        this.bodies,
-                        this.folder.resolve("again"),
-                        StoredFolder.Form.PLAIN,
-                        this.work))
+                        published, this.names, this.bodies, this.folder.resolve("again"), this.work))
                 .satisfies(e -> assertThat(e.code()).isEqualTo(code));
         this.requireNoFolder("again");
     }

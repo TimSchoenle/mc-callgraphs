@@ -17,15 +17,10 @@ final class Rebuilder {
     private final Path work;
     private final RowNames names;
 
-    Rebuilder(
-            final PublishedFolder source,
-            final Path folder,
-            final StoredFolder.Form form,
-            final Path work,
-            final RowNames names) {
+    Rebuilder(final PublishedFolder source, final Path folder, final Path work, final RowNames names) {
         this.source = source;
         this.folder = folder;
-        this.target = new StoredFolder(folder, form);
+        this.target = new StoredFolder(folder);
         this.work = work;
         this.names = names;
     }
@@ -46,7 +41,7 @@ final class Rebuilder {
         bodies.writeBodies(this.folder, this.readable(PublishedFolder.REST));
         for (final FileFact fact : contents.files()) {
             if (PublishedFolder.isMade(fact.file())) {
-                requireSame(fact, this.target.adopt(fact.file()));
+                requireSame(fact, this.target.fact(fact.file()));
             }
         }
         return this.target.writeList(files, contents.leftOut());

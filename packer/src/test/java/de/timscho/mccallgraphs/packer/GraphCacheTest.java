@@ -100,7 +100,7 @@ class GraphCacheTest {
                 }))
                 .satisfies(e -> assertThat(e.code()).isEqualTo(PackException.Code.CONTENT_DIFFERS));
         // the work of the failed one and a half graph of a stopped one are gone after the next
-        final String key = "1-"
+        final String key = "2-"
                 + Checked.ofFile(this.published.resolve("contents.tsv"), "").sha256();
         Files.createDirectory(this.root.resolve(key + ".unfinished-1"));
         this.graph();
