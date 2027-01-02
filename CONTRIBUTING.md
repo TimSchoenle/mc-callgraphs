@@ -41,9 +41,12 @@ Gradle stops with "Dependency verification failed" and names `Tai-e` in two case
 - **You changed the commit.** Then the checksums must change with it.
 - **The commit is the same.** Then the compiler is another one, for example after an update of Java 17, or the jar is not the one that was checked. Find out which before you change anything.
 
+The checksum of the jar was made with **Temurin 17.0.21+9**. Both workflows set up exactly this one and name it in the variable `TAIE_JAVA`. Then the build of the fork takes no
+other. Without the variable, Gradle takes the Java 17 it finds, or fetches one.
+
 To renew them:
 
-1. Change `tai-e` in `gradle/libs.versions.toml`, if the commit changes.
+1. Change `tai-e` in `gradle/libs.versions.toml`, if the commit changes. Another Java 17 is changed in both workflows, `build.yml` and `solve.yml`.
 2. Run `./gradlew taie` on Linux and on Windows, from a clean checkout.
 3. Take the SHA-256 of the three files in `build/tai-e/com/github/TimSchoenle/Tai-e/<commit>/`. The jar and the `.module` must be equal on both systems. If they are not, stop.
 4. Write the commit and the checksums into the entry `Tai-e` of `gradle/verification-metadata.xml`.

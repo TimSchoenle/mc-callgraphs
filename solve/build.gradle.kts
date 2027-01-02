@@ -36,6 +36,13 @@ tasks.withType<Test>().configureEach {
 
 tasks.test {
     useJUnitPlatform { excludeTags(slowTag) }
+    // A test marked @WindowsLibrary is left out on Linux; the count shows when there are more of them.
+    val results = reports.junitXml.outputLocation
+    doLast {
+        val files = results.get().asFile.listFiles { file -> file.extension == "xml" }.orEmpty()
+        val leftOut = files.sumOf { file -> Regex("<skipped").findAll(file.readText()).count() }
+        println("tests left out on this system: $leftOut")
+    }
 }
 
 tasks.register<Test>("slowTest") {

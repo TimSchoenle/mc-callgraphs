@@ -87,6 +87,13 @@ cut something without writing a row, no check would see it directly.
 - **The line of a statement** is the line in Mojang's source, as far as the class file has it.
 - **Lambda names** such as `lambda$tick$3` come from the compiler. They can change with every version, even if the code is the same.
 
+## Tests that run on Windows only
+
+The solver knows the native methods of Java for Windows only, as our graphs are those of a game on Windows. 25 quick tests solve a small program together with the Java they run on. On
+Linux they are left out (`@WindowsLibrary`). GitHub builds on both systems, so they run there too. The Linux build says how many it left out: `tests left out on this system`.
+
+A solve on Linux is not affected. It reads the library of the game's own Java.
+
 ## Tests that are still missing
 
 Two tests of the solver need a reader that is not in this repository yet. They come with it. Until then, nothing here checks the following:

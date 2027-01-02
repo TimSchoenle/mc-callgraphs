@@ -15,6 +15,7 @@ tasks.register<de.timscho.mccallgraphs.build.BuildTaie>("taie") {
     description = "Builds our fork of Tai-e from its pinned commit."
     repository = providers.gradleProperty("taieRepository").orElse("https://github.com/TimSchoenle/Tai-e.git")
     commit = libs.versions.tai.e
+    java = providers.environmentVariable("TAIE_JAVA")
     target = layout.buildDirectory.dir("tai-e")
     sources = layout.buildDirectory.dir("tai-e-sources")
 }

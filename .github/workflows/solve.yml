@@ -49,6 +49,14 @@ jobs:
       - name: Check the Gradle wrapper
         uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
+      # Before the other Java, as the last one set up is the one that runs. CONTRIBUTING.md says how to change it.
+      - name: Set up the Java that compiles the fork
+        id: fork-java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17.0.21+9' # the checksum of the fork's jar was made with this one
+
       # The solver runs on exactly one Java, which solver-java.tsv names with address and checksum.
       - name: Set up the solver's Java
         run: |
@@ -72,6 +80,8 @@ jobs:
       # A jar from the cache is checked like one built here: its checksum stands in gradle/verification-metadata.xml.
       - name: Build our fork of Tai-e from its commit
         if: steps.fork.outputs.cache-hit != 'true'
+        env:
+          TAIE_JAVA: ${{ steps.fork-java.outputs.path }}
         run: ./gradlew taie --no-daemon --console=plain
 
       - name: Build the solver

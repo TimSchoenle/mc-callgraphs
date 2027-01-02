@@ -34,6 +34,10 @@ abstract class BuildTaie : DefaultTask() {
     @get:Internal
     abstract val sources: DirectoryProperty
 
+    /** The folder of the Java 17 that compiles the fork; without it Gradle looks for one. */
+    @get:Internal
+    abstract val java: Property<String>
+
     @get:Inject
     abstract val exec: ExecOperations
 
@@ -69,6 +73,21 @@ abstract class BuildTaie : DefaultTask() {
             "--no-daemon", "--no-configuration-cache", "--console=plain", "publishToMavenLocal", "-x", "test", "-x", "javadoc",
             "-Dmaven.repo.local=${target.get().asFile}",
             "-PprojectGroupId=com.github.TimSchoenle", "-PprojectArtifactId=Tai-e", "-PprojectVersion=$id",
+            *onlyJava(),
+        )
+    }
+
+    /** With a named Java the fork's build may take no other one, neither from the machine nor from the network. */
+    private fun onlyJava(): Array<String> {
+        val home = java.orNull ?: return emptyArray()
+        if (!File(home, "release").isFile) {
+            throw GradleException("TAIE_JAVA names no Java: $home")
+        }
+        logger.lifecycle("the fork is compiled with " + File(home, "release").readLines().first { it.startsWith("JAVA_RUNTIME_VERSION=") })
+        return arrayOf(
+            "-Porg.gradle.java.installations.paths=$home",
+            "-Porg.gradle.java.installations.auto-detect=false",
+            "-Porg.gradle.java.installations.auto-download=false",
         )
     }
 
