@@ -17,6 +17,9 @@ The clients of 26.2 and 26.3 are first solved on a computer of ours, as a measur
 The workflow first solves the **26.3 client**, for which we then have an accepted graph. The calls of both must be **exactly the same**: every caller, every target, every kind. One call more or less is a failure, and no other graph is
 made there until it is explained.
 
+For this, the workflow writes the size and the SHA-256 of every file of the result into its log, and nothing else of the result leaves the machine. The same command, `sums`, gives the lines for the accepted
+graph.
+
 The files themselves may differ in their bytes. See [Solving a version yourself](solving.md#is-my-graph-the-same-as-yours).
 
 ## How it is meant to work

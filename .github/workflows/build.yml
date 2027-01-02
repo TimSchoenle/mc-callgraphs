@@ -16,7 +16,7 @@ jobs:
   build:
     name: Build and test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60 # measured with 4 cores: 7 for the fork, 4 for the solver, the tests on top
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,10 +31,30 @@ jobs:
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '25.0.5+8' # the recorded graphs are made with exactly this one, see CONTRIBUTING.md
+
+      - name: Look for the fork of Tai-e built before
+        id: fork
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/tai-e
+          key: taie-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/verification-metadata.xml', 'build-logic/src/main/kotlin/de/timscho/mccallgraphs/build/BuildTaie.kt') }}
+
+      # A jar from the cache is checked like one built here: its checksum stands in gradle/verification-metadata.xml.
+      - name: Build our fork of Tai-e from its commit
+        if: steps.fork.outputs.cache-hit != 'true'
+        run: ./gradlew taie --no-daemon --console=plain
 
       - name: Build
         run: ./gradlew build --no-daemon --console=plain
+
+      # After the build, so that only a jar with the right checksum is kept; only main may write.
+      - name: Keep the fork for the next run
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.fork.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/tai-e
+          key: ${{ steps.fork.outputs.cache-primary-key }}
 
       - name: Keep the reports of a failed build
         if: failure()

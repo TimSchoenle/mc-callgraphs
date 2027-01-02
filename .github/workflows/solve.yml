@@ -1,0 +1,101 @@
+# Solves one graph and checks it. It publishes nothing and hands on no file.
+# Everybody can read the log of a run. So it shows only the lines meant for it: names of steps and checks, numbers, checksums.
+name: Solve
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Game version, such as 26.3
+        required: true
+        type: string
+      side:
+        description: Client or server
+        required: true
+        type: choice
+        options: [client, server]
+
+run-name: Solve ${{ inputs.side }} ${{ inputs.version }}
+
+permissions: {}
+
+concurrency:
+  group: solve-${{ inputs.side }}-${{ inputs.version }}
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+  SIDE: ${{ inputs.side }}
+
+jobs:
+  solve:
+    name: Solve and check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the version
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "::error::not a version number"; exit 1; }
+          [ -d "solve/versions/$VERSION" ] || { echo "::error::solve/versions has no folder for this version"; exit 1; }
+
+      - name: Check the Gradle wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      # The solver runs on exactly one Java, which solver-java.tsv names with address and checksum.
+      - name: Set up the solver's Java
+        run: |
+          IFS=$'\t' read -r system vendor version address bytes sum modules < <(grep -P '^linux-amd64\t' solve/solver-java.tsv)
+          [[ "$system" = linux-amd64 && "$sum" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::solver-java.tsv has no row for this machine"; exit 1; }
+          curl --fail --silent --show-error --location --proto '=https' --output "$RUNNER_TEMP/java.tar.gz" "$address"
+          echo "$sum  $RUNNER_TEMP/java.tar.gz" | sha256sum --check --strict
+          mkdir "$RUNNER_TEMP/java"
+          tar -xzf "$RUNNER_TEMP/java.tar.gz" -C "$RUNNER_TEMP/java" --strip-components=1
+          echo "JAVA_HOME=$RUNNER_TEMP/java" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/java/bin" >> "$GITHUB_PATH"
+
+      # Nothing of the game is on the machine yet, so these steps may show everything.
+      - name: Look for the fork of Tai-e built before
+        id: fork
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/tai-e
+          key: taie-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/verification-metadata.xml', 'build-logic/src/main/kotlin/de/timscho/mccallgraphs/build/BuildTaie.kt') }}
+
+      # A jar from the cache is checked like one built here: its checksum stands in gradle/verification-metadata.xml.
+      - name: Build our fork of Tai-e from its commit
+        if: steps.fork.outputs.cache-hit != 'true'
+        run: ./gradlew taie --no-daemon --console=plain
+
+      - name: Build the solver
+        run: ./gradlew :solve:solver --no-daemon --console=plain
+
+      - name: Fetch and check the inputs
+        run: .github/solve-step.sh inputs $VERSION $SIDE $RUNNER_TEMP/graph
+
+      - name: Solve
+        id: solve
+        run: .github/solve-step.sh solve $VERSION $SIDE $RUNNER_TEMP/graph --heap 12g
+
+      - name: Check the graph
+        run: .github/solve-step.sh check $VERSION $SIDE $RUNNER_TEMP/graph
+
+      # To compare this result with one made elsewhere. Also after a red check: then it helps to find the cause.
+      - name: Show a checksum of each file of the result
+        if: ${{ !cancelled() && steps.solve.outcome == 'success' }}
+        run: .github/solve-step.sh sums $RUNNER_TEMP/graph
+
+      - name: Show the memory and the disk
+        if: always()
+        run: |
+          # Only rows of numbers are shown.
+          [ ! -f "$RUNNER_TEMP/graph/memory.tsv" ] || grep -E '^[0-9][0-9.:[:space:]-]*$' "$RUNNER_TEMP/graph/memory.tsv" | awk 'NR % 10 == 1'
+          free -m
+          df -m "$RUNNER_TEMP"
