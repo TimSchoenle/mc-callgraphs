@@ -2,8 +2,6 @@ package de.timscho.mccallgraphs.solve.start;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -74,7 +72,7 @@ final class Messages {
     Found in(final Path log) throws IOException {
         final List<String> stops = new ArrayList<>();
         final List<String> doubts = new ArrayList<>();
-        try (BufferedReader reader = Files.newBufferedReader(log, StandardCharsets.UTF_8)) {
+        try (BufferedReader reader = LogText.open(log)) {
             for (String line = reader.readLine(); line != null; line = reader.readLine()) {
                 if (says(line, this.stop) || GIVES_UP.matcher(line).find()) {
                     stops.add(line.strip());

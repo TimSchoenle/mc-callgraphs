@@ -1,16 +1,14 @@
 package de.timscho.mccallgraphs.solve.start;
 
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 /**
  * Says where a broken analysis broke off, for the public log: the class of the last exception in its log, and the first place
@@ -36,8 +34,8 @@ final class BreakOff {
     /** One line about the log of a run that did not end well. */
     static String in(final Path log) throws IOException {
         final BreakOff found = new BreakOff();
-        try (Stream<String> lines = Files.lines(log, StandardCharsets.UTF_8)) {
-            lines.forEach(found::take);
+        try (BufferedReader lines = LogText.open(log)) {
+            lines.lines().forEach(found::take);
         }
         return found.exception.isEmpty()
                 ? "no exception in its log"

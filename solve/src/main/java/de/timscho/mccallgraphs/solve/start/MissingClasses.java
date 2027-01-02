@@ -1,7 +1,7 @@
 package de.timscho.mccallgraphs.solve.start;
 
+import java.io.BufferedReader;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -56,8 +56,9 @@ record MissingClasses(SortedSet<String> absent, SortedSet<String> broken) {
         classes.forEach(name -> packages.add(packageOf(name)));
         final SortedSet<String> absent = new TreeSet<>();
         final SortedSet<String> broken = new TreeSet<>();
-        try (Stream<String> lines = Files.lines(log, StandardCharsets.UTF_8)) {
-            lines.map(ASKED::matcher)
+        try (BufferedReader lines = LogText.open(log)) {
+            lines.lines()
+                    .map(ASKED::matcher)
                     .filter(Matcher::find)
                     .map(found -> found.group(1))
                     .forEach(name -> {

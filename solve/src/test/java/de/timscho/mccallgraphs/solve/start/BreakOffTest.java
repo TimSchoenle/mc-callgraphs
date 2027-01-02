@@ -3,6 +3,7 @@ package de.timscho.mccallgraphs.solve.start;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -71,6 +72,15 @@ class BreakOffTest {
         assertEquals(
                 BEGINNING + "java.lang.IllegalStateException",
                 this.said("java.lang.IllegalStateException\n\tat " + place + "(Main.java:5)\n"));
+    }
+
+    /** A folder with a letter outside English may stand in the log in the code of the system. */
+    @Test
+    void aBrokenByteDoesNotHideTheCause() throws IOException {
+        final byte[] log =
+                "gr?n\njava.io.IOException: gr?n\n".replace('?', (char) 0xFC).getBytes(StandardCharsets.ISO_8859_1);
+
+        assertEquals(BEGINNING + "java.io.IOException", BreakOff.in(Files.write(this.folder.resolve("run.log"), log)));
     }
 
     @Test
