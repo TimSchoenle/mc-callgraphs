@@ -1,3 +1,4 @@
+# Java: every row is about a library or the client, none about a class of the Java runtime. The runs read Java 25.0.5.
 # The methods of the analysed program that use method handles in a way ForeignUpcalls does not follow, each read by
 # hand: a program that makes a stub of the foreign function API and has a method that is missing here, or whose code is
 # not the one that was read, is refused, so that somebody reads it first. Read in the jars of 26.3 and in LWJGL 3.4.1.

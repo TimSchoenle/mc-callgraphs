@@ -1,3 +1,4 @@
+# Java: every row is about a library. The fields of Java classes in them are those of Java 25; the runs read 25.0.5.
 # The offset sites of Unsafe in the analysed program that UnsafeOffsetUses does not accept by their form, each read by
 # hand (premise field-offsets-have-a-field, the option unsafe-sun-misc-offsets): every site of jdk.internal.misc.Unsafe, and every
 # other site that is no call of sun.misc.Unsafe with only a Field parameter. A run with the option whose jars hold such

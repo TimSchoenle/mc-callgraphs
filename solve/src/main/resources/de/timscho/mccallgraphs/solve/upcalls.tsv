@@ -1,3 +1,4 @@
+# Java: the rows of the jar "jdk" were read for Java 25. Which build it was is not noted; the runs read 25.0.5.
 # Upcalls the pointer analysis cannot see: a call that hands an object to code outside the analysed Java code (native
 # code or the virtual machine), which later calls a method of that object. UpcallPlugin adds, at every reached call of
 # the registering method, a call edge from that call site to the callback method dispatched on each object the
