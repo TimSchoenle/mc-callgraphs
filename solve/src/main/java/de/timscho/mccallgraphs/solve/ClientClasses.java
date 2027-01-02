@@ -54,6 +54,11 @@ final class ClientClasses {
         return this.names.contains(type.getName());
     }
 
+    /** Returns whether a class is one of the client's, asked by its internal name, with slashes. */
+    boolean containsInternalName(final String name) {
+        return this.names.contains(name.replace('/', '.'));
+    }
+
     /**
      * Returns the client's classes inside the scopes.
      *

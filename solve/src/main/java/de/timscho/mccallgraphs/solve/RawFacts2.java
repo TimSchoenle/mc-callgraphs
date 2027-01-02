@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.ToIntFunction;
 import java.util.zip.GZIPOutputStream;
 import org.jspecify.annotations.Nullable;
 import pascal.taie.analysis.pta.core.cs.context.Context;
@@ -701,35 +702,59 @@ public final class RawFacts2 implements Plugin {
                 if (method.isAbstract()) {
                     continue;
                 }
-                final IR ir = method.getIR();
+                final Code code = rowsOf(
+                        entry.getKey(), method, method.getIR(), field -> Objects.requireNonNull(fields.get(field)));
                 out.method(entry.getKey());
-                out.print("M " + entry.getKey() + " " + (method.isStatic() ? "s" : "i")
-                        + (method.isNative() ? "n" : "-")
-                        + " this=" + (ir.getThis() == null ? -1 : ir.getThis().getIndex()) + " params="
-                        + indexes(ir.getParams())
-                        + " returns="
-                        + indexes(ir.getReturnVars().stream()
-                                .sorted(Comparator.comparingInt(Var::getIndex))
-                                .toList()) + " numbers=" + numbers(ir) + "\n");
-                final int[] indexes = pascal.taie.frontend.java.ir.BytecodeIndexes.of(method);
-                final java.util.BitSet added = pascal.taie.frontend.java.ir.BytecodeIndexes.addedCasts(method);
-                for (final Stmt stmt : ir.getStmts()) {
-                    out.statement(text(stmt, fields, indexes, added) + "\n");
-                    statements++;
+                out.print(code.head());
+                for (final String statement : code.statements()) {
+                    out.statement(statement);
                 }
-                for (final ExceptionEntry handler : ir.getExceptionEntries()) {
-                    out.print("H " + handler.start().getIndex() + " "
-                            + handler.end().getIndex() + " " + handler.handler().getIndex() + " "
-                            + handler.catchType().getName() + "\n");
+                statements += code.statements().size();
+                for (final String handler : code.handlers()) {
+                    out.print(handler);
                 }
             }
         }
         this.counts.put("statements-" + name, statements);
     }
 
+    /**
+     * A method as the code facts write it, each row with its end.
+     *
+     * @param head the row with its key and its variables
+     * @param statements its statements
+     * @param handlers its handlers
+     */
+    record Code(String head, List<String> statements, List<String> handlers) {}
+
+    /** The rows of a method with this body; a field is named by its number. */
+    static Code rowsOf(final String key, final JMethod method, final IR ir, final ToIntFunction<JField> fields) {
+        final String head = "M " + key + " " + (method.isStatic() ? "s" : "i")
+                + (method.isNative() ? "n" : "-")
+                + " this=" + (ir.getThis() == null ? -1 : ir.getThis().getIndex()) + " params="
+                + indexes(ir.getParams())
+                + " returns="
+                + indexes(ir.getReturnVars().stream()
+                        .sorted(Comparator.comparingInt(Var::getIndex))
+                        .toList()) + " numbers=" + numbers(ir) + "\n";
+        final int[] indexes = pascal.taie.frontend.java.ir.BytecodeIndexes.of(ir);
+        final java.util.BitSet added = pascal.taie.frontend.java.ir.BytecodeIndexes.addedCasts(ir);
+        final List<String> statements = new ArrayList<>(ir.getStmts().size());
+        for (final Stmt stmt : ir.getStmts()) {
+            statements.add(text(stmt, fields, indexes, added) + "\n");
+        }
+        final List<String> handlers = new ArrayList<>();
+        for (final ExceptionEntry handler : ir.getExceptionEntries()) {
+            handlers.add("H " + handler.start().getIndex() + " "
+                    + handler.end().getIndex() + " " + handler.handler().getIndex() + " "
+                    + handler.catchType().getName() + "\n");
+        }
+        return new Code(head, statements, handlers);
+    }
+
     /** The place is {@code statement@bytecode index}, or the statement alone if no instruction stands for it. */
     private static String text(
-            final Stmt stmt, final Map<JField, Integer> fields, final int[] indexes, final java.util.BitSet added) {
+            final Stmt stmt, final ToIntFunction<JField> fields, final int[] indexes, final java.util.BitSet added) {
         final int index = stmt.getIndex() < indexes.length ? indexes[stmt.getIndex()] : -1;
         final String at = " " + stmt.getIndex() + (index < 0 ? "" : "@" + index) + " " + stmt.getLineNumber() + " ";
         return switch (stmt) {
@@ -850,11 +875,9 @@ public final class RawFacts2 implements Plugin {
                 + exp.getCastType().getName();
     }
 
-    private static String field(final FieldAccess access, final Map<JField, Integer> fields) {
+    private static String field(final FieldAccess access, final ToIntFunction<JField> fields) {
         final JField field = access.getFieldRef().resolveNullable();
-        return (field == null
-                        ? "?" + access.getFieldRef()
-                        : Objects.requireNonNull(fields.get(field)).toString()) + " "
+        return (field == null ? "?" + access.getFieldRef() : Integer.toString(fields.applyAsInt(field))) + " "
                 + (access instanceof InstanceFieldAccess on ? index(on.getBase()) : -1);
     }
 

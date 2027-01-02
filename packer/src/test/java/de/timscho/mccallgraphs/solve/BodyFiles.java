@@ -9,7 +9,10 @@ import java.util.List;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
-/** Stands in for the solver's program in the tests of the packer: all bodies are given as rest, none is made. */
+/**
+ * Stands in for the program of the module {@code solve} in the tests of the packer, whose graph is no result of a solve:
+ * all bodies are given as rest, none is made.
+ */
 public final class BodyFiles {
     private static final String CODE = "code.txt.gz";
 

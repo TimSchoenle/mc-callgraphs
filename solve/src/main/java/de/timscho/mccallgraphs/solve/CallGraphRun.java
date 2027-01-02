@@ -666,6 +666,37 @@ public final class CallGraphRun {
     }
 
     /**
+     * Builds the world that a solve of these inputs analyses, without the analysis. Its main method is not set: the key
+     * of a graph does not name it.
+     *
+     * @param client the client jar
+     * @param libraries the library jars, in the order of the class path
+     * @param clientJava the feature number of the client's Java release
+     * @param options the options as the key has them, with placeholders
+     * @param serverGetter the server getter as a method key, empty if there is none
+     * @param clientSideGetter the client-side getter as a method key, empty if there is none
+     * @param work the folder for the copies of the jars and the analysis's own output
+     * @throws IOException if a jar cannot be read or copied
+     */
+    static void world(
+            final Path client,
+            final List<CallGraphKey.Library> libraries,
+            final int clientJava,
+            final String options,
+            final String serverGetter,
+            final String clientSideGetter,
+            final Path work)
+            throws IOException {
+        final Jars jars = Jars.of(client, libraries, clientJava, work);
+        final String analysed = jars.analysedOptions(options, libraries, work, clientSideGetter);
+        final Path folded = folded(jars.client(), work, jars.libraries(), analysed, serverGetter, clientSideGetter);
+        final String canonical = CallGraphKey.canonicalOptions(analysed);
+        ProfilePaths.requireResolved(canonical);
+        pascal.taie.Main.buildWorld(taieArguments(folded, jars.libraries(), "", work, "pta=" + taieOptions(canonical))
+                .toArray(new String[0]));
+    }
+
+    /**
      * The key a replayed graph is written under, after checking that the export was solved from the inputs the key
      * names now: every line but the digests of the dump and the text side and the format must be equal. The format and
      * those digests ({@code dump-plugin}, {@code text-plugin}, {@link CallGraphKey#TEXT_CLASSES}) name code that only
@@ -1324,7 +1355,7 @@ public final class CallGraphRun {
     /**
      * The analysis's arguments: the client as the application, the libraries as its class path, the main class, the
      * output directory and the analysis with its options. The solve and the replay's world builder take the same, so
-     * they build the same world.
+     * they build the same world. Without a main class the world has no main method, but the same classes.
      */
     private static List<String> taieArguments(
             final Path client,
@@ -1339,7 +1370,10 @@ public final class CallGraphRun {
             taie.add(String.join(
                     File.pathSeparator, libraries.stream().map(Path::toString).toList()));
         }
-        taie.addAll(List.of("-m", main, "--output-dir", output.toString(), "-a", analysis));
+        if (!main.isEmpty()) {
+            taie.addAll(List.of("-m", main));
+        }
+        taie.addAll(List.of("--output-dir", output.toString(), "-a", analysis));
         return taie;
     }
 

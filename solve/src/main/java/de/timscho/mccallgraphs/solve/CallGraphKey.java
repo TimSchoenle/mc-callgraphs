@@ -378,7 +378,7 @@ public final class CallGraphKey {
         return CallGraphText.hex(digest.digest());
     }
 
-    private static String sha256(final Path file) throws IOException {
+    static String sha256(final Path file) throws IOException {
         final MessageDigest digest = digest();
         try (InputStream in = new DigestInputStream(Files.newInputStream(file), digest)) {
             in.transferTo(OutputStream.nullOutputStream());

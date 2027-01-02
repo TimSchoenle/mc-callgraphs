@@ -1,6 +1,7 @@
 package pascal.taie.frontend.java.ir;
 
 import java.util.BitSet;
+import pascal.taie.ir.IR;
 import pascal.taie.ir.stmt.Cast;
 import pascal.taie.language.classes.JMethod;
 
@@ -8,18 +9,18 @@ import pascal.taie.language.classes.JMethod;
 public final class BytecodeIndexes {
     private BytecodeIndexes() {}
 
-    public static BitSet addedCasts(final JMethod method) {
+    public static BitSet addedCasts(final IR ir) {
         final BitSet added = new BitSet();
-        method.getIR()
-                .stmts()
-                .filter(s -> s instanceof Cast cast && cast.isInserted())
-                .forEach(s -> added.set(s.getIndex()));
+        ir.stmts().filter(s -> s instanceof Cast cast && cast.isInserted()).forEach(s -> added.set(s.getIndex()));
         return added;
     }
 
     public static int[] of(final JMethod method) {
-        return method.getIR()
-                .stmts()
+        return of(method.getIR());
+    }
+
+    public static int[] of(final IR ir) {
+        return ir.stmts()
                 .mapToInt(s -> s instanceof Cast cast && cast.isInserted() ? -1 : s.getBytecodeIndex())
                 .toArray();
     }
