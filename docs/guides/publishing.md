@@ -135,7 +135,8 @@ What the portal wants, and how it stands:
 - [x] A name, a description, tags, a website and the address of the code: they stand in `gradle-plugin/build.gradle.kts`.
 - [x] A jar that works for strangers. Our other modules are in no public repository, so the plugin's jar holds them. XZ for Java is named as a dependency and fetched from Maven Central. The tests use this jar.
 - [ ] A version without `SNAPSHOT`, as the portal refuses such a one.
-- [ ] Gradle's plugin `com.gradle.plugin-publish` in the build. It makes the upload.
+- [x] Gradle's plugin `com.gradle.plugin-publish` in the build. It makes the upload. Its task `publishPlugins` ends red unless it runs on GitHub and finds both keys in `GRADLE_PUBLISH_KEY` and
+  `GRADLE_PUBLISH_SECRET`. No workflow calls it yet. The one that will gets the keys from the environment `portal`, and from nowhere else.
 - [ ] An account, and the proof that the domain is ours. The portal looks at a new plugin by hand.
 
 ## If a release is wrong

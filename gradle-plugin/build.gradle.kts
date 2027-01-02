@@ -3,6 +3,7 @@ import org.gradle.kotlin.dsl.support.serviceOf
 plugins {
     id("mccallgraphs.java-conventions")
     `java-gradle-plugin`
+    alias(libs.plugins.plugin.publish)
 }
 
 description = "Fetches the call graphs a Gradle build names and checks them."
@@ -62,3 +63,19 @@ gradlePlugin {
         tags = listOf("call-graph", "static-analysis", "bytecode", "minecraft")
     }
 }
+
+// Uploads to the Gradle Plugin Portal. A key left on someone's machine must not be enough: only a job on GitHub that was handed both secrets may go on.
+// `--validate-only` ends here as well without them, as the portal itself answers it and wants the key for that.
+tasks.publishPlugins {
+    val names = listOf("GRADLE_PUBLISH_KEY", "GRADLE_PUBLISH_SECRET", "GITHUB_ACTIONS")
+    val handed = names.map { name -> providers.environmentVariable(name).map { it.isNotBlank() }.orElse(false) }
+    doFirst {
+        val missing = names.filterIndexed { place, _ -> !handed[place].get() }
+        if (missing.isNotEmpty()) {
+            throw GradleException("only a job on GitHub with the keys of the portal uploads the plugin; missing here: $missing")
+        }
+    }
+}
+
+// It would write the key into a file of this machine.
+tasks.login { enabled = false }

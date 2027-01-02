@@ -32,4 +32,5 @@ assertj = { module = "org.assertj:assertj-core", version.ref = "assertj" }
 
 [plugins]
 errorprone = { id = "net.ltgt.errorprone", version = "5.1.1" }
+plugin-publish = { id = "com.gradle.plugin-publish", version = "2.2.1" }
 spotless = { id = "com.diffplug.spotless", version = "8.10.2" }

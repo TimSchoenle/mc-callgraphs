@@ -104,6 +104,7 @@ These tools are fetched by Gradle. None of them is part of a release.
 | Tool | Licence named there |
 |---|---|
 | `com.diffplug.spotless:spotless-plugin-gradle:8.10.2` | Apache License 2.0 |
+| `com.gradle.publish:plugin-publish-plugin:2.2.1` | Apache License, Version 2.0 |
 | `com.google.errorprone:error_prone_core:2.50.0` | Apache License 2.0 |
 | `com.palantir.javaformat:palantir-java-format:2.99.0` | Apache License 2.0 |
 | `com.puppycrawl.tools:checkstyle:14.1.0` | LGPL-2.1-or-later |
