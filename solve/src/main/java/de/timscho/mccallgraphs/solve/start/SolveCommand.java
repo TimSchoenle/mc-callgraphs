@@ -25,10 +25,10 @@ public final class SolveCommand {
     static final int NO_ROOM = 3;
 
     private static final int WORDS = 4;
-    private static final Set<String> STEPS = Set.of("inputs", "start", "solve", "check");
+    private static final Set<String> STEPS = Set.of("inputs", "start", "begin", "solve", "check");
     private static final Set<String> STEPS_ON_A_RESULT = Set.of("sums", "digest");
     private static final String USAGE = """
-            usage: inputs|start|solve|check <version> <client|server> <folder> [--heap 12g] [--minutes 330]
+            usage: inputs|start|begin|solve|check <version> <client|server> <folder> [--heap 12g] [--minutes 330]
                    reproduce <recipe> <folder> [--minutes 330]
                    compare <folder> <folder>
                    sums <folder>
@@ -126,6 +126,10 @@ public final class SolveCommand {
         switch (words.getFirst()) {
             case "inputs" -> steps.inputs();
             case "start" -> steps.start();
+            case "begin" -> {
+                steps.start();
+                steps.begin();
+            }
             case "solve" -> {
                 steps.start();
                 steps.solve();

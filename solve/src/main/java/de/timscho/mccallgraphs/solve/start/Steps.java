@@ -52,6 +52,17 @@ final class Steps {
     }
 
     /**
+     * Lets the analysis read everything it is told, and ends it as soon as it works on the calls. It makes no graph.
+     *
+     * <p>The steps before it look at the files of a run with our own eyes. This one shows that the solver takes them.
+     */
+    void begin() throws IOException, InterruptedException, RefusedException {
+        new SolveProcess(this.folder, this.limit, this.repository.world(), this.console).begin();
+        delete(this.folder.views());
+        delete(this.folder.root().resolve("work"));
+    }
+
+    /**
      * Runs the analysis on a written start.
      *
      * @throws NoRoomException if the disk cannot hold what it writes

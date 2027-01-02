@@ -51,7 +51,7 @@ java @solve/build/solver/java.args solve 26.3 client ../graph-26.3 --heap 12g
 java @solve/build/solver/java.args check 26.3 client ../graph-26.3
 ```
 
-The step `inputs` only fetches the files. `start` also checks everything a run is told, without running it.
+The step `inputs` only fetches the files. `start` also checks everything a run is told, without running it. `begin` goes one step further: it starts the analysis, lets it read all settings, lists and notes, and ends it as soon as it works on the calls. That takes about a minute, and `--heap 4g` is enough.
 
 The version `0.1` is an example: a small public program with the settings of a game. It shows in a few minutes that everything works on your computer.
 
@@ -63,7 +63,7 @@ Every Java program of a run works in the time zone UTC, wherever your computer s
 
 1. **Fetch** the inputs and check them.
 2. **Fold** the client: calls that ask "is this level client-side?" are replaced by their answer. See [Premises](../reference/premises.md#every-level-is-client-side).
-3. **Try** it for ten minutes. Most mistakes in the setup show up here: a missing file, an option that switched itself off, a library with unknown native uses.
+3. **Try** it with the step `begin`. Most mistakes in the setup show up here: a missing file, an option that is not there, a note the solver refuses.
 4. **Solve.** Do not run anything large beside it. A full run ends by itself.
 5. **Check** the result. See [Checks](../reference/checks.md).
 6. **Pack** it. Packing needs about 2 GB of memory and some minutes.

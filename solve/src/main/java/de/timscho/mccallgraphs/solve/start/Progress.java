@@ -21,6 +21,7 @@ final class Progress {
     private long read;
     private Optional<String> world = Optional.empty();
     private String state = "not started";
+    private boolean begun;
 
     Progress(final Path log) {
         this.log = log;
@@ -56,6 +57,7 @@ final class Progress {
         }
         final Matcher matcher = STATE.matcher(text);
         while (matcher.find()) {
+            this.begun = true;
             this.state = matcher.group(1) + " s in the analysis, " + matcher.group(2) + " methods, " + matcher.group(3)
                     + " calls";
         }
@@ -64,6 +66,11 @@ final class Progress {
     /** What the analysis said about the classes it reads. */
     Optional<String> world() {
         return this.world;
+    }
+
+    /** Whether the analysis works on the calls. Before that it has read all settings, lists and notes. */
+    boolean hasBegun() {
+        return this.begun;
     }
 
     /** The newest counts, without any name. */

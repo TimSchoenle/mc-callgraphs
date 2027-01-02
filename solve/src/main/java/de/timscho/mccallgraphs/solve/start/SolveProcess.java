@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit;
 final class SolveProcess {
 
     private static final Duration LOOK = Duration.ofSeconds(10);
+    private static final Duration LOOK_AT_THE_BEGINNING = Duration.ofSeconds(1);
     private static final int LOOKS_PER_LINE = 30;
     private static final Duration FAREWELL = Duration.ofSeconds(30);
 
@@ -43,24 +44,61 @@ final class SolveProcess {
     }
 
     /**
-     * Runs the analysis to its end.
+     * Runs the analysis until it works on the calls, and ends it there.
      *
-     * @throws RefusedException if it did not end by itself and well
+     * @throws RefusedException if it ended before
      */
-    void run() throws IOException, InterruptedException, RefusedException {
+    void begin() throws IOException, InterruptedException, RefusedException {
+        final long start = System.nanoTime();
+        final Process process = this.launch();
+        final Progress progress = new Progress(this.folder.log());
+        long most = 0;
+        try {
+            while (!progress.hasBegun() && !process.waitFor(LOOK_AT_THE_BEGINNING.toSeconds(), TimeUnit.SECONDS)) {
+                progress.update();
+                most = Math.max(most, Budget.used(process.pid()));
+                this.judge(progress, Duration.ofNanos(System.nanoTime() - start));
+            }
+            progress.update();
+            this.judge(progress, Duration.ZERO);
+        } finally {
+            end(process);
+        }
+        if (!progress.hasBegun()) {
+            throw new RefusedException(
+                    Fault.Kind.ANALYSIS,
+                    "the analysis ended with code " + process.exitValue()
+                            + " before it worked on the calls, see run.log");
+        }
+        final long seconds = Duration.ofNanos(System.nanoTime() - start).toSeconds();
+        this.console.say("begin: the analysis has read everything it is told, ended after " + seconds + " s, process "
+                + most + " MB");
+    }
+
+    private Process launch() throws IOException, RefusedException {
         if (Files.exists(this.folder.log())) {
             throw new RefusedException(Fault.Kind.USE, "the folder holds a run already");
         }
-        final Budget budget = new Budget(this.folder.root());
         final Path java = Path.of(System.getProperty("java.home"), "bin", "java");
-        final long start = System.nanoTime();
         final Process process = new ProcessBuilder(List.of(java.toString(), "@" + this.folder.command()))
                 .directory(this.folder.root().toFile())
                 .redirectErrorStream(true)
                 .redirectOutput(this.folder.log().toFile())
                 .start();
+        process.getOutputStream().close();
+        return process;
+    }
+
+    /**
+     * Runs the analysis to its end.
+     *
+     * @throws RefusedException if it did not end by itself and well
+     */
+    void run() throws IOException, InterruptedException, RefusedException {
+        final Budget budget = new Budget(this.folder.root());
+        final long start = System.nanoTime();
+        final Process process = this.launch();
         try {
-            process.getOutputStream().close();
             this.watch(process, start, budget);
         } finally {
             end(process);
