@@ -1,0 +1,8 @@
+# The settings of a run of the dedicated server: those of a client run with these rows and no other.
+# action	key	value	reason
+drop-plugin	de.timscho.mccallgraphs.solve.NoServerPlugin	-	it takes away the classes of a server inside the client, which are the program here
+empty	client-side-getter.txt	-	no test for the client side is folded: on a server its answer is another one
+empty	server-getter.txt	-	the run does not assume that no server object exists
+main	main	net.minecraft.server.Main	the main class of the dedicated server, which its bundle starts
+drop-option	instance-of-fold	-	the fold assumes that no server object exists, which is false here
+set	owner-classes	[com.sun.org.apache.xalan.internal.xsltc.compiler.XSLTC]	the client's list without its player, a class the server does not have

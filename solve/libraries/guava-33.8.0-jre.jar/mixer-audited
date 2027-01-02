@@ -1,0 +1,4 @@
+# no-foreign-reflection: the calls read by hand whose owner class is in this jar
+com/google/common/collect/Maps#newEnumMap#(Ljava/lang/Class;)Ljava/util/EnumMap;	read by hand
+com/google/common/collect/Sets#newEnumSet#(Ljava/lang/Iterable;Ljava/lang/Class;)Ljava/util/EnumSet;	read by hand
+com/google/common/reflect/TypeToken#of#(Ljava/lang/reflect/Type;)Lcom/google/common/reflect/TypeToken;	read by hand (only client site net/minecraft/util/monomorphizer/MonomorphizableDelegate#validateAndCreateTemplate@78,@89: the two type arguments of the delegate class's generic superclass; the client only asks the token for getRawType; no member is looked up or run)

@@ -1,0 +1,3 @@
+# no-foreign-reflection: the calls read by hand whose owner class is in this jar
+joptsimple/ArgumentAcceptingOptionSpec#ofType#(Ljava/lang/Class;)Ljoptsimple/ArgumentAcceptingOptionSpec;	read by hand
+joptsimple/util/EnumConverter#<init>#(Ljava/lang/Class;)V	read by hand

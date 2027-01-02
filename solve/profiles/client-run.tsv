@@ -1,0 +1,49 @@
+# What a full run of a client sets beside the settings of client.properties.
+# action	key	value	reason
+set	array-returns-by-argument	true	fewer wrong targets; loses no call
+set	boxed-values	true	finds calls that are missing without it
+set	class-start-exceptions	true	finds calls that are missing without it
+set	class-tests	true	tests of a class before its use are read; fewer wrong targets; loses no call
+set	class-tests-kinds	true	isEnum, isArray and isPrimitive count as tests of a class; fewer wrong targets; loses no call
+set	clone-checks-cloneable	true	fewer wrong targets; loses no call
+set	collect-site-contexts	true	each collecting of a stream is analysed under its own place, so it gives back its own container; fewer wrong targets; loses no call
+set	container-receiver-classes	[java.util.ArrayList,java.util.HashMap,java.util.HashSet]	the containers whose content is kept apart per container
+set	container-receiver-contexts	true	the content of a container is kept apart per container; fewer wrong targets; loses no call
+set	container-receiver-immutable	true	the same for containers that cannot be changed; fewer wrong targets; loses no call
+set	current-thread-set-threads	true	finds calls that are missing without it
+set	empty-finalizers-unregistered	true	a finalizer without code is not called; fewer wrong targets; loses no call
+set	exception-rings	true	less memory or time; the result is the same
+set	function-site-contexts	closures	functions are kept apart per place that makes them; fewer wrong targets; loses no call
+set	identity-call-receiver	true	fewer wrong targets; loses no call
+set	maker-result-types	[java.util.ArrayList,java.util.HashMap,java.util.HashSet,java.util.LinkedList,java.util.TreeMap,java.util.IdentityHashMap,java.util.EnumSet,java.util.ArrayDeque,java.util.concurrent.ConcurrentHashMap,java.util.concurrent.CopyOnWriteArrayList,java.util.concurrent.ConcurrentLinkedQueue,java.util.concurrent.LinkedBlockingQueue]	methods that only make and return one of these are kept apart per call; fewer wrong targets; loses no call
+set	owner-classes	[net.minecraft.client.player.LocalPlayer,com.sun.org.apache.xalan.internal.xsltc.compiler.XSLTC]	objects of these classes keep their fields apart; fewer wrong targets; loses no call
+set	owner-containers	[it.unimi.dsi.fastutil.objects.,java.util.HashMap,java.util.LinkedHashMap,java.util.Map,java.util.concurrent.ConcurrentLinkedQueue,java.util.AbstractQueue,java.util.Collections]	the containers such an object may own
+set	owner-factories	[net.minecraft.world.entity.ai.attributes.AttributeSupplier#createInstance/2,com.google.common.collect.Queues#newConcurrentLinkedQueue/0,java.util.Collections#unmodifiableMap/1]	the methods that make a container for its owner
+set	pack-cold-sets	65536	less memory or time; the result is the same
+set	perf-receiver-splits	true	less memory or time; the result is the same
+set	pfg-other-edge-tags	true	less memory or time; the result is the same
+set	pfg-plugin-flows	true	the value flows that our own plug-ins add are written down, too
+set	pfg-plugin-flows-on-disk	true	less memory or time; the result is the same
+set	pfg-shared-array-edges	true	less memory or time; the result is the same
+set	plugins	[de.timscho.mccallgraphs.solve.ContextGrowthPlugin,de.timscho.mccallgraphs.solve.WideReflectiveCalls,de.timscho.mccallgraphs.solve.SolveTables,de.timscho.mccallgraphs.solve.CallGraphEntries,de.timscho.mccallgraphs.solve.ObjectMethodsPlugin,de.timscho.mccallgraphs.solve.VarHandlePlugin,de.timscho.mccallgraphs.solve.NoServerPlugin,de.timscho.mccallgraphs.solve.UpcallPlugin,de.timscho.mccallgraphs.solve.SerializationHooksPlugin,de.timscho.mccallgraphs.solve.RawMergedArrays,de.timscho.mccallgraphs.solve.RawFacts2,de.timscho.mccallgraphs.solve.CallGraphDump]	the plug-ins of the client's common settings in their order, with three reports before them and the two that write the raw facts before the last
+set	privileged-bodies	true	finds calls that are missing without it
+set	progress-interval	10	a line in the log of the solver every 10 seconds; no effect on the result
+set	proxy-classes	true	finds calls that are missing without it
+set	receiver-classes	[net.minecraft.util.thread.BlockableEventLoop,net.minecraft.util.thread.ReentrantBlockableEventLoop,com.sun.org.apache.xalan.internal.xsltc.compiler.XSLTC]	methods of these classes are kept apart per object; fewer wrong targets; loses no call
+set	reflection-annotation-equals-members	true	the comparison of two annotations calls only members of annotations; rests on the premise annotation-fields-own-stores
+set	reflection-annotations	merged	annotations count as objects, all of one type as one
+set	reflection-bounce-arguments	true	finds calls that are missing without it
+set	reflection-caller-class	true	finds calls that are missing without it
+set	reflection-field-name-lookups	true	finds calls that are missing without it
+set	reflection-get-class-uses	true	finds calls that are missing without it
+set	reflection-member-field-uses	false	off: too dear for what it finds
+set	reflection-member-fields	false	off: too dear for what it finds
+set	reflection-new-instance-access	true	a constructor that Java itself refuses to call is no target; fewer wrong targets; loses no call
+set	reflection-tested-arguments	true	fewer wrong targets; loses no call
+set	reflection-type-annotations	true	finds calls that are missing without it
+set	reflective-array-merge	2048	up to so many arrays are kept apart before they are taken as one
+set	reflective-array-merge-alone	true	fewer wrong targets; loses no call
+set	release-pointer-flow-graph	false	off, as the value flows are written after the solve
+set	serial-fills-created	true	fewer wrong targets; loses no call
+set	share-filtered-sets	true	less memory or time; the result is the same
+set	throwable-receiver-contexts	true	fewer wrong targets; loses no call

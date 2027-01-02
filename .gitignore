@@ -20,6 +20,8 @@ replay_pid*
 *.gz
 *.xz
 !gradle/wrapper/gradle-wrapper.jar
+# A folder here has the name of the library its notes are about.
+!/solve/libraries/*.jar/
 
 # Editors and systems
 .idea/

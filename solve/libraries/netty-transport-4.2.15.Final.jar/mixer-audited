@@ -1,0 +1,3 @@
+# no-foreign-reflection: the calls read by hand whose owner class is in this jar
+io/netty/bootstrap/Bootstrap#channel#(Ljava/lang/Class;)Lio/netty/bootstrap/AbstractBootstrap;	read by hand
+io/netty/bootstrap/ServerBootstrap#channel#(Ljava/lang/Class;)Lio/netty/bootstrap/AbstractBootstrap;	read by hand

@@ -1,0 +1,8 @@
+# no-foreign-reflection: the calls read by hand whose owner class is in this jar
+com/google/gson/FieldAttributes#getAnnotation#(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;	read by hand
+com/google/gson/Gson#fromJson#(Ljava/io/Reader;Ljava/lang/Class;)Ljava/lang/Object;	read by hand
+com/google/gson/Gson#fromJson#(Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;	read by hand
+com/google/gson/Gson#getAdapter#(Lcom/google/gson/reflect/TypeToken;)Lcom/google/gson/TypeAdapter;	read by hand
+com/google/gson/Gson#getAdapter#(Ljava/lang/Class;)Lcom/google/gson/TypeAdapter;	read by hand
+com/google/gson/GsonBuilder#registerTypeAdapter#(Ljava/lang/reflect/Type;Ljava/lang/Object;)Lcom/google/gson/GsonBuilder;	read by hand
+com/google/gson/JsonDeserializationContext#deserialize#(Lcom/google/gson/JsonElement;Ljava/lang/reflect/Type;)Ljava/lang/Object;	read by hand

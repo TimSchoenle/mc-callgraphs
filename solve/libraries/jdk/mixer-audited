@@ -1,0 +1,28 @@
+# no-foreign-reflection: the calls read by hand whose owner class is in this jar
+java/lang/Class#getConstructor#([Ljava/lang/Class;)Ljava/lang/reflect/Constructor;	read by hand
+java/lang/Class#getDeclaredMethod#(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;	read by hand
+java/lang/Class#getMethod#(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;	read by hand (only client site com/mojang/renderpearl/backend/vulkan/init/VulkanPNextStruct: receivers are the Class<T extends org.lwjgl.system.Struct> constructor parameter or VkPhysicalDeviceFeatures; every construction passes an LWJGL struct class constant; the Methods are invoked by VulkanPNextStruct itself)
+java/lang/Class#isAssignableFrom#(Ljava/lang/Class;)Z	read by hand
+java/lang/Class#isNestmateOf#(Ljava/lang/Class;)Z	read by hand (only client site net/minecraft/util/monomorphizer/MonomorphizableDelegate#makeMonomorphic@22: the target object's class against the Lookup's class; answers a boolean)
+java/lang/Enum#valueOf#(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;	read by hand
+java/lang/invoke/LambdaMetafactory#metafactory#(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;	read by hand
+java/lang/invoke/MethodHandles$Lookup#findConstructor#(Ljava/lang/Class;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/MethodHandle;	read by hand (only client site net/minecraft/util/monomorphizer/MonomorphicDelegateTemplate#create@29: the constructor without parameters of the hidden class the client defines itself in the same method, defineHiddenClassWithClassData; the handle is invoked by the same method, and is not handed to a class outside the client. The row does not cover what the hidden class does)
+java/lang/invoke/MethodHandles$Lookup#unreflect#(Ljava/lang/reflect/Method;)Ljava/lang/invoke/MethodHandle;	read by hand (only client site com/mojang/blaze3d/platform/DebugMemoryUntracker#lambda$static$0@66: the Method is org.lwjgl.system.MemoryManage$DebugAllocator#untrack(long); the Lookup is the class's own; the handle is invoked by DebugMemoryUntracker#untrack)
+java/lang/invoke/MethodType#methodType#(Ljava/lang/Class;)Ljava/lang/invoke/MethodType;	read by hand (only client site net/minecraft/util/monomorphizer/MonomorphicDelegateTemplate#<clinit>@3: the constant void.class, kept in CONSTRUCTOR_TYPE for the findConstructor of #create; a method type runs nothing)
+java/lang/invoke/StringConcatFactory#makeConcatWithConstants#(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/invoke/CallSite;	read by hand
+java/lang/reflect/Array#newInstance#(Ljava/lang/Class;[I)Ljava/lang/Object;	read by hand
+java/lang/reflect/Field#getAnnotation#(Ljava/lang/Class;)Ljava/lang/annotation/Annotation;	read by hand
+java/lang/runtime/ObjectMethods#bootstrap#(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/TypeDescriptor;Ljava/lang/Class;Ljava/lang/String;[Ljava/lang/invoke/MethodHandle;)Ljava/lang/Object;	read by hand
+java/lang/runtime/SwitchBootstraps#enumSwitch#(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;[Ljava/lang/Object;)Ljava/lang/invoke/CallSite;	read by hand
+java/lang/runtime/SwitchBootstraps#typeSwitch#(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;[Ljava/lang/Object;)Ljava/lang/invoke/CallSite;	read by hand
+java/nio/file/Files#getFileAttributeView#(Ljava/nio/file/Path;Ljava/lang/Class;[Ljava/nio/file/LinkOption;)Ljava/nio/file/attribute/FileAttributeView;	read by hand
+java/nio/file/Files#readAttributes#(Ljava/nio/file/Path;Ljava/lang/Class;[Ljava/nio/file/LinkOption;)Ljava/nio/file/attribute/BasicFileAttributes;	read by hand
+java/util/Arrays#copyOf#([Ljava/lang/Object;ILjava/lang/Class;)[Ljava/lang/Object;	read by hand
+java/util/EnumMap#<init>#(Ljava/lang/Class;)V	read by hand
+java/util/EnumSet#allOf#(Ljava/lang/Class;)Ljava/util/EnumSet;	read by hand
+java/util/EnumSet#noneOf#(Ljava/lang/Class;)Ljava/util/EnumSet;	read by hand
+java/util/ServiceLoader#load#(Ljava/lang/Class;)Ljava/util/ServiceLoader;	read by hand
+jdk/jfr/EventType#getEventType#(Ljava/lang/Class;)Ljdk/jfr/EventType;	read by hand
+jdk/jfr/FlightRecorder#addPeriodicEvent#(Ljava/lang/Class;Ljava/lang/Runnable;)V	read by hand
+jdk/jfr/FlightRecorder#register#(Ljava/lang/Class;)V	read by hand
+jdk/jfr/Recording#enable#(Ljava/lang/Class;)Ljdk/jfr/EventSettings;	read by hand

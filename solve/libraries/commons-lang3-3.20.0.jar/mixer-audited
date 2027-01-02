@@ -1,0 +1,2 @@
+# no-foreign-reflection: the calls read by hand whose owner class is in this jar
+org/apache/commons/lang3/Validate#isInstanceOf#(Ljava/lang/Class;Ljava/lang/Object;)V	read by hand
